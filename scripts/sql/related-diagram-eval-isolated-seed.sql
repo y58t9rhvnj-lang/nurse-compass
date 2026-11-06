@@ -6,10 +6,22 @@
 --   ・0030 と 0036 がこのDBに適用済みであること
 --   ・架空の検証用 teacher / student が profiles に既にいること
 --
--- このファイルは本番へ適用しない。
--- 0036 本体を再実行しない。課題と cycle の INSERT のみ。
+-- このファイルは本番へ適用しない。0036 本体を再実行しない。
+-- 実行は npx tsx scripts/v2/runIsolatedSql.ts 経由のみ。
 -- 既存の related_diagram 課題があれば何もしない。
 -- =====================================================================
+
+do $$
+begin
+  if current_setting('app.compass_verify_isolated', true) is distinct from '1' then
+    raise exception 'isolated seed refused: run via scripts/v2/runIsolatedSql.ts';
+  end if;
+  if current_setting('app.compass_supabase_project_ref', true) in (
+    'ztjszfpnnrqjnuaytqvt'
+  ) then
+    raise exception 'isolated seed refused: production-equivalent project';
+  end if;
+end $$;
 
 do $$
 declare

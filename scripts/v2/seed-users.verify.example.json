@@ -1,0 +1,26 @@
+[
+  {
+    "loginId": "rd-teacher01",
+    "password": "CHANGE-ME-verify-teacher",
+    "displayName": "検証 教員A",
+    "role": "teacher"
+  },
+  {
+    "loginId": "rd-student01",
+    "password": "CHANGE-ME-verify-student-a",
+    "displayName": "検証 学生A",
+    "role": "student",
+    "studentNumber": "VERIFY-RD-01",
+    "className": "検証クラス",
+    "excludeFromAssessment": true
+  },
+  {
+    "loginId": "rd-student02",
+    "password": "CHANGE-ME-verify-student-b",
+    "displayName": "検証 学生B",
+    "role": "student",
+    "studentNumber": "VERIFY-RD-02",
+    "className": "検証クラス",
+    "excludeFromAssessment": true
+  }
+]

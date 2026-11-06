@@ -414,6 +414,10 @@ Teacher reopen:
 - creates editable continuation from submitted state
 - previous submission snapshot immutable
 
+Implementation note (proposal, not a freeze of this section):
+current code does **not** set SUBMITTED_LOCKED. It follows Form2/Form3 append-only resubmit.
+See `28_related_diagram_submit_after_lock_proposal.md`.
+
 ---
 
 # 12. DB Schema — Recommended V1
@@ -1094,6 +1098,8 @@ Deliver:
 - reopen/re-submit
 
 AI still disabled.
+
+Implementation note (proposal): immutable snapshot is in 0036; submitted lock / teacher reopen are **not**. Current student submit uses append-only resubmit while the milestone is `open`. See `28_related_diagram_submit_after_lock_proposal.md`.
 
 ---
 
