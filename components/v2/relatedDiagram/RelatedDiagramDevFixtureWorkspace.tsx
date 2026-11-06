@@ -19,6 +19,14 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { requestWorkspaceBack } from "@/components/v2/workspace/requestWorkspaceBack";
+import RelatedDiagramSubmitDialog, {
+  type RelatedDiagramSubmitPreview,
+} from "./RelatedDiagramSubmitDialog";
+import {
+  getRelatedDiagramSubmitPreviewAction,
+  submitRelatedDiagramAction,
+} from "@/app/v2/actions/relatedDiagramSubmission";
+import { canOpenRelatedDiagramSubmitDialog } from "@/lib/v2/relatedDiagram/relatedDiagramSubmitDecision";
 import { FORM3_PATTERN_ORDER, type Form3PatternKey } from "@/lib/form3/form3Types";
 import { clientToLogical } from "@/lib/v2/relatedDiagram/a3PointerMath";
 import {
@@ -184,10 +192,19 @@ const studentDraftStore = createRelatedDiagramRepositoryDraftStore({
 export default function RelatedDiagramDevFixtureWorkspace({
   form3Model: form3ModelProp,
   showDevIndicator = true,
+  showSubmitGuide = false,
+  submitMilestoneId = null,
+  localCloneOnly = false,
+  includeStyleDemo = false,
 }: {
   form3Model?: RelatedDiagramForm3ReadModel;
   /** Production Student Editor passes false so the DEV badge never mounts. */
   showDevIndicator?: boolean;
+  showSubmitGuide?: boolean;
+  submitMilestoneId?: string | null;
+  /** Capture-only: keep the in-memory seed and never call draft persist. */
+  localCloneOnly?: boolean;
+  includeStyleDemo?: boolean;
 } = {}) {
   const router = useRouter();
   const {
@@ -226,8 +243,8 @@ export default function RelatedDiagramDevFixtureWorkspace({
   } | null>(null);
 
   const scene = useMemo(
-    () => resolveDevFixtureReadonlyScene({ includeStyleDemo: false }),
-    [],
+    () => resolveDevFixtureReadonlyScene({ includeStyleDemo }),
+    [includeStyleDemo],
   );
   const [routeDebug, setRouteDebug] = useState(false);
   const [routeCost, setRouteCost] = useState(false);
@@ -263,23 +280,29 @@ export default function RelatedDiagramDevFixtureWorkspace({
   }, []);
   const [history, setHistory] = useState<DiagramHistory>(emptyDiagramHistory);
   const [persistStatus, setPersistStatus] = useState<PersistStatus>("unsaved");
-  const [persistHydrated, setPersistHydrated] = useState(false);
+  const [persistHydrated, setPersistHydrated] = useState(localCloneOnly);
   const [persistSource, setPersistSource] = useState<"seed" | "record" | "fixture">(
-    "seed",
+    localCloneOnly ? "fixture" : "seed",
   );
   const [persistKind, setPersistKind] = useState<
     "empty" | "geometry_missing" | "restored" | "load_error" | "unsupported_schema"
   >("empty");
   const [persistMessage, setPersistMessage] = useState<string | null>(null);
+  const [rdSubmitPreview, setRdSubmitPreview] =
+    useState<RelatedDiagramSubmitPreview | null>(null);
+  const [rdSubmitOpen, setRdSubmitOpen] = useState(false);
+  const [rdSubmitBusy, setRdSubmitBusy] = useState(false);
+  const [rdSubmitError, setRdSubmitError] = useState<string | null>(null);
+  const rdSubmitRequestId = useRef<string | null>(null);
   const [recordVersion, setRecordVersion] = useState<number | null>(null);
   const [recordId, setRecordId] = useState<string | null>(null);
-  const [allowPersistWrite, setAllowPersistWrite] = useState(true);
+  const [allowPersistWrite, setAllowPersistWrite] = useState(!localCloneOnly);
   const persistRef = useRef({
     graph: scene.graph,
     routeState: routeState,
     topology,
     version: null as number | null,
-    allowPersistWrite: true,
+    allowPersistWrite: !localCloneOnly,
     persistStatus: "unsaved" as PersistStatus,
   });
   persistRef.current = {
@@ -343,6 +366,13 @@ export default function RelatedDiagramDevFixtureWorkspace({
   }, [applyFragment, history, markPersistDirty]);
 
   useEffect(() => {
+    if (localCloneOnly) {
+      setAllowPersistWrite(false);
+      setPersistHydrated(true);
+      setPersistSource("fixture");
+      setPersistStatus("unsaved");
+      return;
+    }
     let cancelled = false;
     const seed = {
       graph: scene.graph,
@@ -410,9 +440,10 @@ export default function RelatedDiagramDevFixtureWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [scene]);
+  }, [localCloneOnly, scene]);
 
   const handleSave = useCallback(async () => {
+    if (localCloneOnly) return;
     const snap = persistRef.current;
     if (snap.persistStatus === "saving" || !snap.allowPersistWrite) return;
     setPersistStatus("saving");
@@ -438,7 +469,7 @@ export default function RelatedDiagramDevFixtureWorkspace({
     setPersistSource("record");
     setPersistKind("restored");
     setPersistMessage(null);
-  }, []);
+  }, [localCloneOnly]);
 
   const canSave =
     persistHydrated &&
@@ -468,6 +499,98 @@ export default function RelatedDiagramDevFixtureWorkspace({
     }
     requestWorkspaceBack({ kind: "saved", onProceed: proceed });
   }, [persistStatus, router]);
+
+  const handleGoToSubmit = useCallback(() => {
+    if (!canOpenRelatedDiagramSubmitDialog(persistStatus)) {
+      window.alert("未保存の変更があります。先に保存してから提出へ進んでください。");
+      return;
+    }
+    if (!submitMilestoneId) {
+      router.push("/v2/student?view=submissions");
+      return;
+    }
+    void (async () => {
+      setRdSubmitError(null);
+      setRdSubmitBusy(true);
+      rdSubmitRequestId.current = null;
+      const previewRes = await getRelatedDiagramSubmitPreviewAction({
+        assessmentMilestoneId: submitMilestoneId,
+      });
+      setRdSubmitBusy(false);
+      if (!previewRes.ok) {
+        window.alert(previewRes.message);
+        return;
+      }
+      if (!previewRes.data.hasRelatedDiagram) {
+        window.alert("関連図が保存されていません。先に保存してください。");
+        return;
+      }
+      setRdSubmitPreview(previewRes.data);
+      setRdSubmitOpen(true);
+    })();
+  }, [persistStatus, router, submitMilestoneId]);
+
+  const confirmEditorSubmit = useCallback(async () => {
+    if (!rdSubmitPreview || !submitMilestoneId) return;
+    if (!canOpenRelatedDiagramSubmitDialog(persistStatus)) {
+      setRdSubmitError("未保存の変更があります。先に保存してから提出へ進んでください。");
+      return;
+    }
+    if (
+      rdSubmitPreview.relatedDiagramVersion == null ||
+      rdSubmitPreview.form3Version == null
+    ) {
+      setRdSubmitError("様式3を保存してから、関連図を提出してください。");
+      return;
+    }
+    const clientRequestId =
+      rdSubmitRequestId.current ??
+      (typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `req-${Date.now()}`);
+    rdSubmitRequestId.current = clientRequestId;
+    setRdSubmitBusy(true);
+    setRdSubmitError(null);
+    const latest = await getRelatedDiagramSubmitPreviewAction({
+      assessmentMilestoneId: submitMilestoneId,
+    });
+    if (
+      !latest.ok ||
+      latest.data.relatedDiagramVersion !==
+        rdSubmitPreview.relatedDiagramVersion ||
+      latest.data.form3Version !== rdSubmitPreview.form3Version
+    ) {
+      setRdSubmitBusy(false);
+      rdSubmitRequestId.current = null;
+      setRdSubmitError(
+        "保存内容が確認後に変わっています。内容を再確認してから提出してください。",
+      );
+      if (latest.ok) setRdSubmitPreview(latest.data);
+      return;
+    }
+    const res = await submitRelatedDiagramAction({
+      assessmentMilestoneId: submitMilestoneId,
+      expectedRelatedDiagramVersion: latest.data.relatedDiagramVersion!,
+      expectedForm3Version: latest.data.form3Version!,
+      clientRequestId,
+    });
+    setRdSubmitBusy(false);
+    if (!res.ok) {
+      if (res.kind === "conflict") {
+        rdSubmitRequestId.current = null;
+        setRdSubmitError(
+          "保存内容が確認後に変わっています。内容を再確認してから提出してください。",
+        );
+        return;
+      }
+      setRdSubmitError(res.message);
+      return;
+    }
+    rdSubmitRequestId.current = null;
+    setRdSubmitOpen(false);
+    setRdSubmitPreview(null);
+    window.alert("提出が完了しました。提出済みの図はこの提出では変わりません。");
+  }, [persistStatus, rdSubmitPreview, submitMilestoneId]);
 
   const {
     selectedCardId,
@@ -1439,6 +1562,7 @@ export default function RelatedDiagramDevFixtureWorkspace({
           void handleSave();
         }}
         canSave={canSave}
+        onGoToSubmit={showSubmitGuide ? handleGoToSubmit : undefined}
         onBack={handleBack}
         devTitle={
           showDevIndicator
@@ -1783,6 +1907,22 @@ export default function RelatedDiagramDevFixtureWorkspace({
           />
         </div>
       </RelatedDiagramPrintPortal>
+      {showSubmitGuide ? (
+        <RelatedDiagramSubmitDialog
+          open={rdSubmitOpen}
+          preview={rdSubmitPreview}
+          submitting={rdSubmitBusy}
+          error={rdSubmitError}
+          onCancel={() => {
+            if (rdSubmitBusy) return;
+            setRdSubmitOpen(false);
+            setRdSubmitPreview(null);
+            setRdSubmitError(null);
+            rdSubmitRequestId.current = null;
+          }}
+          onConfirm={() => void confirmEditorSubmit()}
+        />
+      ) : null}
     </main>
   );
 }

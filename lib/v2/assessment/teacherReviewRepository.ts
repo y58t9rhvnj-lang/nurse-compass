@@ -266,6 +266,33 @@ export async function listTeacherReviewMilestoneSummaries(
       });
     }
     submissions = (subs ?? []) as typeof submissions;
+    const rdMilestoneIds = milestoneRows
+      .filter((m) => m.milestone_type === "related_diagram")
+      .map((m) => String(m.id));
+    if (rdMilestoneIds.length > 0) {
+      const rdRes = await supabase
+        .from("related_diagram_submissions")
+        .select("assessment_milestone_id, student_user_id, timing_status")
+        .eq("organization_id", organizationId)
+        .in("assessment_milestone_id", rdMilestoneIds);
+      if (!rdRes.error) {
+        submissions = [
+          ...submissions,
+          ...((rdRes.data ?? []) as typeof submissions),
+        ];
+      }
+      const rdCandRes = await supabase
+        .from("related_diagram_evaluation_candidates")
+        .select("assessment_milestone_id, student_user_id")
+        .eq("organization_id", organizationId)
+        .in("assessment_milestone_id", rdMilestoneIds);
+      if (!rdCandRes.error) {
+        candidates = [
+          ...candidates,
+          ...((rdCandRes.data ?? []) as typeof candidates),
+        ];
+      }
+    }
     if (!aiCands.error) {
       candidates = (aiCands.data ?? []) as typeof candidates;
       logAssessmentDiag({

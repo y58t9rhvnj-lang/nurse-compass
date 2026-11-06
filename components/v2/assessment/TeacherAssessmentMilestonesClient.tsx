@@ -31,6 +31,7 @@ const TYPE_OPTIONS: AssessmentMilestoneType[] = [
   "form3_progress",
   "form3_complete",
   "final",
+  "related_diagram",
   "custom",
 ];
 

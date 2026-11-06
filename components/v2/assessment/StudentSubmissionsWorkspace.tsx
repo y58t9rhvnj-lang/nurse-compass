@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   getAssessmentSubmitPreviewAction,
   getSubmissionContentCheckAction,
@@ -17,10 +18,15 @@ import {
   milestoneTypeLabel,
 } from "@/lib/v2/assessment/submissionScope";
 import {
+  studentSubmissionWorkspaceTarget,
+  studentTaskLoadErrorMessage,
+} from "@/lib/v2/assessment/studentSubmissionDisplay";
+import {
   STUDENT_TASK_BUCKET_ORDER,
   studentTaskSectionTitle,
 } from "@/lib/v2/assessment/studentSubmissionTasks";
 import type {
+  AssessmentSubmitErrorKind,
   AssessmentSubmitPreview,
   StudentSubmissionTask,
   StudentSubmissionTaskBucket,
@@ -49,20 +55,8 @@ function studentFacingError(message: string, kind?: string): string {
   return message;
 }
 
-function workspaceTarget(type: StudentSubmissionTask["milestoneType"]): {
-  view: AppView;
-  label: string;
-} {
-  switch (type) {
-    case "form2":
-      return { view: "clinical-workspace", label: "様式2を確認する" };
-    case "form3_progress":
-    case "form3_complete":
-      return { view: "form3", label: "様式3を確認する" };
-    case "final":
-    case "custom":
-      return { view: "clinical-workspace", label: "様式2を確認する" };
-  }
+function workspaceTarget(type: StudentSubmissionTask["milestoneType"] | string) {
+  return studentSubmissionWorkspaceTarget(type);
 }
 
 function statusLines(task: StudentSubmissionTask): {
@@ -179,10 +173,14 @@ export default function StudentSubmissionsWorkspace({
   onPendingCountChange?: (count: number) => void;
   onNotify?: (message: string) => void;
 }) {
+  const router = useRouter();
   const localOnly = useLectureLocalOnly();
   const [tasks, setTasks] = useState<StudentSubmissionTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<AssessmentSubmitErrorKind | string | null>(
+    null,
+  );
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [preview, setPreview] = useState<AssessmentSubmitPreview | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -198,21 +196,38 @@ export default function StudentSubmissionsWorkspace({
     if (localOnly) {
       setTasks([]);
       setLoading(false);
+      setError(null);
+      setErrorKind(null);
       onPendingCountChange?.(0);
       return;
     }
     setLoading(true);
     setError(null);
-    const res = await listStudentSubmissionTasksAction(patientId);
-    setLoading(false);
-    if (!res.ok) {
-      setError(res.message);
+    setErrorKind(null);
+    try {
+      const res = await listStudentSubmissionTasksAction(patientId);
+      setLoading(false);
+      if (!res.ok) {
+        setErrorKind(res.kind);
+        setError(studentTaskLoadErrorMessage(res.kind));
+        setTasks([]);
+        if (res.kind === "unauthorized") onPendingCountChange?.(0);
+        return;
+      }
+      if (!Array.isArray(res.tasks)) {
+        setErrorKind("db_error");
+        setError(studentTaskLoadErrorMessage("db_error"));
+        setTasks([]);
+        return;
+      }
+      setTasks(res.tasks);
+      onPendingCountChange?.(res.pendingBadgeCount);
+    } catch {
+      setLoading(false);
+      setErrorKind("db_error");
+      setError(studentTaskLoadErrorMessage("db_error"));
       setTasks([]);
-      onPendingCountChange?.(0);
-      return;
     }
-    setTasks(res.tasks);
-    onPendingCountChange?.(res.pendingBadgeCount);
   }, [localOnly, patientId, onPendingCountChange]);
 
   useEffect(() => {
@@ -255,9 +270,22 @@ export default function StudentSubmissionsWorkspace({
     [localOnly, patientId],
   );
 
+  const openRelatedDiagramEditor = useCallback(
+    (milestoneId: string) => {
+      router.push(
+        `/v2/student/related-diagram?milestone=${encodeURIComponent(milestoneId)}`,
+      );
+    },
+    [router],
+  );
+
   const beginSubmitFlow = useCallback(
     async (task: StudentSubmissionTask) => {
       if (!task.canSubmit) return;
+      if (task.milestoneType === "related_diagram") {
+        openRelatedDiagramEditor(task.milestoneId);
+        return;
+      }
       if (localOnly) {
         window.alert("講義デモでは課題を提出できません。");
         return;
@@ -286,7 +314,7 @@ export default function StudentSubmissionsWorkspace({
       }
       await openPreview(task.milestoneId);
     },
-    [localOnly, patientId, openPreview],
+    [localOnly, patientId, openPreview, openRelatedDiagramEditor],
   );
 
   const confirmSubmit = useCallback(async () => {
@@ -327,7 +355,26 @@ export default function StudentSubmissionsWorkspace({
         {loading ? (
           <p className="text-[13px] text-[#8E8E93]">読み込み中…</p>
         ) : error ? (
-          <p className="text-[13px] text-[#C0392B]">{error}</p>
+          <div className="mx-auto max-w-2xl rounded-2xl border border-[#F0D9A8] bg-white px-4 py-6 text-center">
+            <p className="text-[13px] text-[#C0392B]">{error}</p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                className="inline-flex h-11 items-center justify-center rounded-xl bg-[#0A84FF] px-5 text-[13px] font-semibold text-white"
+                onClick={() => void reload()}
+              >
+                再試行
+              </button>
+              {errorKind === "unauthorized" ? (
+                <a
+                  href="/v2/login"
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E5E5EA] bg-white px-5 text-[13px] font-semibold text-[#1D1D1F]"
+                >
+                  ログインへ
+                </a>
+              ) : null}
+            </div>
+          </div>
         ) : tasks.length === 0 ? (
           <p className="rounded-2xl border border-[#E5E5EA] bg-white px-4 py-6 text-center text-[13px] text-[#8E8E93]">
             現在、表示できる提出課題はありません。
@@ -409,11 +456,28 @@ export default function StudentSubmissionsWorkspace({
                           <button
                             type="button"
                             className="flex h-11 w-full items-center justify-center rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-medium text-[#0A84FF]"
-                            onClick={() => onNavigateWorkspace(target.view)}
+                            onClick={() =>
+                              task.milestoneType === "related_diagram"
+                                ? openRelatedDiagramEditor(task.milestoneId)
+                                : onNavigateWorkspace(target.view)
+                            }
                           >
                             {target.label}
                           </button>
-                          {task.canSubmit ? (
+                          {task.canSubmit &&
+                          task.milestoneType === "related_diagram" ? (
+                            <button
+                              type="button"
+                              className="flex h-11 w-full items-center justify-center rounded-xl bg-[#0A84FF] text-[13px] font-semibold text-white"
+                              onClick={() =>
+                                openRelatedDiagramEditor(task.milestoneId)
+                              }
+                            >
+                              関連図を開いて提出
+                            </button>
+                          ) : null}
+                          {task.canSubmit &&
+                          task.milestoneType !== "related_diagram" ? (
                             <button
                               type="button"
                               className="flex h-11 w-full items-center justify-center rounded-xl bg-[#0A84FF] text-[13px] font-semibold text-white disabled:opacity-50"
@@ -446,7 +510,10 @@ export default function StudentSubmissionsWorkspace({
 
                         {historyOpen ? (
                           <ul className="mt-3 space-y-2 rounded-xl border border-[#F0F0F3] bg-[#FAFAFC] p-2.5">
-                            {task.submissions.map((s) => (
+                            {(Array.isArray(task.submissions)
+                              ? task.submissions
+                              : []
+                            ).map((s) => (
                               <li
                                 key={s.id}
                                 className="text-[12px] text-[#3A3A3C]"

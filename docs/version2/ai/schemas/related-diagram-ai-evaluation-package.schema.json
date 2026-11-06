@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nurse-compass.local/schemas/related-diagram-ai-evaluation-package.schema.json",
+  "title": "RelatedDiagramAiEvaluationPackage",
+  "description": "Related-diagram AI evaluation input package. One package = one frozen submission.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "metadata",
+    "compass_policy",
+    "rubric",
+    "gold_standard",
+    "case_context",
+    "student_submission",
+    "evaluation_instructions",
+    "output_schema_hint"
+  ],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "required": [
+        "package_schema_version",
+        "evaluation_kind",
+        "evaluation_channel",
+        "evaluation_request_id",
+        "assessment_milestone_id",
+        "related_diagram_submission_id",
+        "submission_number",
+        "rubric_version",
+        "compass_policy_version"
+      ],
+      "properties": {
+        "package_schema_version": { "const": 1 },
+        "evaluation_kind": { "const": "related_diagram" },
+        "evaluation_channel": { "enum": ["production", "verification"] },
+        "is_verification_account": { "type": "boolean" },
+        "evaluation_request_id": { "type": "string", "format": "uuid" },
+        "assessment_milestone_id": { "type": "string", "format": "uuid" },
+        "related_diagram_submission_id": { "type": "string", "format": "uuid" },
+        "submission_number": { "type": "integer", "minimum": 1 },
+        "rubric_version": { "const": "rd-1" },
+        "compass_policy_version": { "const": "rd.2026.1" },
+        "gold_standard_version": { "type": ["string", "null"] },
+        "case_version": { "type": ["string", "null"] }
+      }
+    },
+    "compass_policy": { "type": "object" },
+    "rubric": { "type": "object" },
+    "gold_standard": { "type": "object" },
+    "case_context": { "type": "object" },
+    "student_submission": { "type": "object" },
+    "evaluation_instructions": { "type": "object" },
+    "output_schema_hint": { "type": "object" }
+  }
+}

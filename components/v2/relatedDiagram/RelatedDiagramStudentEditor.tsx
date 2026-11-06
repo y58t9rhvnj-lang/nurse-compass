@@ -8,13 +8,17 @@ import type { RelatedDiagramForm3ReadModel } from "@/lib/v2/relatedDiagram/form3
  */
 export default function RelatedDiagramStudentEditor({
   form3Model,
+  submitMilestoneId = null,
 }: {
   form3Model: RelatedDiagramForm3ReadModel;
+  submitMilestoneId?: string | null;
 }) {
   return (
     <RelatedDiagramDevFixtureWorkspace
       form3Model={form3Model}
       showDevIndicator={false}
+      showSubmitGuide
+      submitMilestoneId={submitMilestoneId}
     />
   );
 }

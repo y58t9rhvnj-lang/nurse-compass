@@ -29,6 +29,7 @@ import type { StudentAnnouncementItem } from "@/lib/v2/announcements/announcemen
 import RelatedDiagramReadonlyWorkspace from "@/components/v2/relatedDiagram/RelatedDiagramReadonlyWorkspace";
 import { getSubmissionPendingBadgeCountAction } from "@/app/v2/actions/assessmentSubmission";
 import { listStudentReturnedReviewsAction } from "@/app/v2/actions/assessmentStudentFeedback";
+import { listStudentReturnedRelatedDiagramReviewsAction } from "@/app/v2/actions/relatedDiagramStudentFeedback";
 import { countUnviewedStudentFeedbackReviews } from "@/lib/v2/assessment/studentFeedbackViewedStorage";
 import {
   EvidenceCaptureProvider,
@@ -147,6 +148,7 @@ export interface AppShellProps {
    * メモリ内のみ（実在学生の records に書き込まない）。
    */
   lectureMode?: boolean;
+  initialView?: AppView;
   // ── Learning Layer 接続点（Architecture Sprint 1-1 で追加した「入口」） ──
   // 恒久設計上の唯一の結合点。今回は型として受け入れるのみで、内部では未使用
   // （destructure しない）。Sprint 1-2 以降で mode 依存を段階的に置き換えていく。
@@ -217,11 +219,12 @@ export default function AppShell({
   initialEvidence,
   initialNotes,
   lectureMode = false,
+  initialView,
 }: AppShellProps = {}) {
   // Core 標準初期値を Core の規則で決定してから useState へ渡す（Priority A）。
   // useState 内には mode / fixedPatientId を直接書かない（初期状態決定を隔離）。
   const router = useRouter();
-  const initialAppView = resolveInitialAppView();
+  const initialAppView = initialView ?? resolveInitialAppView();
   const initialPatientId = resolveInitialPatientId(fixedPatientId);
   const [activeView, setActiveView] = useState<AppView>(initialAppView);
   const [selectedId, setSelectedId] = useState<string>(initialPatientId);
@@ -518,15 +521,20 @@ export default function AppShell({
       setFeedbackBadgeCount(0);
       return;
     }
-    const res = await listStudentReturnedReviewsAction();
-    if (!res.ok) {
+    const [res, rdRes] = await Promise.all([
+      listStudentReturnedReviewsAction(),
+      listStudentReturnedRelatedDiagramReviewsAction(),
+    ]);
+    const ids = [
+      ...(res.ok ? res.items.map((i) => i.reviewId) : []),
+      ...(rdRes.ok ? rdRes.items.map((i) => i.reviewId) : []),
+    ];
+    if (!res.ok && !rdRes.ok) {
       setFeedbackBadgeCount(0);
       return;
     }
     // 返却総数ではなく、端末内既読を除いた未確認件数
-    setFeedbackBadgeCount(
-      countUnviewedStudentFeedbackReviews(res.items.map((i) => i.reviewId)),
-    );
+    setFeedbackBadgeCount(countUnviewedStudentFeedbackReviews(ids));
   }, [mode, lectureMode]);
 
   const refreshAnnouncements = useCallback(async () => {

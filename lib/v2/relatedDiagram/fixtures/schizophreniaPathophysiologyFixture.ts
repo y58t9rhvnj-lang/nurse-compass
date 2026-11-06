@@ -9,7 +9,10 @@ import type {
   RelatedDiagramKnowledgeSnapshot,
   RelatedDiagramSemanticGraph,
 } from "../types";
-import { RELATED_DIAGRAM_SEMANTIC_SCHEMA_VERSION } from "../types";
+import {
+  RELATED_DIAGRAM_KNOWLEDGE_SNAPSHOT_SCHEMA,
+  RELATED_DIAGRAM_SEMANTIC_SCHEMA_VERSION,
+} from "../types";
 import { A3_HEIGHT_PX, A3_WIDTH_PX } from "../a3Canvas";
 
 export const SCHIZOPHRENIA_FIXTURE_TOPIC_KEY =
@@ -437,20 +440,23 @@ export function buildSlice1StyleDemoGraph(): RelatedDiagramSemanticGraph {
 }
 
 export function buildSchizophreniaKnowledgeSnapshot(): RelatedDiagramKnowledgeSnapshot {
+  const cards = SCHIZOPHRENIA_KNOWLEDGE_CARDS.map((c) => ({
+    id: c.id,
+    text: c.text,
+    x: c.layout.x,
+    y: c.layout.y,
+    width: c.layout.width,
+    height: c.layout.height,
+    zIndex: c.layout.zIndex,
+  }));
   return {
+    schema: RELATED_DIAGRAM_KNOWLEDGE_SNAPSHOT_SCHEMA,
     knowledgeGroupId: "fixture-schizophrenia-dev",
     knowledgeVersion: SCHIZOPHRENIA_FIXTURE_VERSION,
     topicKey: SCHIZOPHRENIA_FIXTURE_TOPIC_KEY,
     title: "統合失調症の病態（開発用fixture）",
-    cards: SCHIZOPHRENIA_KNOWLEDGE_CARDS.map((c) => ({
-      id: c.id,
-      text: c.text,
-      x: c.layout.x,
-      y: c.layout.y,
-      width: c.layout.width,
-      height: c.layout.height,
-      zIndex: c.layout.zIndex,
-    })),
+    usedCardIds: cards.map((c) => c.id),
+    cards,
     connections: SCHIZOPHRENIA_KNOWLEDGE_CONNECTIONS.map((c) => ({
       id: c.id,
       sourceKnowledgeCardId: c.sourceCardId,

@@ -10,7 +10,8 @@ export type AssessmentMilestoneType =
   | "form3_progress"
   | "form3_complete"
   | "final"
-  | "custom";
+  | "custom"
+  | "related_diagram";
 
 export type AssessmentEvaluationType = "formative" | "summative";
 

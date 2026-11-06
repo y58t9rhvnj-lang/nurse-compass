@@ -12,7 +12,10 @@ import {
   rpcListOpenMilestones,
   rpcSubmitAssessmentSubmission,
 } from "@/lib/v2/assessment/assessmentRepository";
-import { buildStudentSubmissionTasks } from "@/lib/v2/assessment/studentSubmissionTasks";
+import {
+  buildStudentSubmissionTasks,
+  relatedDiagramFetchFailureBlocksTaskList,
+} from "@/lib/v2/assessment/studentSubmissionTasks";
 import { collectForm2Missing } from "@/lib/form2/collectForm2Missing";
 import { collectForm3Missing } from "@/lib/form3/v2/collectForm3Missing";
 import { getForm2 } from "@/lib/v2/notebook/form2Repository";
@@ -28,7 +31,12 @@ import type {
   StudentSubmissionTasksResult,
 } from "@/lib/v2/assessment/types";
 import type { Form3MissingItem } from "@/lib/form3/v2/collectForm3Missing";
-import type { AssessmentMilestoneType } from "@/lib/v2/assessment/types";
+import type { AssessmentMilestoneType, AssessmentSubmissionListItem } from "@/lib/v2/assessment/types";
+import { listOwnRelatedDiagramSubmissionsForCase } from "@/lib/v2/relatedDiagram/relatedDiagramSubmissionRepository";
+import {
+  markRelatedDiagramEvaluationCandidates,
+  relatedDiagramRowToTaskSubmission,
+} from "@/lib/v2/relatedDiagram/relatedDiagramSubmissionList";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type StudentContext =
@@ -133,6 +141,22 @@ export async function submitAssessmentAction(input: {
     return { ok: false, kind: "validation", message: "milestone required" };
   }
 
+  const { data: milestoneTypeRow } = await ctx.supabase
+    .from("assessment_milestones")
+    .select("milestone_type")
+    .eq("id", input.assessmentMilestoneId)
+    .maybeSingle();
+  if (
+    (milestoneTypeRow as { milestone_type?: string } | null)?.milestone_type ===
+    "related_diagram"
+  ) {
+    return {
+      ok: false,
+      kind: "validation",
+      message: "この課題は関連図提出から提出してください。",
+    };
+  }
+
   const built = await buildAssessmentSnapshot({
     supabase: ctx.supabase,
     userId: ctx.profile.id,
@@ -186,31 +210,95 @@ export async function listMyAssessmentSubmissionsAction(
 export async function listStudentSubmissionTasksAction(
   patientId: string,
 ): Promise<StudentSubmissionTasksResult> {
-  const ctx = await requireStudentContext();
-  if (!ctx.ok) return { ok: false, kind: ctx.kind, message: ctx.message };
-  const caseId = caseIdForPatient(patientId);
-  if (!caseId) return { ok: false, kind: "validation", message: "unknown case" };
+  try {
+    const ctx = await requireStudentContext();
+    if (!ctx.ok) return { ok: false, kind: ctx.kind, message: ctx.message };
+    const caseId = caseIdForPatient(patientId);
+    if (!caseId) return { ok: false, kind: "validation", message: "unknown case" };
 
-  const [milestones, submissions] = await Promise.all([
-    listStudentMilestonesForCase(ctx.supabase, caseId),
-    listOwnSubmissionsForCase(ctx.supabase, ctx.profile.id, caseId),
-  ]);
-  if (milestones.error || submissions.error) {
-    return { ok: false, kind: "db_error", message: "提出課題を読み込めませんでした。" };
+    const [milestones, submissions] = await Promise.all([
+      listStudentMilestonesForCase(ctx.supabase, caseId),
+      listOwnSubmissionsForCase(ctx.supabase, ctx.profile.id, caseId),
+    ]);
+    if (milestones.error || submissions.error) {
+      return {
+        ok: false,
+        kind: "db_error",
+        message: "提出課題を読み込めませんでした。",
+      };
+    }
+
+    const rdItems: AssessmentSubmissionListItem[] = [];
+    let rdListed: Awaited<
+      ReturnType<typeof listOwnRelatedDiagramSubmissionsForCase>
+    >;
+    try {
+      rdListed = await listOwnRelatedDiagramSubmissionsForCase(
+        ctx.supabase,
+        ctx.profile.id,
+        caseId,
+      );
+    } catch {
+      rdListed = {
+        rows: [],
+        error: { message: "related_diagram_list_failed" },
+      };
+    }
+    const rdFailed = Boolean(rdListed.error);
+    if (
+      relatedDiagramFetchFailureBlocksTaskList(
+        milestones.rows.map((row) => row.milestone.milestoneType),
+        rdFailed,
+      )
+    ) {
+      return {
+        ok: false,
+        kind: "db_error",
+        message: "提出課題を読み込めませんでした。",
+      };
+    }
+    if (!rdFailed) {
+      const mById = new Map(
+        milestones.rows.map((row) => [row.milestone.id, row]),
+      );
+      for (const row of rdListed.rows) {
+        const host = row.assessmentMilestoneId
+          ? mById.get(row.assessmentMilestoneId)
+          : undefined;
+        const mapped = relatedDiagramRowToTaskSubmission(row, {
+          milestoneTitle: host?.milestone.title ?? null,
+          cycleTitle: host?.cycleTitle ?? null,
+          evaluationType: host?.milestone.evaluationType ?? null,
+        });
+        if (mapped) rdItems.push(mapped);
+      }
+    }
+    const rdMarked = markRelatedDiagramEvaluationCandidates(rdItems);
+
+    const serverNow = new Date().toISOString();
+    const built = buildStudentSubmissionTasks({
+      milestones: milestones.rows,
+      submissions: [...submissions.items, ...rdMarked],
+      serverNow,
+    });
+    return {
+      ok: true,
+      tasks: built.tasks,
+      pendingBadgeCount: built.pendingBadgeCount,
+      serverNow,
+    };
+  } catch (error) {
+    console.error("[v2-student-tasks]", {
+      name: error instanceof Error ? error.name : "unknown",
+      message:
+        error instanceof Error ? error.message.slice(0, 200) : "non_error",
+    });
+    return {
+      ok: false,
+      kind: "db_error",
+      message: "提出課題を読み込めませんでした。",
+    };
   }
-
-  const serverNow = new Date().toISOString();
-  const built = buildStudentSubmissionTasks({
-    milestones: milestones.rows,
-    submissions: submissions.items,
-    serverNow,
-  });
-  return {
-    ok: true,
-    tasks: built.tasks,
-    pendingBadgeCount: built.pendingBadgeCount,
-    serverNow,
-  };
 }
 
 export async function getSubmissionPendingBadgeCountAction(

@@ -11,7 +11,9 @@ import {
   getTeacherMilestoneSubmissionSummary,
   listTeacherStudentSubmissionRows,
 } from "@/lib/v2/assessment/teacherReviewRepository";
+import { listTeacherRelatedDiagramStudentRows } from "@/lib/v2/relatedDiagram/relatedDiagramTeacherReview";
 import TeacherReviewStudentsClient from "@/components/v2/assessment/TeacherReviewStudentsClient";
+import RelatedDiagramTeacherStudentsClient from "@/components/v2/relatedDiagram/RelatedDiagramTeacherStudentsClient";
 
 export const dynamic = "force-dynamic";
 
@@ -67,11 +69,18 @@ export default async function TeacherReviewMilestonePage({ params }: Props) {
     milestoneId,
   });
 
-  const listed = await listTeacherStudentSubmissionRows(
-    supabase,
-    profile.organizationId,
-    milestoneId,
-  );
+  const listed =
+    summary.row.milestoneType === "related_diagram"
+      ? await listTeacherRelatedDiagramStudentRows(
+          supabase,
+          profile.organizationId,
+          milestoneId,
+        )
+      : await listTeacherStudentSubmissionRows(
+          supabase,
+          profile.organizationId,
+          milestoneId,
+        );
   if (listed.error) {
     throwAssessmentDiagError({
       op: "teacherReviewMilestonePage.students",
@@ -92,7 +101,11 @@ export default async function TeacherReviewMilestonePage({ params }: Props) {
           <div className="p-4 text-sm text-slate-500">読み込み中…</div>
         }
       >
-        <TeacherReviewStudentsClient milestone={m} rows={listed.rows} />
+        {m.milestoneType === "related_diagram" ? (
+          <RelatedDiagramTeacherStudentsClient milestone={m} rows={listed.rows} />
+        ) : (
+          <TeacherReviewStudentsClient milestone={m} rows={listed.rows} />
+        )}
       </Suspense>
     </main>
   );

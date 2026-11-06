@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nurse-compass.local/schemas/related-diagram-ai-evaluation-result.schema.json",
+  "title": "RelatedDiagramAiEvaluationResult",
+  "description": "Related-diagram AI evaluation result. Not the Form 7-key schema.",
+  "type": "object",
+  "required": [
+    "metadata",
+    "item_evaluations",
+    "overall_level",
+    "student_feedback_draft",
+    "teacher_observation",
+    "staging_hint"
+  ],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "required": [
+        "result_schema_version",
+        "evaluation_kind",
+        "evaluation_request_id",
+        "assessment_milestone_id",
+        "related_diagram_submission_id",
+        "submission_number",
+        "rubric_version"
+      ],
+      "properties": {
+        "result_schema_version": { "const": 1 },
+        "evaluation_kind": { "const": "related_diagram" },
+        "evaluation_request_id": { "type": "string", "format": "uuid" },
+        "assessment_milestone_id": { "type": "string", "format": "uuid" },
+        "related_diagram_submission_id": { "type": "string", "format": "uuid" },
+        "submission_number": { "type": "integer", "minimum": 1 },
+        "package_schema_version": { "const": 1 },
+        "compass_policy_version": { "const": "rd.2026.1" },
+        "rubric_version": { "const": "rd-1" },
+        "gold_standard_version": { "type": ["string", "null"] },
+        "case_version": { "type": ["string", "null"] }
+      }
+    },
+    "item_evaluations": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["rubric_key", "score", "rationale"],
+        "properties": {
+          "rubric_key": {
+            "enum": [
+              "rd1_form3_continuity",
+              "rd2_relation_validity",
+              "rd3_cross_pattern_integration",
+              "rd4_nursing_problem_focus"
+            ]
+          },
+          "score": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "rationale": { "type": "string", "minLength": 1 },
+          "citations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["kind", "id"],
+              "properties": {
+                "kind": { "type": "string" },
+                "id": { "type": "string" }
+              }
+            }
+          },
+          "missing_source": { "type": "boolean" }
+        }
+      }
+    },
+    "overall_level": {
+      "type": "object",
+      "required": ["score", "rationale"],
+      "properties": {
+        "score": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "rationale": { "type": "string", "minLength": 1 },
+        "not_derived_from_total": { "type": "boolean" }
+      }
+    },
+    "diagnostic_total": { "type": "object" },
+    "student_feedback_draft": {
+      "type": "object",
+      "properties": {
+        "overall_comment": { "type": "string" },
+        "strengths": { "type": "string" },
+        "next_steps": { "type": "string" },
+        "missing_information": { "type": "string" }
+      }
+    },
+    "teacher_observation": {
+      "type": "object",
+      "description": "Teacher-only. Never student-visible. Not copied to private_note."
+    },
+    "uncertainty": { "type": "object" },
+    "staging_hint": {
+      "type": "object",
+      "required": ["auto_apply_forbidden"],
+      "properties": {
+        "auto_apply_forbidden": { "const": true }
+      }
+    }
+  }
+}

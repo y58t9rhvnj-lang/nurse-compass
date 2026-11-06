@@ -38,6 +38,7 @@ export default function RelatedDiagramEditorToolbar({
   persistLabel,
   onSave,
   canSave = false,
+  onGoToSubmit,
   onBack,
   devTitle,
   renaming = false,
@@ -70,6 +71,7 @@ export default function RelatedDiagramEditorToolbar({
   persistLabel?: string;
   onSave?: () => void;
   canSave?: boolean;
+  onGoToSubmit?: () => void;
   onBack?: () => void;
   /** DEV workspaces only. Production Student Editor omits this and does not render the badge. */
   devTitle?: string;
@@ -195,6 +197,17 @@ export default function RelatedDiagramEditorToolbar({
             </span>
           ) : null}
           </>
+          ) : null}
+          {onGoToSubmit ? (
+          <button
+            type="button"
+            data-rd-go-submit
+            aria-label="提出へ"
+            onClick={onGoToSubmit}
+            className="inline-flex h-[44px] min-h-[44px] shrink-0 items-center rounded-lg bg-[#0A5FCC] px-3 text-[13px] font-medium text-white max-[1279px]:px-2"
+          >
+            提出へ
+          </button>
           ) : null}
         </div>
         </div>

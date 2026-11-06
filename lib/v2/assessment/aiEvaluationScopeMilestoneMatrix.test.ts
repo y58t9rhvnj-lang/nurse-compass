@@ -472,6 +472,16 @@ test("C. parseSubmissionScope は未知 includeRelatedDiagram を無視する", 
   ].sort());
 });
 
+test("C. related_diagram default scope は Form3 参照のみで includeRelatedDiagram を足さない", () => {
+  const scope = defaultScopeForType("related_diagram");
+  assert.equal(scope.includeForm3, true);
+  assert.equal(scope.includeForm2, false);
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(scope, "includeRelatedDiagram"),
+    false,
+  );
+});
+
 test("C. 清浄レコードの AI package に related_diagram は出ない", () => {
   const prepared = prepareAiEvaluationPackageStudentSubmission(
     baseRecord(),

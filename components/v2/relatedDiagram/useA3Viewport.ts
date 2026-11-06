@@ -4,7 +4,8 @@
  * Viewport transform for A3 canvas (zoom/pan). Not persisted.
  *
  * Touch (iPad):
- * - 1 finger → no canvas pan (reserved for future Card edit)
+ * - 1 finger → no canvas pan (reserved for Card edit)
+ * - 1 finger + singleFingerPan → readonly viewer pan
  * - 2 fingers → Pointer Events distance = pinch, centroid = pan
  *
  * Safari gesture* is cancelled only (never used as scale source).
@@ -45,7 +46,8 @@ function isTouchPointer(type: string): boolean {
   return type === "touch";
 }
 
-export function useA3Viewport() {
+export function useA3Viewport(options?: { singleFingerPan?: boolean }) {
+  const singleFingerPan = options?.singleFingerPan === true;
   const [viewportEl, setViewportEl] = useState<HTMLElement | null>(null);
   const [transform, setTransform] = useState<A3ViewportTransform>({
     scale: 1,
@@ -125,18 +127,31 @@ export function useA3Viewport() {
         target: classifyDiagramPointerTarget(e.target),
       });
       ownershipRef.current = next.state;
+      const touchCount = next.state.pointers.filter((p) => p.type === "touch")
+        .length;
       if (
         next.capture ||
         viewportShouldCapturePointer({
           pointerType: e.pointerType,
-          touchCountAfter: next.state.pointers.filter((p) => p.type === "touch")
-            .length,
-        })
+          touchCountAfter: touchCount,
+        }) ||
+        (singleFingerPan && isTouchPointer(e.pointerType) && touchCount === 1)
       ) {
         el.setPointerCapture?.(e.pointerId);
       }
       if (isTouchPointer(e.pointerType)) {
-        mousePanRef.current = null;
+        if (singleFingerPan && touchCount === 1) {
+          const t = transformRef.current;
+          mousePanRef.current = {
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            originX: t.x,
+            originY: t.y,
+          };
+        } else {
+          mousePanRef.current = null;
+        }
         return;
       }
       if (
@@ -179,7 +194,25 @@ export function useA3Viewport() {
         if (e.cancelable) e.preventDefault();
         return;
       }
-      if (isTouchPointer(e.pointerType)) return;
+      if (isTouchPointer(e.pointerType)) {
+        const touchCount = ownershipRef.current.pointers.filter(
+          (p) => p.type === "touch",
+        ).length;
+        if (
+          singleFingerPan &&
+          mousePanRef.current?.pointerId === e.pointerId &&
+          touchCount < 2
+        ) {
+          const pan = mousePanRef.current;
+          setTransform((prev) => ({
+            ...prev,
+            x: pan.originX + (e.clientX - pan.startX),
+            y: pan.originY + (e.clientY - pan.startY),
+          }));
+          if (e.cancelable) e.preventDefault();
+        }
+        return;
+      }
       if (mousePanRef.current?.pointerId === e.pointerId) {
         const pan = mousePanRef.current;
         setTransform((prev) => ({
@@ -223,11 +256,16 @@ export function useA3Viewport() {
 
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length >= 2 && e.cancelable) e.preventDefault();
+      if (singleFingerPan && e.touches.length === 1 && e.cancelable) {
+        e.preventDefault();
+      }
     };
 
     const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length < 2) return;
-      if (e.cancelable) e.preventDefault();
+      if (e.touches.length >= 2 && e.cancelable) e.preventDefault();
+      if (singleFingerPan && e.touches.length === 1 && e.cancelable) {
+        e.preventDefault();
+      }
     };
 
     const preventNativeZoom = (e: Event) => {
@@ -272,7 +310,7 @@ export function useA3Viewport() {
       el.removeEventListener("gesturechange", preventNativeZoom);
       el.removeEventListener("gestureend", preventNativeZoom);
     };
-  }, [refreshScaleLimits, viewportEl]);
+  }, [refreshScaleLimits, singleFingerPan, viewportEl]);
 
   return {
     viewportRef: setViewportEl,

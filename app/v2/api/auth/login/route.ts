@@ -53,6 +53,22 @@ export async function POST(request: Request) {
     password,
   });
   if (error || !data.user) {
+    // 認証サーバーへ届かない失敗を「ID/パスワード誤り」にしない。
+    const retryable =
+      error?.name === "AuthRetryableFetchError" ||
+      error?.status === 0 ||
+      /fetch failed|ENOTFOUND|ECONNREFUSED|ETIMEDOUT/i.test(
+        error?.message ?? "",
+      );
+    if (retryable) {
+      return NextResponse.json(
+        {
+          error:
+            "認証サーバーに接続できません。ネットワークを確認してください。",
+        },
+        { status: 503 },
+      );
+    }
     return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
   }
 

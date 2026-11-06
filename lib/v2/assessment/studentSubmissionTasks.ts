@@ -69,6 +69,19 @@ export function canSubmitStudentTask(bucket: StudentSubmissionTaskBucket): boole
   );
 }
 
+/**
+ * 関連図提出の取得失敗を「未提出 / 0件」にしない。
+ * 関連図課題が1件でもあるときは一覧全体を失敗にする。
+ * 関連図課題が無いときの関連図表エラーは様式提出の表示を止めない。
+ */
+export function relatedDiagramFetchFailureBlocksTaskList(
+  milestoneTypes: readonly string[],
+  relatedDiagramListFailed: boolean,
+): boolean {
+  if (!relatedDiagramListFailed) return false;
+  return milestoneTypes.some((type) => type === "related_diagram");
+}
+
 export function buildStudentSubmissionTasks(input: {
   milestones: Array<{
     milestone: AssessmentMilestoneRow;

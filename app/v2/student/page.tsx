@@ -22,7 +22,14 @@ export const dynamic = "force-dynamic";
 // Day5: 様式3 Snapshot と「私が捉えた患者さん」を SSR で注入（参照専用手がかり用）。
 const FIXED_PATIENT_ID = "A";
 
-export default async function StudentHomePage() {
+export default async function StudentHomePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ view?: string }>;
+}) {
+  const params = searchParams ? await searchParams : {};
+  const initialView =
+    params.view === "submissions" ? ("submissions" as const) : undefined;
   const profile = await requireRole("student");
 
   const caseId = caseIdForPatient(FIXED_PATIENT_ID);
@@ -75,6 +82,7 @@ export default async function StudentHomePage() {
       initialPatientOverviewText={initialPatientOverviewText}
       initialEvidence={initialEvidence}
       initialNotes={initialNotes}
+      initialView={initialView}
     />
   );
 }

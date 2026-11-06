@@ -206,13 +206,24 @@ export type RelatedDiagramSubmissionSnapshot = {
   knowledgeVersion: string | null;
   statusAtSubmit: RelatedDiagramStatus;
   graph: RelatedDiagramSemanticGraph;
+  /** Present on submit-time snapshots. Older graph-only snapshots omit it. */
+  routeScene?: unknown | null;
+  assessmentMilestoneId?: string | null;
+  relatedDiagramVersion?: number | null;
+  canvasSchemaVersion?: string | null;
 };
 
+export const RELATED_DIAGRAM_KNOWLEDGE_SNAPSHOT_SCHEMA =
+  "rd.knowledgeSnapshot.v1" as const;
+
 export type RelatedDiagramKnowledgeSnapshot = {
-  knowledgeGroupId: string;
-  knowledgeVersion: string;
-  topicKey: string;
-  title: string;
+  schema: typeof RELATED_DIAGRAM_KNOWLEDGE_SNAPSHOT_SCHEMA;
+  knowledgeGroupId: string | null;
+  knowledgeVersion: string | null;
+  topicKey: string | null;
+  title: string | null;
+  /** Knowledge-origin card ids that appear in the submitted graph. */
+  usedCardIds: string[];
   cards: Array<{
     id: string;
     text: string;

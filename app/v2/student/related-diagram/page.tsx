@@ -18,7 +18,16 @@ import RelatedDiagramStudentEditor from "@/components/v2/relatedDiagram/RelatedD
  */
 export const dynamic = "force-dynamic";
 
-export default async function StudentRelatedDiagramPage() {
+export default async function StudentRelatedDiagramPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ milestone?: string }>;
+}) {
+  const params = searchParams ? await searchParams : {};
+  const submitMilestoneId =
+    typeof params.milestone === "string" && params.milestone.trim()
+      ? params.milestone.trim()
+      : null;
   const profile = await requireRole("student");
   const caseId = caseIdForPatient(STUDENT_RELATED_DIAGRAM_FORM3_PATIENT_ID);
   let form3Model = studentForm3ReadModelFromRecord({ row: null });
@@ -29,5 +38,10 @@ export default async function StudentRelatedDiagramPage() {
       form3Model = studentForm3ReadModelFromRecord({ row });
     }
   }
-  return <RelatedDiagramStudentEditor form3Model={form3Model} />;
+  return (
+    <RelatedDiagramStudentEditor
+      form3Model={form3Model}
+      submitMilestoneId={submitMilestoneId}
+    />
+  );
 }

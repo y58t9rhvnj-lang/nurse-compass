@@ -41,7 +41,9 @@ test("A Production page reuses Student Editor after requireRole(student)", () =>
       'from "@/components/v2/relatedDiagram/RelatedDiagramStudentEditor"',
     ),
   );
-  assert.ok(page.includes("<RelatedDiagramStudentEditor form3Model={form3Model} />"));
+  assert.ok(page.includes("RelatedDiagramStudentEditor"));
+  assert.ok(page.includes("form3Model={form3Model}"));
+  assert.ok(page.includes("submitMilestoneId={submitMilestoneId}"));
   assert.ok(page.includes("getForm3"));
   assert.ok(page.includes("studentForm3ReadModelFromRecord"));
   assert.ok(page.includes("caseIdForPatient"));
