@@ -1,6 +1,7 @@
 "use client";
 
 import { formatAssessmentDateTimeJa } from "@/lib/v2/assessment/formatAssessmentDate";
+import type { RelatedDiagramSubmitWarning } from "@/lib/v2/relatedDiagram/relatedDiagramSubmitWarnings";
 
 export type RelatedDiagramSubmitPreview = {
   assessmentMilestoneId: string;
@@ -17,6 +18,7 @@ export type RelatedDiagramSubmitPreview = {
   status: string;
   serverNow: string;
   wouldBeLate: boolean;
+  warnings?: RelatedDiagramSubmitWarning[];
 };
 
 export default function RelatedDiagramSubmitDialog({
@@ -57,6 +59,25 @@ export default function RelatedDiagramSubmitDialog({
         <p className="mt-1 text-[12px] text-[#6E6E73]">
           提出期限：{formatAssessmentDateTimeJa(preview.deadlineAt)}
         </p>
+        <div className="mt-3 space-y-1 rounded-xl border border-[#E5E5EA] px-3 py-3 text-[12px] text-[#3A3A3C]">
+          <p className="font-medium text-[#1D1D1F]">提出前に考えること</p>
+          <p className="text-[11px] text-[#6E6E73]">
+            達成チェックではありません。提出前に一度考えるための問いです。
+          </p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>病態と、この患者さんの実際の情報はつながっていますか？</li>
+            <li>
+              Form3で別々に考えた患者さんの状態に、パターンを越えたつながりはありますか？
+            </li>
+            <li>
+              現在起きていることと、これから起こり得ることを区別して考えていますか？
+            </li>
+            <li>看護問題は、関連図の患者理解からつながっていますか？</li>
+            <li>
+              看護問題を統合したことで、この患者さんをより一人の人として捉えられていますか？
+            </li>
+          </ul>
+        </div>
         <div className="mt-4 space-y-2 rounded-xl bg-[#F5F5F7] px-3 py-3 text-[13px] text-[#3A3A3C]">
           <p className="font-medium text-[#1D1D1F]">
             最後に保存した内容を提出します。
@@ -74,6 +95,21 @@ export default function RelatedDiagramSubmitDialog({
             <p className="text-[#C0392B]">
               様式3を保存してから、関連図を提出してください。
             </p>
+          ) : null}
+          {preview.warnings && preview.warnings.length > 0 ? (
+            <div>
+              <p className="font-medium text-[#8A5A12]">
+                提出前の確認（提出はできます）
+              </p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-[#8A5A12]">
+                {preview.warnings.map((warning) => (
+                  <li key={warning.code}>
+                    {warning.message}
+                    {warning.count > 1 ? `（${warning.count}件）` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
           <p>
             提出後も下書きは編集できますが、提出済みの図と様式3はこの提出では変わりません。再提出すると新しい提出番号として履歴に残ります。

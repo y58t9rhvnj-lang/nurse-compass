@@ -72,7 +72,10 @@ test("B3. new submit requires saved form3; existing null snapshots are not delet
 });
 
 test("C. submit RPC locks draft + form3, checks versions, inserts once", () => {
-  const fn = sql.slice(sql.indexOf("submit_related_diagram_submission"));
+  const start = sql.indexOf(
+    "create or replace function public.submit_related_diagram_submission",
+  );
+  const fn = sql.slice(start, sql.indexOf("$$;", start));
   assert.match(fn, /for update/);
   assert.match(fn, /stale_related_diagram/);
   assert.match(fn, /stale_form3/);
@@ -85,6 +88,7 @@ test("C. submit RPC locks draft + form3, checks versions, inserts once", () => {
   assert.match(fn, /and s.organization_id = v_org/);
   assert.match(fn, /and organization_id = v_org/);
   assert.match(fn, /v_kg := null;/);
+  assert.equal(/update\s+public\.related_diagram_records/i.test(fn), false);
 });
 
 test("D. assessment submit rejects related_diagram without changing 5-type path", () => {

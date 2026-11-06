@@ -178,6 +178,9 @@ test("F. editor submit dialog opens only when persistStatus is saved", () => {
   assert.equal(submitCall.includes("persistStatus"), false);
   assert.match(dialog, /最後に保存した内容を提出します/);
   assert.match(dialog, /様式3を保存してから、関連図を提出してください/);
+  assert.match(dialog, /提出前の確認（提出はできます）/);
+  assert.match(dialog, /提出前に考えること/);
+  assert.equal(dialog.includes("warnings.length > 0"), true);
 });
 
 test("G. teacher candidate badge is VIEW id only", () => {

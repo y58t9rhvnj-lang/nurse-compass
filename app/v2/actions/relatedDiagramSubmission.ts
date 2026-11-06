@@ -7,6 +7,10 @@ import { caseIdForPatient } from "@/lib/v2/notebook/caseId";
 import { getForm3 } from "@/lib/v2/notebook/form3Repository";
 import { getRelatedDiagram } from "@/lib/v2/relatedDiagram/relatedDiagramRepository";
 import {
+  collectRelatedDiagramSubmitWarnings,
+  type RelatedDiagramSubmitWarning,
+} from "@/lib/v2/relatedDiagram/relatedDiagramSubmitWarnings";
+import {
   rpcReviewLateRelatedDiagramSubmission,
   rpcSubmitRelatedDiagramSubmission,
 } from "@/lib/v2/relatedDiagram/relatedDiagramSubmissionRepository";
@@ -119,6 +123,7 @@ export async function getRelatedDiagramSubmitPreviewAction(input: {
         serverNow: string;
         wouldBeLate: boolean;
         milestoneType: string;
+        warnings: RelatedDiagramSubmitWarning[];
       };
     }
   | { ok: false; kind: string; message: string }
@@ -180,6 +185,7 @@ export async function getRelatedDiagramSubmitPreviewAction(input: {
     | { cards?: unknown[]; connections?: unknown[] }
     | undefined;
   const now = new Date();
+  const warnings = collectRelatedDiagramSubmitWarnings(graph);
   return {
     ok: true,
     data: {
@@ -200,6 +206,7 @@ export async function getRelatedDiagramSubmitPreviewAction(input: {
       serverNow: now.toISOString(),
       wouldBeLate: now.getTime() >= new Date(m.deadline_at).getTime(),
       milestoneType: m.milestone_type,
+      warnings,
     },
   };
 }
