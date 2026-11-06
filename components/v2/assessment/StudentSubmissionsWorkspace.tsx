@@ -18,6 +18,7 @@ import {
   milestoneTypeLabel,
 } from "@/lib/v2/assessment/submissionScope";
 import {
+  isSupportedStudentSubmissionType,
   studentSubmissionWorkspaceTarget,
   studentTaskLoadErrorMessage,
 } from "@/lib/v2/assessment/studentSubmissionDisplay";
@@ -55,8 +56,23 @@ function studentFacingError(message: string, kind?: string): string {
   return message;
 }
 
-function workspaceTarget(type: StudentSubmissionTask["milestoneType"] | string) {
+function workspaceTarget(type: string) {
   return studentSubmissionWorkspaceTarget(type);
+}
+
+function pendingStatusLines(task: StudentSubmissionTask): {
+  badge: string;
+  badgeClass: string;
+  detail: string[];
+} {
+  if (!isSupportedStudentSubmissionType(task.milestoneType)) {
+    return {
+      badge: "準備中",
+      badgeClass: "border-[#E5E5EA] bg-[#F5F5F7] text-[#6E6E73]",
+      detail: ["この課題の提出は準備中です。"],
+    };
+  }
+  return statusLines(task);
 }
 
 function statusLines(task: StudentSubmissionTask): {
@@ -282,6 +298,7 @@ export default function StudentSubmissionsWorkspace({
   const beginSubmitFlow = useCallback(
     async (task: StudentSubmissionTask) => {
       if (!task.canSubmit) return;
+      if (!isSupportedStudentSubmissionType(task.milestoneType)) return;
       if (task.milestoneType === "related_diagram") {
         openRelatedDiagramEditor(task.milestoneId);
         return;
@@ -388,7 +405,7 @@ export default function StudentSubmissionsWorkspace({
                 </h2>
                 <ul className="space-y-3">
                   {section.items.map((task) => {
-                    const status = statusLines(task);
+                    const status = pendingStatusLines(task);
                     const target = workspaceTarget(task.milestoneType);
                     const scopeJa = formatSubmissionScopeJa(
                       task.milestoneType,
@@ -396,6 +413,7 @@ export default function StudentSubmissionsWorkspace({
                     );
                     const busy = submittingId === task.milestoneId;
                     const historyOpen = historyOpenId === task.milestoneId;
+                    const ready = target.available;
                     return (
                       <li
                         key={task.milestoneId}
@@ -453,18 +471,35 @@ export default function StudentSubmissionsWorkspace({
                         ) : null}
 
                         <div className="mt-3 flex flex-col gap-1.5">
+                          {ready && target.view ? (
                           <button
                             type="button"
                             className="flex h-11 w-full items-center justify-center rounded-xl border border-[#E5E5EA] bg-white text-[13px] font-medium text-[#0A84FF]"
-                            onClick={() =>
-                              task.milestoneType === "related_diagram"
-                                ? openRelatedDiagramEditor(task.milestoneId)
-                                : onNavigateWorkspace(target.view)
-                            }
+                            onClick={() => {
+                              if (
+                                task.milestoneType === "related_diagram" ||
+                                target.view === "related-diagram"
+                              ) {
+                                openRelatedDiagramEditor(task.milestoneId);
+                                return;
+                              }
+                              if (
+                                target.view === "clinical-workspace" ||
+                                target.view === "form3"
+                              ) {
+                                onNavigateWorkspace(target.view);
+                              }
+                            }}
                           >
                             {target.label}
                           </button>
-                          {task.canSubmit &&
+                          ) : (
+                            <p className="flex h-11 w-full items-center justify-center rounded-xl border border-[#E5E5EA] bg-[#F5F5F7] text-[13px] font-medium text-[#6E6E73]">
+                              準備中
+                            </p>
+                          )}
+                          {ready &&
+                          task.canSubmit &&
                           task.milestoneType === "related_diagram" ? (
                             <button
                               type="button"
@@ -476,7 +511,8 @@ export default function StudentSubmissionsWorkspace({
                               関連図を開いて提出
                             </button>
                           ) : null}
-                          {task.canSubmit &&
+                          {ready &&
+                          task.canSubmit &&
                           task.milestoneType !== "related_diagram" ? (
                             <button
                               type="button"

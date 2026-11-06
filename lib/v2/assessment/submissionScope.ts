@@ -539,7 +539,7 @@ export function formatSubmissionScopeJa(
       return parts.length > 0 ? parts.join("・") : "カスタム";
     }
     default:
-      return "提出範囲を確認してください";
+      return "準備中";
   }
 }
 
