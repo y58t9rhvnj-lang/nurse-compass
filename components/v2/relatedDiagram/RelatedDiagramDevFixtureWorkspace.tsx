@@ -26,6 +26,7 @@ import {
   getRelatedDiagramSubmitPreviewAction,
   submitRelatedDiagramAction,
 } from "@/app/v2/actions/relatedDiagramSubmission";
+import type { RelatedDiagramDraftStore, PersistIdentity } from "@/lib/v2/relatedDiagram/relatedDiagramDraftPersistence";
 import { canOpenRelatedDiagramSubmitDialog } from "@/lib/v2/relatedDiagram/relatedDiagramSubmitDecision";
 import { FORM3_PATTERN_ORDER, type Form3PatternKey } from "@/lib/form3/form3Types";
 import { clientToLogical } from "@/lib/v2/relatedDiagram/a3PointerMath";
@@ -196,6 +197,11 @@ export default function RelatedDiagramDevFixtureWorkspace({
   submitMilestoneId = null,
   localCloneOnly = false,
   includeStyleDemo = false,
+  draftStore,
+  persistIdentity,
+  submitApi,
+  onBack,
+  rootClassName = "fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden overscroll-none bg-[#EDEDF0]",
 }: {
   form3Model?: RelatedDiagramForm3ReadModel;
   /** Production Student Editor passes false so the DEV badge never mounts. */
@@ -205,6 +211,14 @@ export default function RelatedDiagramDevFixtureWorkspace({
   /** Capture-only: keep the in-memory seed and never call draft persist. */
   localCloneOnly?: boolean;
   includeStyleDemo?: boolean;
+  draftStore?: RelatedDiagramDraftStore;
+  persistIdentity?: PersistIdentity;
+  submitApi?: {
+    preview: typeof getRelatedDiagramSubmitPreviewAction;
+    submit: typeof submitRelatedDiagramAction;
+  };
+  onBack?: () => void;
+  rootClassName?: string;
 } = {}) {
   const router = useRouter();
   const {
@@ -242,6 +256,10 @@ export default function RelatedDiagramDevFixtureWorkspace({
     end: number;
   } | null>(null);
 
+  const persistStore = draftStore ?? studentDraftStore;
+  const identity = persistIdentity ?? SERVER_OWNED_PERSIST_IDENTITY;
+  const previewSubmit = submitApi?.preview ?? getRelatedDiagramSubmitPreviewAction;
+  const confirmSubmit = submitApi?.submit ?? submitRelatedDiagramAction;
   const scene = useMemo(
     () => resolveDevFixtureReadonlyScene({ includeStyleDemo }),
     [includeStyleDemo],
@@ -384,8 +402,8 @@ export default function RelatedDiagramDevFixtureWorkspace({
       topology: scene.routeTopology,
     };
     void loadRelatedDiagramDraft({
-      store: studentDraftStore,
-      identity: SERVER_OWNED_PERSIST_IDENTITY,
+      store: persistStore,
+      identity,
       seed,
     }).then((result) => {
       if (cancelled) return;
@@ -440,7 +458,7 @@ export default function RelatedDiagramDevFixtureWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [localCloneOnly, scene]);
+  }, [identity, localCloneOnly, persistStore, scene]);
 
   const handleSave = useCallback(async () => {
     if (localCloneOnly) return;
@@ -448,8 +466,8 @@ export default function RelatedDiagramDevFixtureWorkspace({
     if (snap.persistStatus === "saving" || !snap.allowPersistWrite) return;
     setPersistStatus("saving");
     const result = await saveRelatedDiagramDraft({
-      store: studentDraftStore,
-      identity: SERVER_OWNED_PERSIST_IDENTITY,
+      store: persistStore,
+      identity,
       expectedVersion: snap.version,
       snapshot: {
         graph: snap.graph,
@@ -469,7 +487,7 @@ export default function RelatedDiagramDevFixtureWorkspace({
     setPersistSource("record");
     setPersistKind("restored");
     setPersistMessage(null);
-  }, [localCloneOnly]);
+  }, [identity, localCloneOnly, persistStore]);
 
   const canSave =
     persistHydrated &&
@@ -479,7 +497,8 @@ export default function RelatedDiagramDevFixtureWorkspace({
       persistStatus === "error");
   const handleBack = useCallback(() => {
     const proceed = () => {
-      router.push("/v2/student");
+      if (onBack) onBack();
+      else router.push("/v2/student");
     };
     if (persistStatus === "saving") {
       requestWorkspaceBack({ kind: "saving", onProceed: proceed });
@@ -498,7 +517,7 @@ export default function RelatedDiagramDevFixtureWorkspace({
       return;
     }
     requestWorkspaceBack({ kind: "saved", onProceed: proceed });
-  }, [persistStatus, router]);
+  }, [onBack, persistStatus, router]);
 
   const handleGoToSubmit = useCallback(() => {
     if (!canOpenRelatedDiagramSubmitDialog(persistStatus)) {
@@ -513,7 +532,7 @@ export default function RelatedDiagramDevFixtureWorkspace({
       setRdSubmitError(null);
       setRdSubmitBusy(true);
       rdSubmitRequestId.current = null;
-      const previewRes = await getRelatedDiagramSubmitPreviewAction({
+      const previewRes = await previewSubmit({
         assessmentMilestoneId: submitMilestoneId,
       });
       setRdSubmitBusy(false);
@@ -528,7 +547,7 @@ export default function RelatedDiagramDevFixtureWorkspace({
       setRdSubmitPreview(previewRes.data);
       setRdSubmitOpen(true);
     })();
-  }, [persistStatus, router, submitMilestoneId]);
+  }, [persistStatus, previewSubmit, router, submitMilestoneId]);
 
   const confirmEditorSubmit = useCallback(async () => {
     if (!rdSubmitPreview || !submitMilestoneId) return;
@@ -551,7 +570,7 @@ export default function RelatedDiagramDevFixtureWorkspace({
     rdSubmitRequestId.current = clientRequestId;
     setRdSubmitBusy(true);
     setRdSubmitError(null);
-    const latest = await getRelatedDiagramSubmitPreviewAction({
+    const latest = await previewSubmit({
       assessmentMilestoneId: submitMilestoneId,
     });
     if (
@@ -568,7 +587,7 @@ export default function RelatedDiagramDevFixtureWorkspace({
       if (latest.ok) setRdSubmitPreview(latest.data);
       return;
     }
-    const res = await submitRelatedDiagramAction({
+    const res = await confirmSubmit({
       assessmentMilestoneId: submitMilestoneId,
       expectedRelatedDiagramVersion: latest.data.relatedDiagramVersion!,
       expectedForm3Version: latest.data.form3Version!,
@@ -590,7 +609,7 @@ export default function RelatedDiagramDevFixtureWorkspace({
     setRdSubmitOpen(false);
     setRdSubmitPreview(null);
     window.alert("提出が完了しました。提出済みの図はこの提出では変わりません。");
-  }, [persistStatus, rdSubmitPreview, submitMilestoneId]);
+  }, [confirmSubmit, persistStatus, previewSubmit, rdSubmitPreview, submitMilestoneId]);
 
   const {
     selectedCardId,
@@ -1536,7 +1555,7 @@ export default function RelatedDiagramDevFixtureWorkspace({
       data-rd-persist-kind={persistKind}
       data-rd-persist-hydrated={persistHydrated ? "true" : "false"}
       data-rd-record-id={recordId ?? ""}
-      className="fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden overscroll-none bg-[#EDEDF0]"
+      className={rootClassName}
     >
       <RelatedDiagramEditorToolbar
         percent={percent}

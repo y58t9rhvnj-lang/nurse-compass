@@ -10,11 +10,13 @@ export default function RelatedDiagramLateReviewActions({
   lateReviewStatus,
   timingIsLate,
   onDone,
+  reviewLate,
 }: {
   submissionId: string;
   lateReviewStatus: AssessmentLateReviewStatus | null;
   timingIsLate: boolean;
   onDone: () => void;
+  reviewLate?: typeof reviewLateRelatedDiagramSubmissionAction;
 }) {
   const [pending, startTransition] = useTransition();
 
@@ -36,7 +38,7 @@ export default function RelatedDiagramLateReviewActions({
         : "この期限後提出を評価対象外とします。";
     if (!window.confirm(confirmMsg)) return;
     startTransition(async () => {
-      const res = await reviewLateRelatedDiagramSubmissionAction({
+      const res = await (reviewLate ?? reviewLateRelatedDiagramSubmissionAction)({
         submissionId,
         decision,
       });

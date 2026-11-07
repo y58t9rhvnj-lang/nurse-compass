@@ -40,8 +40,15 @@ function levelLabel(value: number | null | undefined): string {
 
 export default function StudentFeedbackWorkspace({
   onCountChange,
+  relatedDiagramSource,
+  skipForm2 = false,
 }: {
   onCountChange?: (count: number) => void;
+  relatedDiagramSource?: {
+    list: typeof listStudentReturnedRelatedDiagramReviewsAction;
+    detail: typeof getStudentReturnedRelatedDiagramReviewDetailAction;
+  };
+  skipForm2?: boolean;
 }) {
   const [items, setItems] = useState<StudentReturnedReviewListItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -68,23 +75,30 @@ export default function StudentFeedbackWorkspace({
   const loadList = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const res = await listStudentReturnedReviewsAction();
-    setLoading(false);
-    if (!res.ok) {
-      setError(res.message);
-      setItems([]);
-      onCountChange?.(0);
-      return;
+    let form2Items: StudentReturnedReviewListItem[] = [];
+    if (!skipForm2) {
+      const res = await listStudentReturnedReviewsAction();
+      if (!res.ok) {
+        setLoading(false);
+        setError(res.message);
+        setItems([]);
+        onCountChange?.(0);
+        return;
+      }
+      form2Items = res.items;
     }
-    const rdRes = await listStudentReturnedRelatedDiagramReviewsAction();
+    setItems(form2Items);
+    const rdRes = await (
+      relatedDiagramSource?.list ?? listStudentReturnedRelatedDiagramReviewsAction
+    )();
     const rdList = rdRes.ok ? rdRes.items : [];
     setRdItems(rdList);
-    setItems(res.items);
+    setLoading(false);
     publishUnviewedCount([
-      ...res.items,
+      ...form2Items,
       ...rdList.map((item) => ({ reviewId: item.reviewId })),
     ]);
-  }, [onCountChange, publishUnviewedCount]);
+  }, [onCountChange, publishUnviewedCount, relatedDiagramSource, skipForm2]);
 
   useEffect(() => {
     void loadList();
@@ -125,8 +139,10 @@ export default function StudentFeedbackWorkspace({
     }
     let cancelled = false;
     (async () => {
-      const res =
-        await getStudentReturnedRelatedDiagramReviewDetailAction(rdSelectedId);
+      const res = await (
+        relatedDiagramSource?.detail ??
+        getStudentReturnedRelatedDiagramReviewDetailAction
+      )(rdSelectedId);
       if (cancelled) return;
       if (!res.ok) {
         setError(res.message);
@@ -147,7 +163,7 @@ export default function StudentFeedbackWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [rdSelectedId, items, publishUnviewedCount]);
+  }, [rdSelectedId, items, publishUnviewedCount, relatedDiagramSource]);
 
   return (
     <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white">

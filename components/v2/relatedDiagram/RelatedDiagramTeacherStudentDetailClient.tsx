@@ -95,6 +95,10 @@ export default function RelatedDiagramTeacherStudentDetailClient({
   isViewingCandidate: initialIsCandidate,
   review: initialReview,
   viewingSnapshot: initialSnapshot,
+  adapters,
+  hideAiTools = false,
+  disableRouteSync = false,
+  onNavigateList,
 }: {
   milestoneId: string;
   studentId: string;
@@ -110,10 +114,34 @@ export default function RelatedDiagramTeacherStudentDetailClient({
     form3: unknown;
     knowledge: unknown;
   } | null;
+  adapters?: {
+    getDetail: typeof getTeacherRelatedDiagramStudentDetailAction;
+    listRows: typeof listTeacherRelatedDiagramStudentRowsAction;
+    saveDraft: typeof saveRelatedDiagramReviewDraftAction;
+    complete: typeof completeRelatedDiagramReviewAction;
+    returnReview: typeof returnRelatedDiagramReviewAction;
+    revoke: typeof revokeReturnedRelatedDiagramReviewAction;
+    reviewLate?: typeof import("@/app/v2/actions/relatedDiagramSubmission").reviewLateRelatedDiagramSubmissionAction;
+  };
+  hideAiTools?: boolean;
+  disableRouteSync?: boolean;
+  onNavigateList?: () => void;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isSplitReview = useRelatedDiagramSplitReviewLayout();
+  const getDetail =
+    adapters?.getDetail ?? getTeacherRelatedDiagramStudentDetailAction;
+  const listRows =
+    adapters?.listRows ?? listTeacherRelatedDiagramStudentRowsAction;
+  const saveDraft =
+    adapters?.saveDraft ?? saveRelatedDiagramReviewDraftAction;
+  const completeReview =
+    adapters?.complete ?? completeRelatedDiagramReviewAction;
+  const publishReview =
+    adapters?.returnReview ?? returnRelatedDiagramReviewAction;
+  const revokeReview =
+    adapters?.revoke ?? revokeReturnedRelatedDiagramReviewAction;
 
   const listHref = useMemo(() => {
     const params = new URLSearchParams();
@@ -185,7 +213,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
     }
     let cancelled = false;
     (async () => {
-      const res = await listTeacherRelatedDiagramStudentRowsAction(milestoneId);
+      const res = await listRows(milestoneId);
       if (cancelled || !res.ok) {
         setStudentIdsOrdered((prev) =>
           prev.includes(studentId) ? prev : [studentId],
@@ -203,7 +231,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [milestoneId]);
+  }, [listRows, milestoneId]);
 
   useEffect(() => {
     setStudentIdsOrdered((prev) =>
@@ -247,10 +275,11 @@ export default function RelatedDiagramTeacherStudentDetailClient({
       if (input.submissionId) params.set("submission", input.submissionId);
       const q = params.toString();
       const url = q ? `${path}?${q}` : path;
+      if (disableRouteSync) return;
       if (input.mode === "push") router.push(url, { scroll: false });
       else router.replace(url, { scroll: false });
     },
-    [milestoneId, router, searchParams],
+    [disableRouteSync, milestoneId, router, searchParams],
   );
 
   const applyDetail = useCallback(
@@ -279,7 +308,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
         setLoadingDetail(true);
         setError(null);
         try {
-          const res = await getTeacherRelatedDiagramStudentDetailAction({
+          const res = await getDetail({
             milestoneId,
             studentId: nextStudentId,
           });
@@ -294,7 +323,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
         }
       })();
     },
-    [applyDetail, milestoneId],
+    [applyDetail, getDetail, milestoneId],
   );
 
   const loadSubmission = useCallback(
@@ -303,7 +332,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
         setLoadingDetail(true);
         setError(null);
         try {
-          const res = await getTeacherRelatedDiagramStudentDetailAction({
+          const res = await getDetail({
             milestoneId,
             studentId,
             viewingSubmissionId: submissionId,
@@ -324,7 +353,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
         }
       })();
     },
-    [applyDetail, milestoneId, reviewOpen, studentId, syncQuery],
+    [applyDetail, getDetail, milestoneId, reviewOpen, studentId, syncQuery],
   );
 
   const reloadCurrent = useCallback(() => {
@@ -332,7 +361,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
       setLoadingDetail(true);
       setError(null);
       try {
-        const res = await getTeacherRelatedDiagramStudentDetailAction({
+        const res = await getDetail({
           milestoneId,
           studentId,
           viewingSubmissionId,
@@ -347,7 +376,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
         setPending(false);
       }
     })();
-  }, [applyDetail, milestoneId, studentId, viewingSubmissionId]);
+  }, [applyDetail, getDetail, milestoneId, studentId, viewingSubmissionId]);
 
   const onOpenChange = (open: boolean) => {
     setReviewOpen(open);
@@ -378,7 +407,8 @@ export default function RelatedDiagramTeacherStudentDetailClient({
       setListNavRequestId((n) => n + 1);
       return;
     }
-    router.push(listHref);
+    if (onNavigateList) onNavigateList();
+    else router.push(listHref);
   };
 
   const runWrite = async (
@@ -525,7 +555,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
             </span>
           )}
         </div>
-        {viewingSubmissionId ? (
+        {viewingSubmissionId && !hideAiTools ? (
           <div className="mt-3 flex flex-wrap gap-2">
             <RelatedDiagramTeacherAiExportDialog
               milestoneId={milestoneId}
@@ -569,6 +599,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
             excludeFromAssessment: student.excludeFromAssessment,
             loginId: student.loginId,
           })}
+          hideAiTools={hideAiTools}
           onReviewAdopted={(next) => setReview(next)}
           review={review}
           reviewTarget={reviewTarget}
@@ -581,7 +612,10 @@ export default function RelatedDiagramTeacherStudentDetailClient({
           open={reviewOpen}
           onOpenChange={onOpenChange}
           onNavigateStudent={onNavigateStudent}
-          onNavigateList={() => router.push(listHref)}
+          onNavigateList={() => {
+            if (onNavigateList) onNavigateList();
+            else router.push(listHref);
+          }}
           onDirtyChange={(dirty) => {
             setReviewDirty(dirty);
             if (dirty) setSaveNotice(null);
@@ -594,7 +628,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
             if (!viewingSubmissionId) return false;
             return runWrite(
               () =>
-                saveRelatedDiagramReviewDraftAction({
+                saveDraft({
                   milestoneId,
                   studentId,
                   submissionId: viewingSubmissionId,
@@ -609,7 +643,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
             if (!viewingSubmissionId) return false;
             return runWrite(
               () =>
-                completeRelatedDiagramReviewAction({
+                completeReview({
                   milestoneId,
                   studentId,
                   submissionId: viewingSubmissionId,
@@ -624,7 +658,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
             if (!viewingSubmissionId) return false;
             return runWrite(
               () =>
-                returnRelatedDiagramReviewAction({
+                publishReview({
                   ...input,
                   submissionId: viewingSubmissionId,
                 }),
@@ -635,7 +669,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
             if (!viewingSubmissionId) return false;
             return runWrite(
               () =>
-                revokeReturnedRelatedDiagramReviewAction({
+                revokeReview({
                   ...input,
                   submissionId: viewingSubmissionId,
                 }),
@@ -795,6 +829,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
                               lateReviewStatus={item.lateReviewStatus}
                               timingIsLate={item.timingStatus === "late"}
                               onDone={reloadCurrent}
+                              reviewLate={adapters?.reviewLate}
                             />
                           </div>
                         </li>

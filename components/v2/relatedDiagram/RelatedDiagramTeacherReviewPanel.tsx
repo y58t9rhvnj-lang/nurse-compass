@@ -169,6 +169,7 @@ export default function RelatedDiagramTeacherReviewPanel({
   milestoneId,
   channel,
   onReviewAdopted,
+  hideAiTools = false,
 }: {
   review: RelatedDiagramReviewRow | null;
   reviewTarget: RelatedDiagramReviewTarget | null;
@@ -216,6 +217,7 @@ export default function RelatedDiagramTeacherReviewPanel({
   milestoneId: string;
   channel: RelatedDiagramAiChannel;
   onReviewAdopted?: (review: RelatedDiagramReviewRow) => void;
+  hideAiTools?: boolean;
 }) {
   const isSplitReview = useRelatedDiagramSplitReviewLayout();
   useBodyScrollLock(open && isSplitReview === false);
@@ -523,7 +525,7 @@ export default function RelatedDiagramTeacherReviewPanel({
           />
         </div>
       </div>
-      <RelatedDiagramTeacherAiCandidatePanel
+      {hideAiTools ? null : <RelatedDiagramTeacherAiCandidatePanel
         milestoneId={milestoneId}
         studentId={currentStudentId}
         submissionId={reviewTarget.submissionId}
@@ -547,7 +549,7 @@ export default function RelatedDiagramTeacherReviewPanel({
           setPrivateNote(result.review.privateNote);
           onReviewAdopted?.(result.review);
         }}
-      />
+      />}
     </>
   );
 

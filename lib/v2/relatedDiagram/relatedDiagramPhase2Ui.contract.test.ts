@@ -173,7 +173,9 @@ test("F. editor submit dialog opens only when persistStatus is saved", () => {
   assert.match(editor, /submitMilestoneId/);
   assert.match(ws, /canOpenRelatedDiagramSubmitDialog/);
   assert.match(ws, /submitRelatedDiagramAction/);
-  const submitCallStart = ws.indexOf("const res = await submitRelatedDiagramAction(");
+  assert.match(ws, /submitApi\?\.submit \?\? submitRelatedDiagramAction/);
+  const submitCallStart = ws.indexOf("const res = await confirmSubmit(");
+  assert.ok(submitCallStart >= 0);
   const submitCall = ws.slice(submitCallStart, submitCallStart + 420);
   assert.equal(submitCall.includes("persistStatus"), false);
   assert.match(dialog, /最後に保存した内容を提出します/);
