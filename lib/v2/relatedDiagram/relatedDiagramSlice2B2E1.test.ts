@@ -100,10 +100,12 @@ import {
 import { visibleContextActions } from "./editorContextBar";
 import {
   IPAD_LANDSCAPE_WIDTHS,
+  IPAD_PORTRAIT_WIDTHS,
   estimatedToolbarRequiredWidth,
   toolbarChromeMetrics,
   toolbarOverflows,
   toolbarRowFits,
+  toolbarStacks,
 } from "./editorToolbarLayout";
 import {
   applyPointerDownOnBlank,
@@ -3735,6 +3737,7 @@ test("pan/zoom transform does not apply to toolbar", () => {
 test("iPad landscape toolbar fits without horizontal overflow", () => {
   for (const width of IPAD_LANDSCAPE_WIDTHS) {
     assert.equal(toolbarRowFits(width), true, `width ${width}`);
+    assert.equal(toolbarStacks(width), false, `stack ${width}`);
     assert.equal(
       toolbarOverflows({
         clientWidth: width,
@@ -3753,6 +3756,25 @@ test("iPad landscape toolbar fits without horizontal overflow", () => {
   assert.ok(toolbar.includes("100%"));
   assert.ok(toolbar.includes("全体表示"));
   assert.ok(toolbar.includes("印刷"));
+});
+
+test("iPad portrait and split widths stack without hiding ＋カード or 保存", () => {
+  for (const width of [...IPAD_PORTRAIT_WIDTHS, 600, 899]) {
+    assert.equal(toolbarStacks(width), true, `stack ${width}`);
+    assert.equal(toolbarRowFits(width), true, `width ${width}`);
+  }
+  assert.equal(toolbarStacks(900), false);
+  assert.equal(toolbarRowFits(900), true);
+  assert.ok(toolbar.includes("max-[899px]:contents"));
+  assert.ok(toolbar.includes("max-[899px]:order-2"));
+  assert.ok(toolbar.includes("data-rd-save-group"));
+  const addAt = toolbar.indexOf("data-rd-add-card");
+  const addClass = toolbar.slice(
+    toolbar.indexOf("className=", addAt),
+    toolbar.indexOf(">", toolbar.indexOf("className=", addAt)),
+  );
+  assert.ok(addClass.includes("inline-flex"));
+  assert.equal(addClass.includes("hidden"), false);
 });
 
 test("pinch on card does not tap or start drag", () => {
