@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { EDITOR_TOOLBAR_HEIGHT_PX } from "@/lib/v2/relatedDiagram/editorUiState";
 
@@ -81,26 +81,46 @@ export default function RelatedDiagramEditorToolbar({
   onStartRename?: () => void;
 }) {
   const [overflowOpen, setOverflowOpen] = useState(false);
+  const overflowRef = useRef<HTMLDivElement | null>(null);
 
   const addCard = () => {
     onAddCard();
     setOverflowOpen(false);
   };
 
+  useEffect(() => {
+    if (!overflowOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (overflowRef.current?.contains(target)) return;
+      setOverflowOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOverflowOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [overflowOpen]);
+
   return (
     <header
       data-rd-toolbar
       data-rd-editor-toolbar
-      className="rd-no-print relative z-40 w-full min-w-0 shrink-0 border-b border-[#E5E5EA] bg-white"
+      className="rd-no-print relative z-50 w-full min-w-0 shrink-0 overflow-visible border-b border-[#E5E5EA] bg-white"
     >
       <div
         data-rd-toolbar-row
-        className="flex w-full min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-hidden px-3 max-[1279px]:gap-1 max-[1279px]:px-2"
-        style={{ height: EDITOR_TOOLBAR_HEIGHT_PX }}
+        className="flex w-full min-w-0 max-w-full flex-wrap items-center gap-1 overflow-visible px-2 py-1 min-[900px]:h-[52px] min-[900px]:flex-nowrap min-[900px]:py-0 min-[1280px]:gap-2 min-[1280px]:px-3"
+        style={{ minHeight: EDITOR_TOOLBAR_HEIGHT_PX }}
       >
         <div
           data-rd-toolbar-left
-          className="flex shrink-0 items-center gap-2"
+          className="flex shrink-0 items-center gap-2 max-[899px]:contents"
         >
         {onBack ? (
         <button
@@ -108,7 +128,7 @@ export default function RelatedDiagramEditorToolbar({
           data-rd-back
           onClick={onBack}
           aria-label="戻る"
-          className="inline-flex h-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-0.5 rounded-xl px-2 text-[15px] font-semibold text-[#0A6CD6] hover:bg-[#F2F2F7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A6CD6]"
+          className="inline-flex h-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-0.5 rounded-xl px-2 text-[15px] font-semibold text-[#0A6CD6] hover:bg-[#F2F2F7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A6CD6] max-[899px]:order-1"
         >
           <ChevronLeft className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden />
           <span className="pr-1">戻る</span>
@@ -121,7 +141,7 @@ export default function RelatedDiagramEditorToolbar({
           aria-label="様式3"
           aria-expanded={form3Open}
           onClick={onOpenForm3}
-          className="inline-flex h-[44px] min-h-[44px] shrink-0 items-center rounded-lg border border-[#E5E5EA] px-3 text-[14px] text-[#1D1D1F] max-[1279px]:px-2"
+          className="inline-flex h-[44px] min-h-[44px] shrink-0 items-center rounded-lg border border-[#E5E5EA] px-3 text-[14px] text-[#1D1D1F] max-[899px]:order-20 max-[1279px]:px-2"
         >
           様式3
         </button>
@@ -134,13 +154,16 @@ export default function RelatedDiagramEditorToolbar({
           aria-expanded={addCardOpen}
           aria-haspopup="dialog"
           onClick={addCard}
-          className="hidden h-[44px] min-h-[44px] shrink-0 items-center rounded-lg border border-[#E5E5EA] px-3 text-[14px] text-[#1D1D1F] max-[1279px]:px-2 min-[900px]:inline-flex"
+          className="inline-flex h-[44px] min-h-[44px] shrink-0 items-center rounded-lg border border-[#E5E5EA] px-3 text-[14px] text-[#1D1D1F] max-[899px]:order-2 max-[1279px]:px-2"
         >
           ＋カード
         </button>
         ) : null}
         <ToolbarSep />
-        <div data-rd-history-group className="flex shrink-0 items-center gap-1">
+        <div
+          data-rd-history-group
+          className="flex shrink-0 items-center gap-1 max-[899px]:order-21"
+        >
           <button
             type="button"
             data-rd-undo
@@ -173,8 +196,12 @@ export default function RelatedDiagramEditorToolbar({
             関連図を整える
           </button>
           ) : null}
-          {onSave ? (
-          <>
+        </div>
+        {onSave ? (
+        <div
+          data-rd-save-group
+          className="flex shrink-0 items-center gap-1 max-[899px]:order-3"
+        >
           <button
             type="button"
             data-rd-save
@@ -189,16 +216,23 @@ export default function RelatedDiagramEditorToolbar({
           {persistLabel ? (
             <span
               data-rd-persist-label
-              className="max-w-[7.5rem] shrink-0 truncate text-[11px] text-[#6E6E73]"
+              className="max-w-[5rem] shrink-0 truncate text-[11px] text-[#6E6E73] min-[900px]:max-w-[7.5rem]"
             >
               {persistLabel}
             </span>
           ) : null}
-          </>
-          ) : null}
         </div>
+        ) : null}
         </div>
-        <div data-rd-toolbar-title className="min-w-0 flex-1 overflow-hidden">
+        <div
+          data-rd-toolbar-wrap
+          aria-hidden
+          className="hidden max-[899px]:order-10 max-[899px]:block max-[899px]:h-0 max-[899px]:w-full max-[899px]:basis-full"
+        />
+        <div
+          data-rd-toolbar-title
+          className="min-w-0 flex-1 overflow-hidden max-[899px]:order-4"
+        >
           {renaming ? (
             <div
               data-rd-toolbar-rename
@@ -231,7 +265,9 @@ export default function RelatedDiagramEditorToolbar({
             <h1 className="truncate text-[15px] font-semibold leading-tight text-[#1D1D1F]">
               {title}
               {caseLabel ? (
-                <span className="ml-2 font-normal text-[#6E6E73]">{caseLabel}</span>
+                <span className="ml-2 hidden font-normal text-[#6E6E73] min-[900px]:inline">
+                  {caseLabel}
+                </span>
               ) : null}
               {onStartRename ? (
                 <button
@@ -249,7 +285,7 @@ export default function RelatedDiagramEditorToolbar({
         </div>
         <div
           data-rd-toolbar-right
-          className="flex shrink-0 items-center gap-2"
+          className="flex shrink-0 items-center gap-2 max-[899px]:contents"
         >
         {devTitle ? (
           <>
@@ -265,7 +301,7 @@ export default function RelatedDiagramEditorToolbar({
         ) : null}
         <div
           data-rd-zoom-group
-          className="flex shrink-0 items-center gap-1 rounded-lg bg-[#F2F2F7] px-1"
+          className="flex shrink-0 items-center gap-1 rounded-lg bg-[#F2F2F7] px-1 max-[899px]:order-22"
         >
           <span
             data-rd-zoom-percent
@@ -302,36 +338,34 @@ export default function RelatedDiagramEditorToolbar({
         >
           印刷
         </button>
-        <div className="relative shrink-0 min-[900px]:hidden">
+        <div
+          ref={overflowRef}
+          className="relative z-[60] shrink-0 max-[899px]:order-5 min-[900px]:hidden"
+        >
           <button
             type="button"
             data-rd-toolbar-overflow
             aria-label="その他の操作"
             aria-expanded={overflowOpen}
+            aria-haspopup="menu"
+            onPointerDown={(event) => {
+              event.stopPropagation();
+            }}
             onClick={() => setOverflowOpen((open) => !open)}
-            className="inline-flex h-[44px] min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#E5E5EA] text-[16px] text-[#1D1D1F]"
+            className="inline-flex h-[44px] min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#E5E5EA] text-[16px] text-[#1D1D1F] touch-manipulation"
           >
             ⋯
           </button>
           {overflowOpen ? (
             <div
               data-rd-toolbar-overflow-menu
-              className="absolute right-0 top-[48px] z-50 min-w-[160px] rounded-lg border border-[#E5E5EA] bg-white p-1 shadow-lg"
+              role="menu"
+              className="absolute right-0 top-full z-[60] mt-1 min-w-[160px] rounded-lg border border-[#E5E5EA] bg-white p-1 shadow-lg"
             >
-              {showAddCard ? (
               <button
                 type="button"
-                data-rd-add-card
-                aria-label="カードを追加"
-                aria-expanded={addCardOpen}
-                className="flex min-h-[44px] w-full items-center rounded-md px-3 text-left text-[14px] text-[#1D1D1F]"
-                onClick={addCard}
-              >
-                ＋カード
-              </button>
-              ) : null}
-              <button
-                type="button"
+                role="menuitem"
+                data-rd-print-overflow
                 className="flex min-h-[44px] w-full items-center rounded-md px-3 text-left text-[14px] text-[#1D1D1F]"
                 onClick={() => {
                   onPrint();

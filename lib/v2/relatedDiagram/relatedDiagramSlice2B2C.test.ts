@@ -423,4 +423,25 @@ test("student runtime stays outside the editor chrome", () => {
   assert.equal(student.includes("＋カード"), false);
 });
 
+test("＋カード stays on the toolbar below 900px", () => {
+  const addAt = toolbar.indexOf("data-rd-add-card");
+  const addClassStart = toolbar.indexOf("className=", addAt);
+  const addClass = toolbar.slice(addClassStart, toolbar.indexOf(">", addClassStart));
+  assert.ok(addClass.includes("inline-flex"));
+  assert.equal(addClass.includes("hidden"), false);
+  assert.equal(addClass.includes("min-[900px]:inline-flex"), false);
+  assert.equal(toolbar.includes("min-[900px]:hidden"), true);
+});
+
+test("overflow menu is not clipped by the toolbar row", () => {
+  const rowAt = toolbar.indexOf("data-rd-toolbar-row");
+  const row = toolbar.slice(rowAt, toolbar.indexOf("data-rd-toolbar-left"));
+  assert.ok(row.includes("overflow-visible"));
+  assert.equal(row.includes("overflow-hidden"), false);
+  assert.ok(toolbar.includes("data-rd-toolbar-overflow-menu"));
+  assert.ok(toolbar.includes("data-rd-toolbar-wrap"));
+  assert.ok(toolbar.includes("top-full"));
+  assert.ok(toolbar.includes("setOverflowOpen((open) => !open)"));
+});
+
 console.log(`\n${passed} passed`);
