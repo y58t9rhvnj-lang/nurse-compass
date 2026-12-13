@@ -8,6 +8,7 @@ import { patientIdForCaseId } from "@/lib/v2/notebook/caseId";
 import type { AppProfile } from "@/lib/v2/auth/currentUser";
 import type { GoldStandardDocument } from "@/lib/gold/types";
 import type { RelatedDiagramSubmissionRow } from "@/lib/v2/relatedDiagram/relatedDiagramSubmissionRepository";
+import { externalizeRelatedDiagramAiPackage } from "./relatedDiagramAiBlindPackage";
 import { buildRelatedDiagramAiMaterials } from "./relatedDiagramAiMaterials";
 import {
   buildRelatedDiagramAiPackage,
@@ -47,27 +48,34 @@ export function buildRelatedDiagramAiPackageForSubmission(input: {
     patientId,
     goldDocument: input.goldDocument,
   });
-  const pkg = buildRelatedDiagramAiPackage({
-    identity: {
-      evaluationRequestId: input.evaluationRequestId,
-      assessmentMilestoneId: input.submission.assessmentMilestoneId ?? "",
-      relatedDiagramSubmissionId: input.submission.id,
-      submissionNumber: input.submission.submissionNumber,
-      caseId: input.submission.caseId,
-      patientId,
-      channel: input.channel,
-      isVerificationAccount: input.isVerificationAccount,
-      generatedAt: input.generatedAt,
-      generatedByRole: input.generatedByRole,
-    },
-    materials: materials.materials,
-    gold,
-  });
+  const pkg = externalizeRelatedDiagramAiPackage(
+    buildRelatedDiagramAiPackage({
+      identity: {
+        evaluationRequestId: input.evaluationRequestId,
+        assessmentMilestoneId: input.submission.assessmentMilestoneId ?? "",
+        relatedDiagramSubmissionId: input.submission.id,
+        submissionNumber: input.submission.submissionNumber,
+        caseId: input.submission.caseId,
+        patientId,
+        channel: input.channel,
+        isVerificationAccount: input.isVerificationAccount,
+        generatedAt: input.generatedAt,
+        generatedByRole: input.generatedByRole,
+      },
+      materials: materials.materials,
+      gold,
+    }),
+  );
   return {
     ok: true as const,
     package: pkg,
     materials: materials.materials,
-    gold,
+    gold: {
+      available: false,
+      version: null,
+      caseVersion: null,
+      document: null,
+    },
     packageHash: sha256HexOfCanonicalJson(pkg),
   };
 }

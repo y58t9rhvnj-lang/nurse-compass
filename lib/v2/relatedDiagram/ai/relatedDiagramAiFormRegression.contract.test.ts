@@ -42,7 +42,7 @@ test("related-diagram AI does not write Form AI tables", () => {
   const adopt = src("./relatedDiagramAiAdoptionRepository.ts");
   assert.match(exportRepo, /related_diagram_ai_evaluation_requests/);
   assert.equal(exportRepo.includes("assessment_ai_evaluation_requests"), false);
-  assert.match(staging, /import_related_diagram_ai_result/);
+  assert.match(staging, /import_related_diagram_ai_judgment/);
   assert.equal(staging.includes("assessment_ai_evaluation_staging"), false);
   assert.match(adopt, /adopt_related_diagram_ai_candidate/);
   assert.equal(adopt.includes("adopt_ai_evaluation_candidate"), false);

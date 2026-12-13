@@ -28,6 +28,7 @@ export type RelatedDiagramAiStagingRow = {
   goldStandardVersion: string | null;
   rubricVersion: string;
   compassPolicyVersion: string;
+  teacherDisposition: "adopted" | "revised" | "dismissed" | null;
 };
 
 function mapStaging(r: Record<string, unknown>): RelatedDiagramAiStagingRow {
@@ -53,6 +54,12 @@ function mapStaging(r: Record<string, unknown>): RelatedDiagramAiStagingRow {
       typeof r.gold_standard_version === "string" ? r.gold_standard_version : null,
     rubricVersion: String(r.rubric_version),
     compassPolicyVersion: String(r.compass_policy_version),
+    teacherDisposition:
+      r.teacher_disposition === "adopted" ||
+      r.teacher_disposition === "revised" ||
+      r.teacher_disposition === "dismissed"
+        ? r.teacher_disposition
+        : null,
   };
 }
 
@@ -124,6 +131,7 @@ const IMPORT_ERROR_MESSAGES: Record<string, string> = {
   duplicate_result: "同じAI評価結果は既に取り込まれています。",
   one_active_conflict: "この提出のAI評価候補が競合しました。再読み込みしてください。",
   submission_mismatch: "提出と評価リクエストの対応が一致しません。",
+  staging_not_active: "この提出のAI評価候補は、いま扱える状態ではありません。",
   overall_level_gate:
     "総合到達レベル4以上にするには、RD-3とRD-4がともに3以上である必要があります。",
   db_error: "AI評価結果を保存できませんでした。",
@@ -156,7 +164,7 @@ export async function rpcImportRelatedDiagramAiResult(
     }
   | { ok: false; kind: string; message: string }
 > {
-  const { data, error } = await supabase.rpc("import_related_diagram_ai_result", {
+  const { data, error } = await supabase.rpc("import_related_diagram_ai_judgment", {
     p_evaluation_request_id: input.evaluationRequestId,
     p_channel: input.channel,
     p_raw_result_json: input.rawResultJson,
@@ -196,5 +204,48 @@ export async function rpcImportRelatedDiagramAiResult(
     supersededCount: Number(row.supersededCount ?? 0),
     isVerificationAccount: row.isVerificationAccount === true,
     channel: row.channel === "verification" ? "verification" : "production",
+  };
+}
+
+export async function rpcSetRelatedDiagramAiDisposition(
+  supabase: SupabaseClient,
+  input: {
+    stagingId: string;
+    submissionId: string;
+    disposition: "adopted" | "revised" | "dismissed";
+    channel: RelatedDiagramAiChannel;
+  },
+): Promise<
+  | { ok: true; stagingId: string; teacherDisposition: string }
+  | { ok: false; kind: string; message: string }
+> {
+  const { data, error } = await supabase.rpc(
+    "set_related_diagram_ai_teacher_disposition",
+    {
+      p_staging_id: input.stagingId,
+      p_related_diagram_submission_id: input.submissionId,
+      p_disposition: input.disposition,
+      p_channel: input.channel,
+    },
+  );
+  if (error) {
+    if (isRelatedDiagramAiMigrationPending(error)) {
+      return relatedDiagramAiMigrationPendingResult();
+    }
+    return { ok: false, kind: "db_error", message: IMPORT_ERROR_MESSAGES.db_error };
+  }
+  const row = data as Record<string, unknown> | null;
+  if (!row || row.ok !== true) {
+    const err = typeof row?.error === "string" ? row.error : "db_error";
+    return {
+      ok: false,
+      kind: err,
+      message: IMPORT_ERROR_MESSAGES[err] ?? IMPORT_ERROR_MESSAGES.db_error,
+    };
+  }
+  return {
+    ok: true,
+    stagingId: String(row.stagingId),
+    teacherDisposition: String(row.teacherDisposition),
   };
 }

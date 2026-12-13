@@ -27,6 +27,7 @@ import RelatedDiagramTeacherReviewPanel, {
 } from "./RelatedDiagramTeacherReviewPanel";
 import RelatedDiagramTeacherAiExportDialog from "./RelatedDiagramTeacherAiExportDialog";
 import RelatedDiagramTeacherAiImportDialog from "./RelatedDiagramTeacherAiImportDialog";
+import { RELATED_DIAGRAM_AI_EVALUATION_PROMPT } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiJudgment";
 import { relatedDiagramAiChannelForStudent } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiVerification";
 import { SnapshotForm3Readonly } from "@/components/v2/assessment/SnapshotReadonlyPanels";
 import { TeacherTimingDisplayBlock } from "@/components/v2/assessment/TeacherTimingDisplayBlock";
@@ -595,6 +596,23 @@ export default function RelatedDiagramTeacherStudentDetailClient({
                   : "AI評価結果を取込"
               }
             />
+            <button
+              type="button"
+              className="flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800"
+              onClick={() => {
+                const blob = new Blob([RELATED_DIAGRAM_AI_EVALUATION_PROMPT], {
+                  type: "text/plain;charset=utf-8",
+                });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "related-diagram-ai-prompt.txt";
+                link.click();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              評価プロンプトを書き出す
+            </button>
           </div>
         ) : null}
       </header>
@@ -614,6 +632,10 @@ export default function RelatedDiagramTeacherStudentDetailClient({
             loginId: student.loginId,
           })}
           hideAiTools={hideAiTools}
+          onEmphasize={(cards, connections) => {
+            setAiEmphasis({ cards, connections });
+            setTab("related_diagram");
+          }}
           onReviewAdopted={(next) => setReview(next)}
           review={review}
           reviewTarget={reviewTarget}

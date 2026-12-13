@@ -69,7 +69,6 @@ const built = buildBlindRelatedDiagramAiPackage({
   knowledgeSnapshot: detail.viewingSnapshot.knowledge,
   sourceVersions: detail.history[0]?.sourceVersions ?? null,
 });
-assert.equal(built.ok, true);
 if (!built.ok) throw new Error(built.message);
 assert.equal(blindPackageContainsAnswerKey(built.package), null);
 const cards = (

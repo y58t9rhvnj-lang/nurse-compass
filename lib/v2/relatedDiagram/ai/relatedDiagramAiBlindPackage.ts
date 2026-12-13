@@ -54,7 +54,14 @@ export function buildBlindRelatedDiagramAiPackage(input: {
       document: null,
     },
   });
-  const rubric = { ...(pkg.rubric as Record<string, unknown>) };
+  return { ok: true, package: externalizeRelatedDiagramAiPackage(pkg) };
+}
+
+/** File handed to an external model. No gold document and no teacher 1–5 descriptors. */
+export function externalizeRelatedDiagramAiPackage(
+  pkg: RelatedDiagramAiPackage,
+): RelatedDiagramAiPackage {
+  const rubric = { ...pkg.rubric };
   for (const key of [
     "diagnostic_score_descriptors",
     "overall_level_descriptors",
@@ -69,15 +76,17 @@ export function buildBlindRelatedDiagramAiPackage(input: {
   }
   rubric.note = "教員の1〜5点の説明は、この評価入力に含めない。";
   return {
-    ok: true,
-    package: {
-      ...pkg,
-      rubric,
-      gold_standard: {
-        available: false,
-        version: null,
-        note: "模範解答も正解レベルも添付していない。",
-      },
+    ...pkg,
+    metadata: {
+      ...pkg.metadata,
+      gold_standard_version: null,
+      case_version: null,
+    },
+    rubric,
+    gold_standard: {
+      available: false,
+      version: null,
+      note: "模範解答も正解レベルも添付していない。",
     },
   };
 }

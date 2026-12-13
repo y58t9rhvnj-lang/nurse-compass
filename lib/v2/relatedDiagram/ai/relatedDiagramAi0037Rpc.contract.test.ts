@@ -170,7 +170,8 @@ test("Action文言: 取込は user client の RPC。二段書き関数を使わ�
   assert.equal(importCore.includes("markRelatedDiagramAiRequestUsed"), false);
   assert.equal(importAction.includes("createAdminSupabaseClient"), false);
   assert.equal(importAction.includes("export type"), false);
-  assert.match(stagingRepo, /import_related_diagram_ai_result/);
+  assert.match(stagingRepo, /import_related_diagram_ai_judgment/);
+  assert.match(sql, /function public\.import_related_diagram_ai_result/);
   assert.equal(stagingRepo.includes("review_status: input.reviewStatus"), false);
 });
 

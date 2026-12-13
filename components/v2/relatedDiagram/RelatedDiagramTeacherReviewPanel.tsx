@@ -169,6 +169,7 @@ export default function RelatedDiagramTeacherReviewPanel({
   milestoneId,
   channel,
   onReviewAdopted,
+  onEmphasize,
   hideAiTools = false,
 }: {
   review: RelatedDiagramReviewRow | null;
@@ -217,6 +218,7 @@ export default function RelatedDiagramTeacherReviewPanel({
   milestoneId: string;
   channel: RelatedDiagramAiChannel;
   onReviewAdopted?: (review: RelatedDiagramReviewRow) => void;
+  onEmphasize?: (cardIds: string[], connectionIds: string[]) => void;
   hideAiTools?: boolean;
 }) {
   const isSplitReview = useRelatedDiagramSplitReviewLayout();
@@ -540,6 +542,7 @@ export default function RelatedDiagramTeacherReviewPanel({
           missingInformationComment,
         }}
         readOnly={!draft}
+        onEmphasize={onEmphasize}
         onAdopted={(result) => {
           setScores(result.review.rubricScores);
           setOverallComment(result.review.overallComment);

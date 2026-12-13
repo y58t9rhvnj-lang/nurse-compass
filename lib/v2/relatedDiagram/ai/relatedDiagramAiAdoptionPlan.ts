@@ -72,11 +72,14 @@ export function proposedValueForAdoptKey(
   key: RelatedDiagramAiAdoptKey,
   result: Pick<
     RelatedDiagramAiNormalizedResult,
-    "scores" | "overallLevel" | "studentFeedbackDraft"
+    "scores" | "overallLevel" | "studentFeedbackDraft" | "teacherSummary"
   >,
 ): string | number | null {
   if (key === "overall_level") return result.overallLevel;
-  if (key === "overall_comment") return result.studentFeedbackDraft.overallComment;
+  if (key === "overall_comment") {
+    const drafted = result.studentFeedbackDraft.overallComment.trim();
+    return drafted ? result.studentFeedbackDraft.overallComment : result.teacherSummary;
+  }
   if (key === "strengths_comment") return result.studentFeedbackDraft.strengths;
   if (key === "next_steps_comment") return result.studentFeedbackDraft.nextSteps;
   if (key === "missing_information_comment") {
