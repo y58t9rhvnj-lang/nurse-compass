@@ -8,9 +8,13 @@ import { restoreFrozenRelatedDiagramScene } from "@/lib/v2/relatedDiagram/relate
 export default function RelatedDiagramSubmissionViewer({
   diagramSnapshot,
   knowledgeSnapshot,
+  emphasizedCardIds,
+  emphasizedConnectionIds,
 }: {
   diagramSnapshot: unknown;
   knowledgeSnapshot?: unknown;
+  emphasizedCardIds?: ReadonlySet<string>;
+  emphasizedConnectionIds?: ReadonlySet<string>;
 }) {
   const scene = restoreFrozenRelatedDiagramScene(
     diagramSnapshot,
@@ -75,8 +79,14 @@ export default function RelatedDiagramSubmissionViewer({
             graph={scene.graph}
             knowledgeLabel={scene.knowledgeLabel}
             routeTopology={scene.topology}
-            stableRouteState={scene.routeState}
+            stableRouteState={
+              Object.keys(scene.routeState.byId).length > 0
+                ? scene.routeState
+                : undefined
+            }
             interactive={false}
+            emphasizedCardIds={emphasizedCardIds}
+            emphasizedConnectionIds={emphasizedConnectionIds}
           />
         </div>
       </div>

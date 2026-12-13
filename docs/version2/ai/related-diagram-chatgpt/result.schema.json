@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nurse-compass.local/schemas/related-diagram-ai-judgment-result.schema.json",
+  "title": "RelatedDiagramAiJudgmentResult",
+  "description": "Qualitative related-diagram AI judgment. No per-axis 1-5 scores.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "metadata",
+    "level",
+    "level_rationale",
+    "confidence",
+    "review_status",
+    "dimension_findings",
+    "teacher_summary",
+    "staging_hint"
+  ],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "result_schema_version",
+        "evaluation_kind",
+        "evaluation_request_id",
+        "assessment_milestone_id",
+        "related_diagram_submission_id",
+        "submission_number",
+        "rubric_version"
+      ],
+      "properties": {
+        "result_schema_version": { "const": 1 },
+        "evaluation_kind": { "const": "related_diagram" },
+        "evaluation_request_id": { "type": "string" },
+        "assessment_milestone_id": { "type": "string" },
+        "related_diagram_submission_id": { "type": "string" },
+        "submission_number": { "type": "integer", "minimum": 1 },
+        "package_schema_version": { "const": 1 },
+        "compass_policy_version": { "const": "rd.2026.1" },
+        "rubric_version": { "const": "rd-1" },
+        "gold_standard_version": { "type": ["string", "null"] },
+        "case_version": { "type": ["string", "null"] }
+      }
+    },
+    "level": { "type": ["integer", "null"], "minimum": 1, "maximum": 5 },
+    "level_rationale": { "type": "string", "minLength": 1 },
+    "confidence": { "enum": ["HIGH", "MEDIUM", "LOW"] },
+    "review_status": { "enum": ["AUTO_CLEAR", "REVIEW", "REQUIRED"] },
+    "dimension_findings": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "status", "reason", "card_ids", "connection_ids", "form3_refs"],
+        "properties": {
+          "key": {
+            "enum": [
+              "form3_visualization",
+              "cross_pattern_integration",
+              "understanding_update",
+              "nursing_focus"
+            ]
+          },
+          "status": { "type": "string" },
+          "reason": { "type": "string", "minLength": 1 },
+          "card_ids": { "type": "array", "items": { "type": "string" } },
+          "connection_ids": { "type": "array", "items": { "type": "string" } },
+          "form3_refs": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "review_points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "importance", "reason", "card_ids", "connection_ids", "form3_refs"],
+        "properties": {
+          "type": { "type": "string" },
+          "importance": { "enum": ["low", "medium", "high"] },
+          "reason": { "type": "string" },
+          "card_ids": { "type": "array", "items": { "type": "string" } },
+          "connection_ids": { "type": "array", "items": { "type": "string" } },
+          "form3_refs": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "teacher_summary": { "type": "string", "minLength": 1 },
+    "student_feedback_draft": { "type": "object" },
+    "teacher_observation": { "type": "object" },
+    "uncertainty": { "type": "object" },
+    "staging_hint": {
+      "type": "object",
+      "required": ["auto_apply_forbidden"],
+      "properties": {
+        "auto_apply_forbidden": { "const": true }
+      }
+    }
+  }
+}

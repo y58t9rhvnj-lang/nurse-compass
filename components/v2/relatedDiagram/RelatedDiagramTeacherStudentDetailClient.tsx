@@ -20,6 +20,7 @@ import {
   listTeacherRelatedDiagramStudentRowsAction,
 } from "@/app/v2/actions/relatedDiagramTeacherReview";
 import RelatedDiagramLateReviewActions from "./RelatedDiagramLateReviewActions";
+import RelatedDiagramAiExchangePanel from "./RelatedDiagramAiExchangePanel";
 import RelatedDiagramSubmissionViewer from "./RelatedDiagramSubmissionViewer";
 import RelatedDiagramTeacherReviewPanel, {
   useRelatedDiagramSplitReviewLayout,
@@ -97,6 +98,7 @@ export default function RelatedDiagramTeacherStudentDetailClient({
   viewingSnapshot: initialSnapshot,
   adapters,
   hideAiTools = false,
+  localAiExchange = false,
   disableRouteSync = false,
   onNavigateList,
 }: {
@@ -124,6 +126,8 @@ export default function RelatedDiagramTeacherStudentDetailClient({
     reviewLate?: typeof import("@/app/v2/actions/relatedDiagramSubmission").reviewLateRelatedDiagramSubmissionAction;
   };
   hideAiTools?: boolean;
+  /** Demo-only export/import. Does not call Supabase. */
+  localAiExchange?: boolean;
   disableRouteSync?: boolean;
   onNavigateList?: () => void;
 }) {
@@ -176,6 +180,11 @@ export default function RelatedDiagramTeacherStudentDetailClient({
     useState(initialIsCandidate);
   const [review, setReview] = useState(initialReview);
   const [viewingSnapshot, setViewingSnapshot] = useState(initialSnapshot);
+  const [aiRequestId, setAiRequestId] = useState(() => crypto.randomUUID());
+  const [aiEmphasis, setAiEmphasis] = useState({
+    cards: [] as string[],
+    connections: [] as string[],
+  });
   const [error, setError] = useState<string | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(
@@ -188,6 +197,11 @@ export default function RelatedDiagramTeacherStudentDetailClient({
   const [listNavRequestId, setListNavRequestId] = useState(0);
   const [pending, setPending] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAiRequestId(crypto.randomUUID());
+    setAiEmphasis({ cards: [], connections: [] });
+  }, [viewingSubmissionId]);
 
   const viewing = history.find((h) => h.id === viewingSubmissionId) ?? null;
   const candidate = history.find((h) => h.id === candidateSubmissionId) ?? null;
@@ -727,10 +741,41 @@ export default function RelatedDiagramTeacherStudentDetailClient({
                     milestone={milestone}
                   />
                 ) : null}
+                {localAiExchange && viewingSnapshot && viewing ? (
+                  <div className="mb-4">
+                    <RelatedDiagramAiExchangePanel
+                      showViewer={false}
+                      identity={{
+                        evaluationRequestId: aiRequestId,
+                        assessmentMilestoneId: milestoneId,
+                        relatedDiagramSubmissionId: viewing.id,
+                        submissionNumber: viewing.submissionNumber,
+                        caseId: milestone.caseId ?? "demo-case",
+                        patientId: null,
+                        channel: "verification",
+                        isVerificationAccount: true,
+                        generatedAt: new Date().toISOString(),
+                        generatedByRole: "teacher",
+                      }}
+                      diagramSnapshot={viewingSnapshot.diagram}
+                      form3Snapshot={viewingSnapshot.form3}
+                      knowledgeSnapshot={viewingSnapshot.knowledge}
+                      sourceVersions={viewing.sourceVersions}
+                      emphasizedCardIds={new Set(aiEmphasis.cards)}
+                      emphasizedConnectionIds={new Set(aiEmphasis.connections)}
+                      onEmphasize={(cards, connections) => {
+                        setAiEmphasis({ cards, connections });
+                        setTab("related_diagram");
+                      }}
+                    />
+                  </div>
+                ) : null}
                 {tab === "related_diagram" ? (
                   <RelatedDiagramSubmissionViewer
                     diagramSnapshot={viewingSnapshot?.diagram ?? null}
                     knowledgeSnapshot={viewingSnapshot?.knowledge ?? null}
+                    emphasizedCardIds={new Set(aiEmphasis.cards)}
+                    emphasizedConnectionIds={new Set(aiEmphasis.connections)}
                   />
                 ) : null}
                 {tab === "form3" ? (

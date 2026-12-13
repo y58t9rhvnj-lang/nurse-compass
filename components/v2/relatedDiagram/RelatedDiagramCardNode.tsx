@@ -11,6 +11,7 @@ import { resolveCardBorderVisual } from "@/lib/v2/relatedDiagram/visualStyle";
 function RelatedDiagramCardNode({
   card,
   selected = false,
+  emphasized = false,
   connectRole = null,
   interactive = false,
   priority = null,
@@ -22,6 +23,7 @@ function RelatedDiagramCardNode({
 }: {
   card: RelatedDiagramCard;
   selected?: boolean;
+  emphasized?: boolean;
   connectRole?: "source" | "target" | null;
   interactive?: boolean;
   priority?: number | null;
@@ -57,6 +59,7 @@ function RelatedDiagramCardNode({
       data-rd-card-type={card.cardType}
       data-rd-card-state={card.state ?? "none"}
       data-rd-selected={selected ? "true" : undefined}
+      data-rd-ai-emphasis={emphasized ? "true" : undefined}
       data-rd-connect-role={connectRole ?? undefined}
       aria-selected={selected}
       data-rd-movable={movable ? "true" : "false"}
@@ -66,10 +69,18 @@ function RelatedDiagramCardNode({
         top: y,
         width,
         height,
-        zIndex: card.layout.zIndex + 2 + (selected ? 24 : 0),
-        outline: selected ? "2px solid #8E8E93" : "none",
+        zIndex: card.layout.zIndex + 2 + (selected || emphasized ? 24 : 0),
+        outline: emphasized
+          ? "3px solid #0A5FCC"
+          : selected
+            ? "2px solid #8E8E93"
+            : "none",
         outlineOffset: 2,
-        boxShadow: selected ? "0 2px 8px rgba(0,0,0,0.10)" : undefined,
+        boxShadow: emphasized
+          ? "0 0 0 4px rgba(10,95,204,0.25)"
+          : selected
+            ? "0 2px 8px rgba(0,0,0,0.10)"
+            : undefined,
         touchAction: "none",
         userSelect: "none",
         WebkitUserSelect: "none",

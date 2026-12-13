@@ -80,38 +80,46 @@ function validResult(overrides: Record<string, unknown> = {}) {
       gold_standard_version: "patient-a/1",
       case_version: "patient-a/1",
     },
-    item_evaluations: [
+    level: 2,
+    level_rationale: "様式3は図になっているが、パターンを越えていない。",
+    confidence: "HIGH",
+    review_status: "AUTO_CLEAR",
+    teacher_summary: "段階判定は Level 2。確定や返却はしない。",
+    dimension_findings: [
       {
-        rubric_key: "rd1_form3_continuity",
-        score: 3,
-        rationale: "様式3欠落を明示した",
-        citations: [{ kind: "card", id: "card-k1" }],
-        missing_source: true,
+        key: "form3_visualization",
+        status: "partial",
+        reason: "カードはあるが線が追えない。",
+        card_ids: ["card-k1"],
+        connection_ids: [],
+        form3_refs: [],
       },
       {
-        rubric_key: "rd2_relation_validity",
-        score: 3,
-        rationale: "線の意味が読める",
-        citations: [{ kind: "card", id: "card-k1" }],
+        key: "cross_pattern_integration",
+        status: "weak",
+        reason: "パターンを越えていない。",
+        card_ids: [],
+        connection_ids: [],
+        form3_refs: [],
       },
       {
-        rubric_key: "rd3_cross_pattern_integration",
-        score: 3,
-        rationale: "統合できている",
-        citations: [{ kind: "card", id: "card-k1" }],
+        key: "understanding_update",
+        status: "not_observed",
+        reason: "更新は読めない。",
+        card_ids: [],
+        connection_ids: [],
+        form3_refs: [],
       },
       {
-        rubric_key: "rd4_nursing_problem_focus",
-        score: 3,
-        rationale: "看護問題へ至る",
-        citations: [{ kind: "card", id: "card-k1" }],
+        key: "nursing_focus",
+        status: "not_applicable",
+        reason: "看護問題がない。",
+        card_ids: [],
+        connection_ids: [],
+        form3_refs: [],
       },
     ],
-    overall_level: {
-      score: 3,
-      rationale: "合計からは計算していない",
-      not_derived_from_total: true,
-    },
+    review_points: [],
     student_feedback_draft: {
       overall_comment: "全体",
       strengths: "よい点",
@@ -140,32 +148,34 @@ test("valid result is warning because invented_patient_facts false is unverified
   assert.equal(v.errors.length, 0);
   assert.equal(v.validationStatus, "warning");
   assert.equal(v.reviewStatus, "needs_review");
-  assert.equal(v.normalized?.diagnosticTotal, 12);
+  assert.equal(v.normalized?.overallLevel, 2);
+  assert.equal(v.normalized?.diagnosticTotal, 0);
+  assert.equal(v.normalized?.scores.rd1_form3_continuity, undefined);
   assert.ok(
     v.warnings.some((w) => w.code === "invented_patient_facts_unverified"),
   );
 });
 
-test("missing RD key is rejected", () => {
+test("missing dimension is rejected", () => {
   const result = validResult();
-  (result.item_evaluations as unknown[]).pop();
+  (result.dimension_findings as unknown[]).pop();
   const v = validate(result);
-  assert.ok(v.errors.some((e) => e.code === "missing_rubric_key"));
+  assert.ok(v.errors.some((e) => e.code === "missing_dimension_key"));
 });
 
-test("duplicate RD key is rejected", () => {
+test("duplicate dimension is rejected", () => {
   const result = validResult();
-  const items = result.item_evaluations as Array<Record<string, unknown>>;
+  const items = result.dimension_findings as Array<Record<string, unknown>>;
   items[1] = { ...items[0] };
   const v = validate(result);
-  assert.ok(v.errors.some((e) => e.code === "duplicate_rubric_key"));
+  assert.ok(v.errors.some((e) => e.code === "duplicate_dimension_key"));
 });
 
-test("out of range score is rejected", () => {
+test("per-axis scores are rejected", () => {
   const result = validResult();
-  (result.item_evaluations as Array<Record<string, unknown>>)[0].score = 6;
+  (result.dimension_findings as Array<Record<string, unknown>>)[0].score = 4;
   const v = validate(result);
-  assert.ok(v.errors.some((e) => e.code === "invalid_score"));
+  assert.ok(v.errors.some((e) => e.code === "diagnostic_scores_forbidden"));
 });
 
 test("wrong submission id is rejected", () => {
@@ -196,28 +206,32 @@ test("version mismatch is rejected", () => {
 
 test("citation id not in submission is rejected", () => {
   const result = validResult();
-  (result.item_evaluations as Array<Record<string, unknown>>)[0].citations = [
-    { kind: "card", id: "ghost-card" },
+  (result.dimension_findings as Array<Record<string, unknown>>)[0].card_ids = [
+    "ghost-card",
   ];
   const v = validate(result);
   assert.ok(v.errors.some((e) => e.code === "citation_not_in_submission"));
 });
 
-test("overall 4 without RD-3/RD-4 >= 3 is rejected", () => {
-  const result = validResult();
-  (result.overall_level as Record<string, unknown>).score = 4;
-  (result.item_evaluations as Array<Record<string, unknown>>)[2].score = 2;
+test("level 4 does not require teacher 1-5 gates", () => {
+  const result = validResult({ level: 4, level_rationale: "焦点化まで説明できる。" });
   const v = validate(result);
-  assert.ok(v.errors.some((e) => e.code === "overall_level_gate"));
+  assert.equal(v.errors.some((e) => e.code === "overall_level_gate"), false);
+  assert.equal(v.normalized?.overallLevel, 4);
 });
 
-test("diagnostic total from AI is ignored and recomputed", () => {
+test("diagnostic totals are rejected", () => {
   const result = validResult({
     diagnostic_total: { value: 99, max: 20 },
   });
   const v = validate(result);
-  assert.equal(v.normalized?.diagnosticTotal, 12);
-  assert.ok(v.warnings.some((w) => w.code === "diagnostic_total_ignored"));
+  assert.ok(v.errors.some((e) => e.code === "diagnostic_scores_forbidden"));
+});
+
+test("a null level requires REQUIRED", () => {
+  const result = validResult({ level: null, review_status: "AUTO_CLEAR" });
+  const v = validate(result);
+  assert.ok(v.errors.some((e) => e.code === "level_null_requires_review"));
 });
 
 test("private_note is rejected", () => {

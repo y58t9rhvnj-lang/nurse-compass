@@ -288,6 +288,7 @@ function RelatedDiagramEvalDemoWorkspaceReady() {
           viewingSnapshot={teacherDetail.viewingSnapshot}
           adapters={teacherAdapters}
           hideAiTools
+          localAiExchange
           disableRouteSync
           onNavigateList={() => undefined}
         />

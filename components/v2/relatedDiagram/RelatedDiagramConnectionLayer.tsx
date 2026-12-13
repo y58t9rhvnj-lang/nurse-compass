@@ -67,6 +67,7 @@ const ConnectionRouteGroup = memo(function ConnectionRouteGroup({
   markerEnd,
   isPreview,
   selected,
+  emphasized = false,
   faded = false,
   bridgeHop = false,
   showHit,
@@ -78,6 +79,7 @@ const ConnectionRouteGroup = memo(function ConnectionRouteGroup({
   markerEnd: string | undefined;
   isPreview: boolean;
   selected: boolean;
+  emphasized?: boolean;
   faded?: boolean;
   bridgeHop?: boolean;
   showHit: boolean;
@@ -91,14 +93,15 @@ const ConnectionRouteGroup = memo(function ConnectionRouteGroup({
       data-rd-connection={connectionId}
       data-rd-route={isPreview ? "preview" : "orthogonal"}
       data-rd-bridge={bridgeHop ? "hop" : undefined}
-      data-rd-connection-selected={selected ? "true" : undefined}
+      data-rd-connection-selected={selected || emphasized ? "true" : undefined}
+      data-rd-ai-emphasis={emphasized ? "true" : undefined}
     >
-      {selected ? (
+      {selected || emphasized ? (
         <path
           className="rd-no-print"
           data-rd-connection-halo
           d={d}
-          stroke={CONNECTION_HALO_STROKE}
+          stroke={emphasized ? "#0A5FCC" : CONNECTION_HALO_STROKE}
           strokeOpacity={CONNECTION_HALO_OPACITY}
           strokeWidth={connectionHaloStrokeWidth(stroke.strokeWidthPx)}
           strokeLinecap="round"
@@ -147,6 +150,7 @@ export default function RelatedDiagramConnectionLayer({
   incidentRoutePreviews,
   stableRouteState,
   selectedConnectionId = null,
+  emphasizedConnectionIds,
   routeEditPreview = null,
   routeTracePreview = null,
   onConnectionPointerDown,
@@ -160,6 +164,7 @@ export default function RelatedDiagramConnectionLayer({
   incidentRoutePreviews?: IncidentRoutePreview[];
   stableRouteState?: StableRouteState;
   selectedConnectionId?: string | null;
+  emphasizedConnectionIds?: ReadonlySet<string>;
   routeEditPreview?: { connectionId: string; points: { x: number; y: number }[] } | null;
   routeTracePreview?: { connectionId: string; raw: { x: number; y: number }[] } | null;
   onConnectionPointerDown?: (event: ReactPointerEvent<SVGPathElement>) => void;
@@ -290,6 +295,7 @@ export default function RelatedDiagramConnectionLayer({
             isPreview={isPreview}
             bridgeHop={!isPreview && hopOwners.has(conn.id)}
             selected={selectedConnectionId === conn.id}
+            emphasized={emphasizedConnectionIds?.has(conn.id) ?? false}
             faded={tracePreviewId === conn.id}
             showHit={
               Boolean(onConnectionPointerDown) &&
@@ -320,6 +326,7 @@ export default function RelatedDiagramConnectionLayer({
                 markerEnd={markerEnd}
                 isPreview
                 selected={selectedConnectionId === conn.id}
+            emphasized={emphasizedConnectionIds?.has(conn.id) ?? false}
                 showHit={false}
               />
             );
@@ -354,6 +361,7 @@ export default function RelatedDiagramConnectionLayer({
                 markerEnd={markerEnd}
                 isPreview
                 selected={selectedConnectionId === conn.id}
+            emphasized={emphasizedConnectionIds?.has(conn.id) ?? false}
                 showHit={
                   Boolean(onConnectionPointerDown) &&
                   connectionPermissions(conn).selectable

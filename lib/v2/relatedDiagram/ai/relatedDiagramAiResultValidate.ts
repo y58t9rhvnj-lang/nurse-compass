@@ -4,15 +4,13 @@
  */
 
 import {
-  RELATED_DIAGRAM_DIAGNOSTIC_KEYS,
   RELATED_DIAGRAM_REVIEW_COMMENT_MAX_CHARS,
-  relatedDiagramDiagnosticTotal,
   type RelatedDiagramDiagnosticKey,
   type RelatedDiagramRubricScores,
 } from "../relatedDiagramRubric";
 import {
   citationExists,
-  isRelatedDiagramAiCitationKind,
+  type RelatedDiagramAiCitation,
   type RelatedDiagramAiCitationIndex,
 } from "./relatedDiagramAiCitation";
 import type { RelatedDiagramAiChannel } from "./relatedDiagramAiVerification";
@@ -60,6 +58,41 @@ export type RelatedDiagramAiItemEvaluation = {
   missingSource: boolean;
 };
 
+export const RELATED_DIAGRAM_AI_DIMENSION_KEYS = [
+  "form3_visualization",
+  "cross_pattern_integration",
+  "understanding_update",
+  "nursing_focus",
+] as const;
+
+export type RelatedDiagramAiDimensionKey =
+  (typeof RELATED_DIAGRAM_AI_DIMENSION_KEYS)[number];
+
+const DIMENSION_STATUSES: Record<RelatedDiagramAiDimensionKey, readonly string[]> = {
+  form3_visualization: ["established", "partial", "weak"],
+  cross_pattern_integration: ["established", "partial", "weak"],
+  understanding_update: ["established", "partial", "not_observed"],
+  nursing_focus: ["established", "partial", "weak", "not_applicable"],
+};
+
+export type RelatedDiagramAiDimensionFinding = {
+  key: RelatedDiagramAiDimensionKey;
+  status: string;
+  reason: string;
+  cardIds: string[];
+  connectionIds: string[];
+  form3Refs: string[];
+};
+
+export type RelatedDiagramAiReviewPoint = {
+  type: string;
+  importance: "low" | "medium" | "high";
+  reason: string;
+  cardIds: string[];
+  connectionIds: string[];
+  form3Refs: string[];
+};
+
 export type RelatedDiagramAiNormalizedResult = {
   metadata: {
     resultSchemaVersion: number;
@@ -78,9 +111,15 @@ export type RelatedDiagramAiNormalizedResult = {
   };
   items: RelatedDiagramAiItemEvaluation[];
   scores: RelatedDiagramRubricScores;
+  /** Teacher arithmetic total. AI results do not supply one. */
   diagnosticTotal: number;
-  overallLevel: number;
+  overallLevel: number | null;
   overallRationale: string;
+  confidence: "HIGH" | "MEDIUM" | "LOW" | null;
+  aiReviewStatus: "AUTO_CLEAR" | "REVIEW" | "REQUIRED" | null;
+  dimensionFindings: RelatedDiagramAiDimensionFinding[];
+  reviewPoints: RelatedDiagramAiReviewPoint[];
+  teacherSummary: string;
   studentFeedbackDraft: {
     overallComment: string;
     strengths: string;
@@ -141,10 +180,192 @@ function clipComment(raw: unknown): string {
   return raw.trim().slice(0, RELATED_DIAGRAM_REVIEW_COMMENT_MAX_CHARS);
 }
 
-function readIntScore(raw: unknown): number | null {
-  if (typeof raw !== "number" || !Number.isInteger(raw)) return null;
-  if (raw < 1 || raw > 5) return null;
+function readStringList(raw: unknown, path: string, errors: RelatedDiagramAiIssue[]): string[] {
+  if (!Array.isArray(raw)) {
+    errors.push(issue("invalid_evidence", "根拠IDは配列である必要があります。", path));
+    return [];
+  }
+  const ids: string[] = [];
+  raw.forEach((id, index) => {
+    if (typeof id !== "string" || !id.trim()) {
+      errors.push(issue("invalid_evidence", "根拠IDが不正です。", `${path}[${index}]`));
+      return;
+    }
+    ids.push(id.trim());
+  });
+  return ids;
+}
+
+function evidenceExists(
+  index: RelatedDiagramAiCitationIndex,
+  id: string,
+  kinds: RelatedDiagramAiCitation["kind"][],
+) {
+  return kinds.some((kind) => citationExists(index, { kind, id }));
+}
+
+function checkEvidenceIds(
+  index: RelatedDiagramAiCitationIndex | null,
+  ids: string[],
+  kinds: RelatedDiagramAiCitation["kind"][],
+  path: string,
+  errors: RelatedDiagramAiIssue[],
+) {
+  if (!index) return;
+  for (const id of ids) {
+    if (!evidenceExists(index, id, kinds)) {
+      errors.push(
+        issue("citation_not_in_submission", "根拠IDが提出資料に存在しません。", path),
+      );
+    }
+  }
+}
+
+function readDimensionFindings(
+  raw: unknown,
+  errors: RelatedDiagramAiIssue[],
+  index: RelatedDiagramAiCitationIndex | null,
+): RelatedDiagramAiDimensionFinding[] {
+  const findings: RelatedDiagramAiDimensionFinding[] = [];
+  const seen = new Set<string>();
+  if (!Array.isArray(raw)) {
+    errors.push(
+      issue("missing_dimension_findings", "dimension_findings がありません。", "dimension_findings"),
+    );
+    return findings;
+  }
+  raw.forEach((row, i) => {
+    const path = `dimension_findings[${i}]`;
+    if (!isRecord(row)) {
+      errors.push(issue("invalid_dimension", "4軸の形式が不正です。", path));
+      return;
+    }
+    if ("score" in row) {
+      errors.push(
+        issue("diagnostic_scores_forbidden", "4軸に点数は付けられません。", `${path}.score`),
+      );
+    }
+    const key = row.key;
+    if (
+      typeof key !== "string" ||
+      !(RELATED_DIAGRAM_AI_DIMENSION_KEYS as readonly string[]).includes(key)
+    ) {
+      errors.push(issue("unknown_dimension_key", "未知の評価軸です。", `${path}.key`));
+      return;
+    }
+    if (seen.has(key)) {
+      errors.push(issue("duplicate_dimension_key", "評価軸が重複しています。", `${path}.key`));
+      return;
+    }
+    seen.add(key);
+    const allowed = DIMENSION_STATUSES[key as RelatedDiagramAiDimensionKey];
+    const status = row.status;
+    if (typeof status !== "string" || !allowed.includes(status)) {
+      errors.push(
+        issue("invalid_dimension_status", "判定区分が不正です。", `${path}.status`),
+      );
+    }
+    const reason = clipComment(row.reason);
+    if (!reason) {
+      errors.push(issue("missing_dimension_reason", "判定理由がありません。", `${path}.reason`));
+    }
+    const cardIds = readStringList(row.card_ids, `${path}.card_ids`, errors);
+    const connectionIds = readStringList(row.connection_ids, `${path}.connection_ids`, errors);
+    const form3Refs = readStringList(row.form3_refs, `${path}.form3_refs`, errors);
+    checkEvidenceIds(index, cardIds, ["card"], `${path}.card_ids`, errors);
+    checkEvidenceIds(index, connectionIds, ["connection"], `${path}.connection_ids`, errors);
+    checkEvidenceIds(
+      index,
+      form3Refs,
+      ["form3_assessment_card", "form3_information_card", "form3_pattern"],
+      `${path}.form3_refs`,
+      errors,
+    );
+    findings.push({
+      key: key as RelatedDiagramAiDimensionKey,
+      status: typeof status === "string" ? status : "",
+      reason,
+      cardIds,
+      connectionIds,
+      form3Refs,
+    });
+  });
+  for (const key of RELATED_DIAGRAM_AI_DIMENSION_KEYS) {
+    if (!seen.has(key)) {
+      errors.push(
+        issue("missing_dimension_key", `評価軸 ${key} がありません。`, "dimension_findings"),
+      );
+    }
+  }
+  return findings;
+}
+
+function readReviewPoints(
+  raw: unknown,
+  errors: RelatedDiagramAiIssue[],
+  index: RelatedDiagramAiCitationIndex | null,
+): RelatedDiagramAiReviewPoint[] {
+  if (raw == null) return [];
+  if (!Array.isArray(raw)) {
+    errors.push(issue("invalid_review_points", "review_points は配列である必要があります。", "review_points"));
+    return [];
+  }
+  return raw.flatMap((row, i) => {
+    const path = `review_points[${i}]`;
+    if (!isRecord(row) || typeof row.type !== "string" || typeof row.reason !== "string") {
+      errors.push(issue("invalid_review_point", "確認ポイントの形式が不正です。", path));
+      return [];
+    }
+    const importance = row.importance;
+    if (importance !== "low" && importance !== "medium" && importance !== "high") {
+      errors.push(issue("invalid_review_point", "importance が不正です。", `${path}.importance`));
+      return [];
+    }
+    const cardIds = readStringList(row.card_ids ?? [], `${path}.card_ids`, errors);
+    const connectionIds = readStringList(row.connection_ids ?? [], `${path}.connection_ids`, errors);
+    const form3Refs = readStringList(row.form3_refs ?? [], `${path}.form3_refs`, errors);
+    checkEvidenceIds(index, cardIds, ["card"], `${path}.card_ids`, errors);
+    checkEvidenceIds(index, connectionIds, ["connection"], `${path}.connection_ids`, errors);
+    return [
+      {
+        type: row.type,
+        importance,
+        reason: clipComment(row.reason),
+        cardIds,
+        connectionIds,
+        form3Refs,
+      },
+    ];
+  });
+}
+
+function readLevel(raw: unknown, errors: RelatedDiagramAiIssue[]): number | null | undefined {
+  if (raw === null) return null;
+  if (typeof raw !== "number" || !Number.isInteger(raw) || raw < 1 || raw > 5) {
+    errors.push(
+      issue("invalid_level", "level は 1〜5 の整数、または null です。", "level"),
+    );
+    return undefined;
+  }
   return raw;
+}
+
+function readConfidence(
+  raw: unknown,
+  errors: RelatedDiagramAiIssue[],
+): "HIGH" | "MEDIUM" | "LOW" | null {
+  if (raw === "HIGH" || raw === "MEDIUM" || raw === "LOW") return raw;
+  errors.push(issue("invalid_confidence", "confidence が不正です。", "confidence"));
+  return null;
+}
+
+function readAiReviewStatus(
+  raw: unknown,
+  errors: RelatedDiagramAiIssue[],
+): "AUTO_CLEAR" | "REVIEW" | "REQUIRED" | null {
+  if (raw === "AUTO_CLEAR" || raw === "REVIEW" || raw === "REQUIRED") return raw;
+  errors.push(issue("invalid_review_status", "review_status が不正です。", "review_status"));
+  return null;
 }
 
 function parseJson(source: string | unknown): unknown {
@@ -367,154 +588,49 @@ export function validateRelatedDiagramAiResult(input: {
     );
   }
 
-  const itemsRaw = raw.item_evaluations;
-  const seen = new Set<string>();
-  const items: RelatedDiagramAiItemEvaluation[] = [];
-  if (!Array.isArray(itemsRaw)) {
-    errors.push(
-      issue("missing_item_evaluations", "item_evaluations がありません。"),
-    );
-  } else {
-    for (let i = 0; i < itemsRaw.length; i += 1) {
-      const row = itemsRaw[i];
-      const path = `item_evaluations[${i}]`;
-      if (!isRecord(row)) {
-        errors.push(issue("invalid_item", "評価項目の形式が不正です。", path));
-        continue;
-      }
-      const key = row.rubric_key;
-      if (
-        typeof key !== "string" ||
-        !(RELATED_DIAGRAM_DIAGNOSTIC_KEYS as readonly string[]).includes(key)
-      ) {
-        errors.push(
-          issue("unknown_rubric_key", "未知の評価項目です。", `${path}.rubric_key`),
-        );
-        continue;
-      }
-      if (seen.has(key)) {
-        errors.push(
-          issue("duplicate_rubric_key", "評価項目が重複しています。", `${path}.rubric_key`),
-        );
-        continue;
-      }
-      seen.add(key);
-      const score = readIntScore(row.score);
-      if (score == null) {
-        errors.push(
-          issue(
-            "invalid_score",
-            "点数は1〜5の整数である必要があります。",
-            `${path}.score`,
-          ),
-        );
-        continue;
-      }
-      const rationale = clipComment(row.rationale);
-      if (!rationale) {
-        errors.push(
-          issue("missing_rationale", "点数の根拠がありません。", `${path}.rationale`),
-        );
-      }
-      const citations: Array<{ kind: string; id: string }> = [];
-      if (row.citations != null) {
-        if (!Array.isArray(row.citations)) {
-          errors.push(
-            issue("invalid_citations", "citations は配列である必要があります。", `${path}.citations`),
-          );
-        } else {
-          row.citations.forEach((c, ci) => {
-            if (!isRecord(c) || !isRelatedDiagramAiCitationKind(c.kind) || typeof c.id !== "string") {
-              errors.push(
-                issue(
-                  "invalid_citation",
-                  "引用の kind / id が不正です。",
-                  `${path}.citations[${ci}]`,
-                ),
-              );
-              return;
-            }
-            if (input.citationIndex && !citationExists(input.citationIndex, { kind: c.kind, id: c.id })) {
-              errors.push(
-                issue(
-                  "citation_not_in_submission",
-                  "引用IDが提出資料に存在しません。",
-                  `${path}.citations[${ci}]`,
-                ),
-              );
-              return;
-            }
-            citations.push({ kind: c.kind, id: c.id });
-          });
-        }
-      }
-      items.push({
-        rubricKey: key as RelatedDiagramDiagnosticKey,
-        score,
-        rationale,
-        citations,
-        missingSource: row.missing_source === true,
-      });
-    }
-    for (const key of RELATED_DIAGRAM_DIAGNOSTIC_KEYS) {
-      if (!seen.has(key)) {
-        errors.push(
-          issue("missing_rubric_key", `評価項目 ${key} がありません。`, "item_evaluations"),
-        );
-      }
-    }
-  }
-
-  const overall = isRecord(raw.overall_level) ? raw.overall_level : null;
-  const overallLevel = overall ? readIntScore(overall.score) : null;
-  const overallRationale = overall ? clipComment(overall.rationale) : "";
-  if (!overall || overallLevel == null) {
+  if (raw.item_evaluations != null || raw.diagnostic_total != null) {
     errors.push(
       issue(
-        "invalid_overall_level",
-        "総合到達レベルは1〜5の整数である必要があります。",
+        "diagnostic_scores_forbidden",
+        "4軸の点数と診断合計はAI結果に含められません。",
+        "item_evaluations",
+      ),
+    );
+  }
+  if (isRecord(raw.overall_level) && "score" in raw.overall_level) {
+    errors.push(
+      issue(
+        "diagnostic_scores_forbidden",
+        "overall_level.score は使えません。level を使ってください。",
         "overall_level.score",
       ),
     );
-  } else if (!overallRationale) {
+  }
+
+  const dimensionFindings = readDimensionFindings(raw.dimension_findings, errors, input.citationIndex);
+  const reviewPoints = readReviewPoints(raw.review_points, errors, input.citationIndex);
+  const level = readLevel(raw.level, errors);
+  const levelRationale = clipComment(raw.level_rationale);
+  if (!levelRationale) {
     errors.push(
-      issue("missing_overall_rationale", "総合到達レベルの根拠がありません。", "overall_level.rationale"),
+      issue("missing_level_rationale", "到達レベルの根拠がありません。", "level_rationale"),
     );
   }
-
-  const scores: RelatedDiagramRubricScores = {};
-  for (const item of items) {
-    scores[item.rubricKey] = item.score;
-  }
-  if (overallLevel != null) scores.overall_level = overallLevel;
-
-  if (overallLevel != null && overallLevel >= 4) {
-    const rd3 = scores.rd3_cross_pattern_integration;
-    const rd4 = scores.rd4_nursing_problem_focus;
-    if (typeof rd3 !== "number" || rd3 < 3 || typeof rd4 !== "number" || rd4 < 3) {
-      errors.push(
-        issue(
-          "overall_level_gate",
-          "総合到達レベル4以上には、RD-3とRD-4がともに3以上である必要があります。",
-          "overall_level.score",
-        ),
-      );
-    }
-  }
-
-  const diagnosticTotal = relatedDiagramDiagnosticTotal(scores);
-  if (
-    isRecord(raw.diagnostic_total) &&
-    typeof raw.diagnostic_total.value === "number" &&
-    diagnosticTotal != null &&
-    raw.diagnostic_total.value !== diagnosticTotal
-  ) {
-    warnings.push(
+  const confidence = readConfidence(raw.confidence, errors);
+  const aiReviewStatus = readAiReviewStatus(raw.review_status, errors);
+  if (level === null && aiReviewStatus != null && aiReviewStatus !== "REQUIRED") {
+    errors.push(
       issue(
-        "diagnostic_total_ignored",
-        "診断合計はアプリが再計算します。AIが付けた合計は使いません。",
-        "diagnostic_total.value",
+        "level_null_requires_review",
+        "level が null のときは review_status を REQUIRED にしてください。",
+        "review_status",
       ),
+    );
+  }
+  const teacherSummary = clipComment(raw.teacher_summary);
+  if (!teacherSummary) {
+    errors.push(
+      issue("missing_teacher_summary", "教員向け要約がありません。", "teacher_summary"),
     );
   }
 
@@ -610,11 +726,16 @@ export function validateRelatedDiagramAiResult(input: {
               typeof meta?.generated_at === "string" ? meta.generated_at : null,
             locale: typeof meta?.locale === "string" ? meta.locale : null,
           },
-          items,
-          scores,
-          diagnosticTotal: diagnosticTotal ?? 0,
-          overallLevel: overallLevel ?? 0,
-          overallRationale,
+          items: [],
+          scores: {},
+          diagnosticTotal: 0,
+          overallLevel: level ?? null,
+          overallRationale: levelRationale,
+          confidence,
+          aiReviewStatus,
+          dimensionFindings,
+          reviewPoints,
+          teacherSummary,
           studentFeedbackDraft: {
             overallComment: clipComment(feedback.overall_comment),
             strengths: clipComment(feedback.strengths),

@@ -52,6 +52,8 @@ export default function RelatedDiagramA3Surface({
   routeCost = false,
   stableRouteState,
   selectedConnectionId = null,
+  emphasizedCardIds,
+  emphasizedConnectionIds,
   routeEditPreview = null,
   routeTracePreview = null,
   traceArmed = false,
@@ -79,6 +81,8 @@ export default function RelatedDiagramA3Surface({
   onSurfacePointerDown?: (event: ReactPointerEvent<HTMLElement>) => void;
   onConnectionPointerDown?: (event: ReactPointerEvent<SVGPathElement>) => void;
   selectedConnectionId?: string | null;
+  emphasizedCardIds?: ReadonlySet<string>;
+  emphasizedConnectionIds?: ReadonlySet<string>;
   routeEditPreview?: { connectionId: string; points: { x: number; y: number }[] } | null;
   routeTracePreview?: { connectionId: string; raw: { x: number; y: number }[] } | null;
   traceArmed?: boolean;
@@ -131,6 +135,7 @@ export default function RelatedDiagramA3Surface({
         incidentRoutePreviews={incidentRoutePreviews}
         stableRouteState={stableRouteState}
         selectedConnectionId={selectedConnectionId}
+        emphasizedConnectionIds={emphasizedConnectionIds}
         routeEditPreview={routeEditPreview}
         routeTracePreview={routeTracePreview}
         onConnectionPointerDown={
@@ -211,6 +216,7 @@ export default function RelatedDiagramA3Surface({
             chrome={cardChrome}
             priority={resolveNursingProblemPriority(graph, card.id)}
             selected={card.id === selectedCardId}
+            emphasized={emphasizedCardIds?.has(card.id) ?? false}
             isTransientDrag={dragTransient?.cardId === card.id}
             connectRole={
               card.id === connectSourceCardId

@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import RelatedDiagramAiExchangePanel from "@/components/v2/relatedDiagram/RelatedDiagramAiExchangePanel";
+import { relatedDiagramAiCaseMaterials } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiCaseMaterials";
 import {
   RELATED_DIAGRAM_AI_EVALUATION_PROMPT,
   decideRelatedDiagramAiJudgment,
@@ -38,12 +40,17 @@ function matches(item: RelatedDiagramAiCase) {
 export default function RelatedDiagramAiJudgmentPanel() {
   const [selectedId, setSelectedId] = useState(RELATED_DIAGRAM_AI_JUDGMENT_CASES[0]?.id ?? "");
   const [confirmed, setConfirmed] = useState<Record<string, string>>({});
+  const [emphasis, setEmphasis] = useState({ cards: [] as string[], connections: [] as string[] });
   const selected =
     RELATED_DIAGRAM_AI_JUDGMENT_CASES.find((item) => item.id === selectedId) ??
     RELATED_DIAGRAM_AI_JUDGMENT_CASES[0];
   if (!selected) return null;
   const judgment = decideRelatedDiagramAiJudgment(selected);
   const agreed = matches(selected);
+  const materials = useMemo(
+    () => relatedDiagramAiCaseMaterials(selected.id),
+    [selected.id],
+  );
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 text-slate-900">
@@ -67,7 +74,10 @@ export default function RelatedDiagramAiJudgmentPanel() {
                     ? "border-slate-900 bg-slate-900 text-white"
                     : "border-slate-200 bg-white"
                 }`}
-                onClick={() => setSelectedId(item.id)}
+                onClick={() => {
+                  setSelectedId(item.id);
+                  setEmphasis({ cards: [], connections: [] });
+                }}
               >
                 <span className="block font-medium">{item.title}</span>
                 <span className={`mt-1 block text-[12px] ${item.id === selected.id ? "text-slate-200" : "text-slate-500"}`}>
@@ -135,7 +145,24 @@ export default function RelatedDiagramAiJudgmentPanel() {
                         {finding.status}
                         <span className="mt-1 block font-normal text-slate-600">{finding.reason}</span>
                       </td>
-                      <td className="py-2">{ids.length > 0 ? ids.join(", ") : "—"}</td>
+                      <td className="py-2">
+                        {ids.length > 0 ? (
+                          <button
+                            type="button"
+                            className="text-left text-[#0A5FCC] underline"
+                            onClick={() =>
+                              setEmphasis({
+                                cards: finding.evidence.cardIds,
+                                connections: finding.evidence.connectionIds,
+                              })
+                            }
+                          >
+                            {ids.join(", ")}
+                          </button>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
@@ -166,6 +193,32 @@ export default function RelatedDiagramAiJudgmentPanel() {
               ))}
             </ul>
           ) : null}
+
+          <div className="mt-4">
+            <RelatedDiagramAiExchangePanel
+              identity={{
+                evaluationRequestId: materials.evaluationRequestId,
+                assessmentMilestoneId: "55555555-5555-4555-8555-555555555555",
+                relatedDiagramSubmissionId: materials.submissionId,
+                submissionNumber:
+                  RELATED_DIAGRAM_AI_JUDGMENT_CASES.findIndex((item) => item.id === selected.id) +
+                  1,
+                caseId: materials.publicId,
+                patientId: null,
+                channel: "verification",
+                isVerificationAccount: true,
+                generatedAt: "2026-12-13T00:00:00.000Z",
+                generatedByRole: "teacher",
+              }}
+              diagramSnapshot={materials.diagramSnapshot}
+              form3Snapshot={materials.form3Snapshot}
+              knowledgeSnapshot={materials.knowledgeSnapshot}
+              sourceVersions={materials.sourceVersions}
+              emphasizedCardIds={new Set(emphasis.cards)}
+              emphasizedConnectionIds={new Set(emphasis.connections)}
+              onEmphasize={(cards, connections) => setEmphasis({ cards, connections })}
+            />
+          </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <button

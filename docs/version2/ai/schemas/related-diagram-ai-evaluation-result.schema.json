@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://nurse-compass.local/schemas/related-diagram-ai-evaluation-result.schema.json",
   "title": "RelatedDiagramAiEvaluationResult",
-  "description": "Related-diagram AI evaluation result. Not the Form 7-key schema.",
+  "description": "Superseded 1-5 score shape. The import validator now accepts related-diagram-ai-judgment-result.schema.json instead.",
   "type": "object",
   "required": [
     "metadata",

@@ -511,17 +511,13 @@ review_status は到達レベルとは別です。
 AUTO_CLEAR は重要な判断保留がないという意味で、確定でも返却でもありません。
 auto_apply_forbidden は必ず true です。教員が確認し、修正し、採用するまで学生へ返しません。
 
-出力はJSONだけです。item_evaluations や軸ごとの score は入れないでください。
-{
-  "level": 1,
-  "confidence": "HIGH",
-  "review_status": "AUTO_CLEAR",
-  "dimension_findings": [],
-  "review_points": [],
-  "evidence_refs": [],
-  "teacher_summary": "",
-  "auto_apply_forbidden": true
-}`;
+出力はJSONだけです。item_evaluations、軸ごとの score、診断合計は入れないでください。
+metadata は、入力パッケージの metadata をそのまま写してください。
+dimension_findings は4軸すべてを1回ずつ含めます。key は form3_visualization、cross_pattern_integration、understanding_update、nursing_focus です。
+各軸に status、reason、card_ids、connection_ids、form3_refs を付けてください。IDは入力にあるものだけを使います。
+level は 1 から 5 の整数です。提出構造が壊れて判定できないときだけ null とし、そのとき review_status は REQUIRED です。
+level_rationale、confidence（HIGH、MEDIUM、LOW）、review_status（AUTO_CLEAR、REVIEW、REQUIRED）、teacher_summary を含めてください。
+staging_hint.auto_apply_forbidden は true です。`;
 
 export function listRelatedDiagramAiJudgmentResults() {
   return RELATED_DIAGRAM_AI_JUDGMENT_CASES.map((item) => ({

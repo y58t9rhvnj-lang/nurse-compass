@@ -49,6 +49,11 @@ function result(): RelatedDiagramAiNormalizedResult {
     diagnosticTotal: 14,
     overallLevel: 4,
     overallRationale: "独立",
+    confidence: "HIGH",
+    aiReviewStatus: "AUTO_CLEAR",
+    dimensionFindings: [],
+    reviewPoints: [],
+    teacherSummary: "",
     studentFeedbackDraft: {
       overallComment: "AI全体",
       strengths: "AIよい点",

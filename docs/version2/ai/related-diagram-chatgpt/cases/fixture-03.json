@@ -1,0 +1,320 @@
+{
+  "metadata": {
+    "package_schema_version": 1,
+    "result_schema_version": 1,
+    "export_schema_version": 1,
+    "evaluation_kind": "related_diagram",
+    "evaluation_channel": "verification",
+    "is_verification_account": true,
+    "compass_policy_version": "rd.2026.1",
+    "rubric_version": "rd-1",
+    "gold_standard_version": null,
+    "case_version": null,
+    "generated_at": "2026-12-13T00:00:00.000Z",
+    "evaluation_request_id": "11111111-1111-4111-8111-000000000003",
+    "assessment_milestone_id": "55555555-5555-4555-8555-555555555555",
+    "related_diagram_submission_id": "22222222-2222-4222-8222-000000000003",
+    "submission_number": 3,
+    "generated_by_role": "teacher",
+    "locale": "ja-JP"
+  },
+  "compass_policy": {
+    "version": "rd.2026.1",
+    "mission": "提出時点の関連図と様式3から、到達の様子を教員が確認できる評価案を作る。自動確定・自動公開はしない。",
+    "education_principles": [
+      "様式2／様式3の7項目ルーブリックは使わない。",
+      "RD-1〜4と総合到達レベルは独立する。診断合計から総合を計算しない。",
+      "資料にない患者情報を補わない。不足は不足として書く。",
+      "origin は出典ラベルであり、学生の貢献の証明ではない。",
+      "初期Knowledgeとの差分が取れない場合は、その限界を明示する。",
+      "カード数・線数・配置の美しさを点数の根拠にしない。",
+      "invented_patient_facts などの自己申告だけでは、内容の正しさは検証できない。",
+      "参照資料の症例事実を、学生の提出内容や成果として加点しない。",
+      "提出資料にない情報を補完しない。不足は不足として書く。"
+    ]
+  },
+  "rubric": {
+    "version": "rd-1",
+    "overall_level_label": "総合到達レベル",
+    "ai_must_not_assign_diagnostic_scores": true,
+    "source": "教員採点は docs/22 §20 と docs/24 §40.1。AI判定は docs/24 §21–28 と docs/25 §18–20。",
+    "note": "教員の1〜5点の説明は、この評価入力に含めない。"
+  },
+  "gold_standard": {
+    "available": false,
+    "version": null,
+    "note": "模範解答も正解レベルも添付していない。"
+  },
+  "case_context": {
+    "case_id": "fixture-03",
+    "patient_id": null,
+    "case_version": null,
+    "limitations": [
+      "提出時点のKnowledge使用記録がありません。初期Knowledgeとの差分は特定できません。",
+      "card.origin / connection.origin は出典ラベルです。学生の貢献や初期Knowledgeからの編集を、origin だけで断定しないでください。",
+      "knowledge_snapshot の座標と文言は提出時点のものです。初期seedの配置・原文との差分は、この提出資料からは特定できません。",
+      "routeScene は線の再現用です。採点根拠にしないでください。",
+      "カード数・線数・配置の美しさ・余白は点数の根拠にしないでください。"
+    ]
+  },
+  "student_submission": {
+    "graph": {
+      "semantic_schema_version": "1",
+      "cards": [
+        {
+          "id": "c-sleep",
+          "card_type": "understanding",
+          "text": "夜間の幻聴で眠れない。",
+          "state": "current",
+          "origin": "form3_assessment",
+          "origin_note": "出典ラベル。学生の貢献や初期Knowledgeからの編集を、origin だけで断定しない。"
+        },
+        {
+          "id": "c-activity",
+          "card_type": "understanding",
+          "text": "眠れない日の翌日は、自室から出られない。",
+          "state": "current",
+          "origin": "form3_assessment",
+          "origin_note": "出典ラベル。学生の貢献や初期Knowledgeからの編集を、origin だけで断定しない。"
+        }
+      ],
+      "connections": [
+        {
+          "id": "ln-cross",
+          "source_card_id": "c-sleep",
+          "target_card_id": "c-activity",
+          "relation_type": "current",
+          "origin": "student_diagram",
+          "origin_note": "出典ラベル。学生が引いた線であることの証明には使わない。"
+        }
+      ],
+      "card_sources": [
+        {
+          "id": "src-c-sleep",
+          "card_id": "c-sleep",
+          "source_type": "form3_assessment",
+          "source_id": "f3-sleep",
+          "source_version": null,
+          "source_pattern": "sleep",
+          "source_excerpt": "幻聴のため、この患者の睡眠が妨げられている。",
+          "selected_text": null,
+          "edited_text": null
+        },
+        {
+          "id": "src-c-activity",
+          "card_id": "c-activity",
+          "source_type": "form3_assessment",
+          "source_id": "f3-activity",
+          "source_version": null,
+          "source_pattern": "activity",
+          "source_excerpt": "日中の活動の場が自室に狭くなっている。",
+          "selected_text": null,
+          "edited_text": null
+        }
+      ],
+      "nursing_problems": [],
+      "nursing_problem_supports": [],
+      "integrations": [],
+      "integration_members": []
+    },
+    "form3_snapshot": {
+      "informationCards": [
+        {
+          "id": "info-sleep",
+          "patternKey": "sleep",
+          "text": "夜間、人の声がして眠れないと本人が話す。"
+        },
+        {
+          "id": "info-activity",
+          "patternKey": "activity",
+          "text": "日中は自室に留まり、作業療法には顔を出さない。"
+        },
+        {
+          "id": "info-coping",
+          "patternKey": "coping",
+          "text": "母親が面会に来ると、廊下まで出て短い会話ができる。"
+        },
+        {
+          "id": "info-cognition",
+          "patternKey": "cognition",
+          "text": "幻聴の仕組みは説明できるが、自分の一日との関係は話さない。"
+        },
+        {
+          "id": "info-role",
+          "patternKey": "role",
+          "text": "休学中で、学生としての役割から離れていると話す。"
+        },
+        {
+          "id": "info-meal",
+          "patternKey": "nutrition",
+          "text": "食事は提供された分を食べ終える。"
+        }
+      ],
+      "assessmentCards": [
+        {
+          "id": "f3-sleep",
+          "patternKey": "sleep",
+          "text": "幻聴のため、この患者の睡眠が妨げられている。"
+        },
+        {
+          "id": "f3-activity",
+          "patternKey": "activity",
+          "text": "日中の活動の場が自室に狭くなっている。"
+        },
+        {
+          "id": "f3-coping",
+          "patternKey": "coping",
+          "text": "母親がいると、短いやりとりはできる。"
+        },
+        {
+          "id": "f3-cognition",
+          "patternKey": "cognition",
+          "text": "病態の説明はあっても、この患者の生活とはまだ結べていない。"
+        },
+        {
+          "id": "f3-role",
+          "patternKey": "role",
+          "text": "休学により、学生としての役割から離れている。"
+        }
+      ]
+    },
+    "form3_missing": false,
+    "knowledge_snapshot": null,
+    "source_versions": {
+      "relatedDiagram": 1,
+      "form3": 1,
+      "knowledgeVersion": null
+    },
+    "route_scene": {
+      "purpose": "reproduction_only",
+      "not_for_scoring": true,
+      "payload": null
+    },
+    "citation_index": {
+      "card": [
+        "c-sleep",
+        "c-activity"
+      ],
+      "connection": [
+        "ln-cross"
+      ],
+      "card_source": [
+        "src-c-sleep",
+        "src-c-activity"
+      ],
+      "nursing_problem": [],
+      "knowledge_card": [],
+      "knowledge_connection": [],
+      "form3_information_card": [
+        "info-sleep",
+        "info-activity",
+        "info-coping",
+        "info-cognition",
+        "info-role",
+        "info-meal"
+      ],
+      "form3_assessment_card": [
+        "f3-sleep",
+        "f3-activity",
+        "f3-coping",
+        "f3-cognition",
+        "f3-role"
+      ],
+      "form3_pattern": []
+    },
+    "material_limitations": {
+      "form3Missing": false,
+      "knowledgeSnapshotMissing": true,
+      "originDoesNotProveStudentAuthorship": true,
+      "initialKnowledgeDiffUnavailable": true,
+      "routeSceneIsReproductionOnly": true,
+      "countsAndLayoutAreNotScoringEvidence": true
+    },
+    "limitation_notes": [
+      "提出時点のKnowledge使用記録がありません。初期Knowledgeとの差分は特定できません。",
+      "card.origin / connection.origin は出典ラベルです。学生の貢献や初期Knowledgeからの編集を、origin だけで断定しないでください。",
+      "knowledge_snapshot の座標と文言は提出時点のものです。初期seedの配置・原文との差分は、この提出資料からは特定できません。",
+      "routeScene は線の再現用です。採点根拠にしないでください。",
+      "カード数・線数・配置の美しさ・余白は点数の根拠にしないでください。"
+    ]
+  },
+  "evaluation_instructions": {
+    "language": "ja-JP",
+    "auto_apply_forbidden": true,
+    "prompt": "あなたは看護学生の関連図を、提出時点のsnapshotだけから読む評価支援です。\n外部の患者情報や、提出後に編集された下書きを混ぜないでください。\n実在の患者や学生を想定せず、渡されたIDだけを根拠にしてください。\n\n思考の順は次のとおりです。\n患者情報 → 様式3の情報・根拠 → アセスメント → 関連図の患者理解カード → 学生が作成した関連線 → 新しい患者理解 → 看護問題 → 看護問題の統合 → 優先順位。\n\n4軸は点数にしません。RD-1からRD-4を1〜5点で採点すること、合計すること、平均すること、診断合計20点に換算することは禁止です。\n出力する判定区分は次だけです。\n- RD-1 様式3の思考の図式化: established | partial | weak\n- RD-2 パターンを越えた統合: established | partial | weak\n- RD-3 患者理解の深化・更新: established | partial | not_observed\n- RD-4 看護問題の焦点化・統合: established | partial | weak | not_applicable\n各軸に、判定理由と、根拠にしたカードID・関連線ID・様式3参照IDを付けてください。\n\n総合到達レベルは段階判定です。\n- Level 1: 患者理解の構造がほとんど見えない\n- Level 2: 様式3は図になっているが、パターンを越えた統合は未成立\n- Level 3: 患者固有の状態がパターンを越えて統合されている\n- Level 4: Level 3 に加え、看護問題が統合から説明でき、優先順位も患者理解と矛盾しない\n- Level 5: Level 4 に加え、患者理解の更新が読み取れる\n新しい気づき専用カードが無いことだけを理由に Level 5 を否定しないでください。\nLevel 4 未満なら Level 5 にしません。合計点や平均から Level を出さないでください。\n提出構造が壊れているときは level を null にし、想像で補わないでください。\n\n次のものは加点にも減点にも使いません。\nカード数、関連線の本数、使用パターン数、文字数、専門用語の多さ、病態の細かさ、関連図の大きさ、美しさ、配置。\n\n根拠を追えない関連線を直ちに誤りと書かないでください。\nその線が看護問題、統合した看護問題、優先1に届くかで影響を見てください。\n周辺的で影響が低い線だけでは REVIEW にしません。\n優先順位や Level を左右する不確実さは REVIEW にします。\n構造欠損、継続性がほぼ追えない、安全上の重大な矛盾、Level を決められない場合は REQUIRED にします。\n低い Level であること自体は REQUIRED の理由にしません。その場合は AUTO_CLEAR です。\n\nreview_status は到達レベルとは別です。\nAUTO_CLEAR は重要な判断保留がないという意味で、確定でも返却でもありません。\nauto_apply_forbidden は必ず true です。教員が確認し、修正し、採用するまで学生へ返しません。\n\n出力はJSONだけです。item_evaluations、軸ごとの score、診断合計は入れないでください。\nmetadata は、入力パッケージの metadata をそのまま写してください。\ndimension_findings は4軸すべてを1回ずつ含めます。key は form3_visualization、cross_pattern_integration、understanding_update、nursing_focus です。\n各軸に status、reason、card_ids、connection_ids、form3_refs を付けてください。IDは入力にあるものだけを使います。\nlevel は 1 から 5 の整数です。提出構造が壊れて判定できないときだけ null とし、そのとき review_status は REQUIRED です。\nlevel_rationale、confidence（HIGH、MEDIUM、LOW）、review_status（AUTO_CLEAR、REVIEW、REQUIRED）、teacher_summary を含めてください。\nstaging_hint.auto_apply_forbidden は true です。",
+    "scoring": [
+      "提出snapshotの図と様式3だけを見る。現在の下書きheadや現在の様式3は対象外。",
+      "RD-1〜4を1〜5点で採点しない。判定区分と根拠IDだけを返す。",
+      "総合到達レベルは Level 1〜5 の段階判定にする。合計・平均・診断合計から計算しない。",
+      "教員用の4軸1〜5と、総合4以上にRD-3・RD-4が3以上という点数ゲートは使わない。",
+      "各判定に、提出資料上のカードID・関連線ID・様式3参照IDを付ける。",
+      "カード数・線数・パターン数・文字数・専門用語・病態の細かさ・配置の美しさを加点減点にしない。"
+    ],
+    "evidence": [
+      "引用IDは package の citation_index にあるものだけを使う。",
+      "資料に無い患者事実を補わない。補った場合は invented_patient_facts を true にする（取込時に拒否される）。",
+      "false と自己申告しても、アプリはそれを正しさの証明に使わない。",
+      "参照資料（gold_standard）の症例事実を、学生の提出内容や成果として加点しない。",
+      "提出資料にない情報を、参照資料から補完して加点しない。不足は不足として書く。",
+      "様式3は提出時点のsnapshotだけを使う。",
+      "この提出に紐づく実在の gold_standard は無い。架空の基準版を仮定しない。"
+    ],
+    "student_feedback_draft": [
+      "全体コメント、よい点、次に考えること、不足情報・不確実性を学生向けの案として書く。",
+      "teacher_observation は教員向け。学生向け文面を混ぜない。内部メモへ転記されない。"
+    ],
+    "forbidden": [
+      "自動確定・自動公開を指示しない。",
+      "private_note キーを出力しない。",
+      "様式7項目キーを出力しない。"
+    ]
+  },
+  "output_schema_hint": {
+    "evaluation_kind": "related_diagram",
+    "item_scores": "forbidden",
+    "dimension_statuses": {
+      "form3_visualization": [
+        "established",
+        "partial",
+        "weak"
+      ],
+      "cross_pattern_integration": [
+        "established",
+        "partial",
+        "weak"
+      ],
+      "understanding_update": [
+        "established",
+        "partial",
+        "not_observed"
+      ],
+      "nursing_focus": [
+        "established",
+        "partial",
+        "weak",
+        "not_applicable"
+      ]
+    },
+    "level": {
+      "stepwise": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "null_when_undeterminable": true
+    },
+    "review_status": [
+      "AUTO_CLEAR",
+      "REVIEW",
+      "REQUIRED"
+    ],
+    "staging_hint": {
+      "auto_apply_forbidden": true
+    },
+    "teacher_observation": {
+      "student_visible": false
+    }
+  }
+}
