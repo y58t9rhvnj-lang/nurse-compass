@@ -35,6 +35,7 @@ import {
   formatSubmissionScopeJa,
   statusLabel,
 } from "@/lib/v2/assessment/submissionScope";
+import FinalRelatedDiagramPreview from "@/components/v2/assessment/FinalRelatedDiagramPreview";
 import TeacherAiExportDialog from "@/components/v2/assessment/TeacherAiExportDialog";
 import TeacherAiEvaluationImportDialog from "@/components/v2/assessment/TeacherAiEvaluationImportDialog";
 import TeacherAiBatchExportDialog from "@/components/v2/assessment/TeacherAiBatchExportDialog";
@@ -527,6 +528,9 @@ export default function TeacherReviewStudentsClient({
               ? `・検証用 ${milestone.verificationStudentCount}ID（本番対象外）`
               : ""}
           </p>
+          {milestone.milestoneType === "final" ? (
+            <FinalRelatedDiagramPreview milestoneId={milestone.milestoneId} />
+          ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
             <TeacherAiExportDialog
               mode={{

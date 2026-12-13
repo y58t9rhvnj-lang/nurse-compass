@@ -35,6 +35,7 @@ import LateSubmissionReviewActions from "@/components/v2/assessment/LateSubmissi
 import TeacherAssessmentReviewPanel from "@/components/v2/assessment/TeacherAssessmentReviewPanel";
 import TeacherAiExportDialog from "@/components/v2/assessment/TeacherAiExportDialog";
 import TeacherAiEvaluationImportDialog from "@/components/v2/assessment/TeacherAiEvaluationImportDialog";
+import FinalRelatedDiagramPanel from "@/components/v2/assessment/FinalRelatedDiagramPanel";
 import {
   SnapshotEvidenceLinksReadonly,
   SnapshotFieldReflectionsReadonly,
@@ -56,7 +57,8 @@ type TabKey =
   | "evidence"
   | "reflections"
   | "understanding"
-  | "history";
+  | "history"
+  | "related-diagram";
 
 const TABS: Array<{ key: TabKey; label: string }> = [
   { key: "overview", label: "概要" },
@@ -68,6 +70,15 @@ const TABS: Array<{ key: TabKey; label: string }> = [
   { key: "understanding", label: "患者理解" },
   { key: "history", label: "提出履歴" },
 ];
+
+function visibleTabs(milestoneType: string) {
+  if (milestoneType !== "final") return TABS;
+  return [
+    ...TABS.slice(0, 3),
+    { key: "related-diagram" as const, label: "関連図" },
+    ...TABS.slice(3),
+  ];
+}
 
 
 /** TeacherAssessmentReviewPanel と同じ分割条件 */
@@ -595,7 +606,7 @@ export default function TeacherReviewStudentDetailClient({
 
         <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap gap-1.5">
-            {TABS.map((t) => (
+            {visibleTabs(milestone.milestoneType).map((t) => (
               <button
                 key={t.key}
                 type="button"
@@ -646,6 +657,9 @@ export default function TeacherReviewStudentDetailClient({
                 ) : null}
                 {tab === "form2" ? (
                   <SnapshotForm2Readonly data={readModel.form2} />
+                ) : null}
+                {tab === "related-diagram" && viewingSubmissionId ? (
+                  <FinalRelatedDiagramPanel submissionId={viewingSubmissionId} />
                 ) : null}
                 {tab === "form3" ? (
                   <SnapshotForm3Readonly
