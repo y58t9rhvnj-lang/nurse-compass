@@ -57,6 +57,10 @@ declare
   v_level int;
   v_review text;
   v_norm_level int;
+  v_card_ids text[] := array[]::text[];
+  v_connection_ids text[] := array[]::text[];
+  v_form3_ids text[] := array[]::text[];
+  v_evidence text;
 begin
   if v_uid is null then
     return jsonb_build_object('ok', false, 'error', 'unauthorized');
@@ -93,8 +97,9 @@ begin
     return jsonb_build_object('ok', false, 'error', 'request_not_found');
   end if;
 
+  -- Same key as 0037 import so the two functions cannot insert two active rows at once.
   perform pg_advisory_xact_lock(
-    370038,
+    370037,
     hashtext(v_org::text || ':' || v_request.related_diagram_submission_id::text)
   );
 
@@ -285,6 +290,143 @@ begin
     if (v_level_json #>> '{}') !~ '^[1-5]$' then
       return jsonb_build_object('ok', false, 'error', 'validation');
     end if;
+  end if;
+
+  select coalesce(array_agg(distinct btrim(elem->>'id')), array[]::text[])
+    into v_card_ids
+  from jsonb_array_elements(
+    case
+      when jsonb_typeof(v_submission.diagram_snapshot->'graph'->'cards') = 'array'
+      then v_submission.diagram_snapshot->'graph'->'cards'
+      else '[]'::jsonb
+    end
+  ) elem
+  where jsonb_typeof(elem) = 'object'
+    and btrim(coalesce(elem->>'id', '')) <> '';
+
+  select coalesce(array_agg(distinct btrim(elem->>'id')), array[]::text[])
+    into v_connection_ids
+  from jsonb_array_elements(
+    case
+      when jsonb_typeof(v_submission.diagram_snapshot->'graph'->'connections') = 'array'
+      then v_submission.diagram_snapshot->'graph'->'connections'
+      else '[]'::jsonb
+    end
+  ) elem
+  where jsonb_typeof(elem) = 'object'
+    and btrim(coalesce(elem->>'id', '')) <> '';
+
+  select coalesce(array_agg(distinct id), array[]::text[])
+    into v_form3_ids
+  from (
+    select btrim(elem->>'id') as id
+    from jsonb_array_elements(
+      case
+        when jsonb_typeof(v_submission.form3_snapshot->'informationCards') = 'array'
+        then v_submission.form3_snapshot->'informationCards'
+        else '[]'::jsonb
+      end
+    ) elem
+    where jsonb_typeof(elem) = 'object'
+    union
+    select btrim(elem->>'id')
+    from jsonb_array_elements(
+      case
+        when jsonb_typeof(v_submission.form3_snapshot->'assessmentCards') = 'array'
+        then v_submission.form3_snapshot->'assessmentCards'
+        else '[]'::jsonb
+      end
+    ) elem
+    where jsonb_typeof(elem) = 'object'
+    union
+    select btrim(pattern_key)
+    from jsonb_object_keys(
+      case
+        when jsonb_typeof(v_submission.form3_snapshot->'finalForm') = 'object'
+        then v_submission.form3_snapshot->'finalForm'
+        else '{}'::jsonb
+      end
+    ) pattern_key
+  ) ids
+  where coalesce(id, '') <> '';
+
+  for v_finding in
+    select value from jsonb_array_elements(p_raw_result_json->'dimension_findings')
+  loop
+    for v_evidence in select jsonb_array_elements_text(v_finding->'card_ids') loop
+      if btrim(v_evidence) <> all(v_card_ids) then
+        return jsonb_build_object('ok', false, 'error', 'evidence_not_in_snapshot');
+      end if;
+    end loop;
+    for v_evidence in select jsonb_array_elements_text(v_finding->'connection_ids') loop
+      if btrim(v_evidence) <> all(v_connection_ids) then
+        return jsonb_build_object('ok', false, 'error', 'evidence_not_in_snapshot');
+      end if;
+    end loop;
+    for v_evidence in select jsonb_array_elements_text(v_finding->'form3_refs') loop
+      if btrim(v_evidence) <> all(v_form3_ids) then
+        return jsonb_build_object('ok', false, 'error', 'evidence_not_in_snapshot');
+      end if;
+    end loop;
+  end loop;
+
+  if jsonb_typeof(p_raw_result_json->'review_points') = 'array' then
+    for v_finding in
+      select value from jsonb_array_elements(p_raw_result_json->'review_points')
+    loop
+      if jsonb_typeof(v_finding) <> 'object' then
+        return jsonb_build_object('ok', false, 'error', 'validation');
+      end if;
+      for v_evidence in
+        select jsonb_array_elements_text(coalesce(v_finding->'card_ids', '[]'::jsonb))
+      loop
+        if btrim(v_evidence) <> all(v_card_ids) then
+          return jsonb_build_object('ok', false, 'error', 'evidence_not_in_snapshot');
+        end if;
+      end loop;
+      for v_evidence in
+        select jsonb_array_elements_text(coalesce(v_finding->'connection_ids', '[]'::jsonb))
+      loop
+        if btrim(v_evidence) <> all(v_connection_ids) then
+          return jsonb_build_object('ok', false, 'error', 'evidence_not_in_snapshot');
+        end if;
+      end loop;
+      for v_evidence in
+        select jsonb_array_elements_text(coalesce(v_finding->'form3_refs', '[]'::jsonb))
+      loop
+        if btrim(v_evidence) <> all(v_form3_ids) then
+          return jsonb_build_object('ok', false, 'error', 'evidence_not_in_snapshot');
+        end if;
+      end loop;
+    end loop;
+  end if;
+
+  if jsonb_typeof(p_normalized_result_json->'dimensionFindings') = 'array' then
+    for v_finding in
+      select value from jsonb_array_elements(p_normalized_result_json->'dimensionFindings')
+    loop
+      for v_evidence in
+        select jsonb_array_elements_text(coalesce(v_finding->'cardIds', '[]'::jsonb))
+      loop
+        if btrim(v_evidence) <> all(v_card_ids) then
+          return jsonb_build_object('ok', false, 'error', 'evidence_not_in_snapshot');
+        end if;
+      end loop;
+      for v_evidence in
+        select jsonb_array_elements_text(coalesce(v_finding->'connectionIds', '[]'::jsonb))
+      loop
+        if btrim(v_evidence) <> all(v_connection_ids) then
+          return jsonb_build_object('ok', false, 'error', 'evidence_not_in_snapshot');
+        end if;
+      end loop;
+      for v_evidence in
+        select jsonb_array_elements_text(coalesce(v_finding->'form3Refs', '[]'::jsonb))
+      loop
+        if btrim(v_evidence) <> all(v_form3_ids) then
+          return jsonb_build_object('ok', false, 'error', 'evidence_not_in_snapshot');
+        end if;
+      end loop;
+    end loop;
   end if;
 
   select * into v_existing

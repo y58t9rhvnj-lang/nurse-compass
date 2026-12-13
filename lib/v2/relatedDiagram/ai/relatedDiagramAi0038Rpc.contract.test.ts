@@ -33,6 +33,14 @@ test("0038 adds a qualitative import and does not replace 0037", () => {
   assert.equal(sql.includes("create or replace function public.adopt_related_diagram_ai_candidate"), false);
 });
 
+test("0038 checks snapshot evidence and shares the 0037 import lock", () => {
+  assert.match(sql, /evidence_not_in_snapshot/);
+  assert.match(sql, /diagram_snapshot->'graph'->'cards'/);
+  assert.match(sql, /form3_snapshot->'assessmentCards'/);
+  assert.match(sql, /pg_advisory_xact_lock\(\s*370037,/);
+  assert.equal(sql.includes("370038"), false);
+});
+
 test("0038 import rejects score gates and does not write teacher reviews", () => {
   assert.match(sql, /item_evaluations/);
   assert.match(sql, /diagnostic_total/);

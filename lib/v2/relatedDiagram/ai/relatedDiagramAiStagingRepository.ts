@@ -131,6 +131,7 @@ const IMPORT_ERROR_MESSAGES: Record<string, string> = {
   duplicate_result: "同じAI評価結果は既に取り込まれています。",
   one_active_conflict: "この提出のAI評価候補が競合しました。再読み込みしてください。",
   submission_mismatch: "提出と評価リクエストの対応が一致しません。",
+  evidence_not_in_snapshot: "根拠IDが、その提出時点の関連図または様式3にありません。",
   staging_not_active: "この提出のAI評価候補は、いま扱える状態ではありません。",
   overall_level_gate:
     "総合到達レベル4以上にするには、RD-3とRD-4がともに3以上である必要があります。",

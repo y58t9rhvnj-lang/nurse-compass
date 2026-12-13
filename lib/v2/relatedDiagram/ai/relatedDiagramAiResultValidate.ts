@@ -326,6 +326,13 @@ function readReviewPoints(
     const form3Refs = readStringList(row.form3_refs ?? [], `${path}.form3_refs`, errors);
     checkEvidenceIds(index, cardIds, ["card"], `${path}.card_ids`, errors);
     checkEvidenceIds(index, connectionIds, ["connection"], `${path}.connection_ids`, errors);
+    checkEvidenceIds(
+      index,
+      form3Refs,
+      ["form3_assessment_card", "form3_information_card", "form3_pattern"],
+      `${path}.form3_refs`,
+      errors,
+    );
     return [
       {
         type: row.type,
