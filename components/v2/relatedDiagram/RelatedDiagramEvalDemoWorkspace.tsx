@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import StudentFeedbackWorkspace from "@/components/v2/assessment/StudentFeedbackWorkspace";
 import RelatedDiagramDevFixtureWorkspace from "@/components/v2/relatedDiagram/RelatedDiagramDevFixtureWorkspace";
+import RelatedDiagramAiJudgmentPanel from "@/components/v2/relatedDiagram/RelatedDiagramAiJudgmentPanel";
 import RelatedDiagramTeacherStudentDetailClient from "@/components/v2/relatedDiagram/RelatedDiagramTeacherStudentDetailClient";
 import {
   EVAL_DEMO_MILESTONE_ID,
@@ -20,6 +21,7 @@ import {
 
 type Role = "student-a" | "student-b" | "teacher";
 type StudentPane = "editor" | "feedback";
+type TeacherPane = "review" | "ai-judgment";
 
 function actorFor(role: Role): EvalDemoActor {
   if (role === "student-a") return EVAL_DEMO_STUDENT_A_ACTOR;
@@ -59,6 +61,7 @@ function RelatedDiagramEvalDemoWorkspaceReady() {
   const [role, setRole] = useState<Role>("student-a");
   const [studentPane, setStudentPane] = useState<StudentPane>("editor");
   const [teacherStudentId, setTeacherStudentId] = useState(EVAL_DEMO_STUDENT_A_ID);
+  const [teacherPane, setTeacherPane] = useState<TeacherPane>("review");
   const actor = actorFor(role);
   const persistIdentity = useMemo(
     () => store.persistIdentityFor(studentIdFor(role)),
@@ -159,6 +162,7 @@ function RelatedDiagramEvalDemoWorkspaceReady() {
               setRole("student-a");
               setStudentPane("editor");
               setTeacherStudentId(EVAL_DEMO_STUDENT_A_ID);
+              setTeacherPane("review");
             }}
           >
             模擬データをリセット
@@ -197,24 +201,41 @@ function RelatedDiagramEvalDemoWorkspaceReady() {
           <button
             type="button"
             className={`min-h-11 rounded-lg px-3 text-sm ${
-              teacherStudentId === EVAL_DEMO_STUDENT_A_ID
+              teacherPane === "review" && teacherStudentId === EVAL_DEMO_STUDENT_A_ID
                 ? "bg-slate-900 text-white"
                 : "border border-slate-300 bg-white"
             }`}
-            onClick={() => setTeacherStudentId(EVAL_DEMO_STUDENT_A_ID)}
+            onClick={() => {
+              setTeacherPane("review");
+              setTeacherStudentId(EVAL_DEMO_STUDENT_A_ID);
+            }}
           >
             学生Aの提出を見る
           </button>
           <button
             type="button"
             className={`min-h-11 rounded-lg px-3 text-sm ${
-              teacherStudentId === EVAL_DEMO_STUDENT_B_ID
+              teacherPane === "review" && teacherStudentId === EVAL_DEMO_STUDENT_B_ID
                 ? "bg-slate-900 text-white"
                 : "border border-slate-300 bg-white"
             }`}
-            onClick={() => setTeacherStudentId(EVAL_DEMO_STUDENT_B_ID)}
+            onClick={() => {
+              setTeacherPane("review");
+              setTeacherStudentId(EVAL_DEMO_STUDENT_B_ID);
+            }}
           >
             学生Bの提出を見る
+          </button>
+          <button
+            type="button"
+            className={`min-h-11 rounded-lg px-3 text-sm ${
+              teacherPane === "ai-judgment"
+                ? "bg-slate-900 text-white"
+                : "border border-slate-300 bg-white"
+            }`}
+            onClick={() => setTeacherPane("ai-judgment")}
+          >
+            AI判定の確認
           </button>
         </>
       )}
@@ -247,7 +268,11 @@ function RelatedDiagramEvalDemoWorkspaceReady() {
         />
       ) : null}
 
-      {role === "teacher" && teacherDetail.ok ? (
+      {role === "teacher" && teacherPane === "ai-judgment" ? (
+        <RelatedDiagramAiJudgmentPanel />
+      ) : null}
+
+      {role === "teacher" && teacherPane === "review" && teacherDetail.ok ? (
         <div className="mx-auto w-full max-w-7xl px-4 py-6">
         <RelatedDiagramTeacherStudentDetailClient
           key={teacherStudentId}
@@ -269,7 +294,7 @@ function RelatedDiagramEvalDemoWorkspaceReady() {
         </div>
       ) : null}
 
-      {role === "teacher" && !teacherDetail.ok ? (
+      {role === "teacher" && teacherPane === "review" && !teacherDetail.ok ? (
         <p className="px-4 py-6 text-sm text-rose-800">{teacherDetail.message}</p>
       ) : null}
       </div>

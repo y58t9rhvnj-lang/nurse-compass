@@ -1,6 +1,7 @@
 /**
  * Related-diagram AI evaluation instructions.
- * Based on relatedDiagramRubric.ts (docs/22 §19–21, docs/24 §21–24 / §40.1).
+ * Teacher 1–5 descriptors stay in the package as teacher reference.
+ * The model is told not to assign them (docs/25 §18.1).
  */
 
 import {
@@ -11,6 +12,7 @@ import {
   RELATED_DIAGRAM_RUBRIC_CRITERIA,
   RELATED_DIAGRAM_RUBRIC_LABELS,
 } from "../relatedDiagramRubric";
+import { RELATED_DIAGRAM_AI_EVALUATION_PROMPT } from "./relatedDiagramAiJudgment";
 import { RELATED_DIAGRAM_AI_POLICY_VERSION } from "./relatedDiagramAiVersions";
 
 export function relatedDiagramAiCompassPolicy(): Record<string, unknown> {
@@ -45,15 +47,21 @@ export function relatedDiagramAiRubricBlock(): Record<string, unknown> {
     overall_level_descriptors: {
       ...RELATED_DIAGRAM_OVERALL_LEVEL_DESCRIPTORS,
     },
-    score_range: { min: 1, max: 5 },
+    teacher_diagnostic_scores: {
+      role: "teacher_only",
+      score_range: { min: 1, max: 5 },
+      note: "教員が画面で1〜5を付ける欄。AIは軸ごとに点数を付けない。",
+    },
+    ai_must_not_assign_diagnostic_scores: true,
     diagnostic_total: {
       max: 20,
-      role: "reference_only",
-      note: "アプリが再計算する。総合到達レベルには使わない。",
+      role: "teacher_reference_only",
+      note: "教員の4軸をアプリが足し合わせる参考値。AIの到達レベルには使わない。",
     },
     overall_level_gate:
-      "総合到達レベル4以上には、RD-3 と RD-4 がともに3以上必要。",
-    source: "docs/22 §20, docs/24 §21–22 / §40.1。新しい配点軸は追加しない。",
+      "教員の4軸採点では、総合到達レベル4以上に RD-3 と RD-4 がともに3以上必要。AIの段階判定はこの点数ゲートを使わない。",
+    source:
+      "教員採点は docs/22 §20 と docs/24 §40.1。AI判定は docs/24 §21–28 と docs/25 §18–20。",
   };
 }
 
@@ -64,14 +72,14 @@ export function relatedDiagramAiEvaluationInstructions(input: {
   return {
     language: "ja-JP",
     auto_apply_forbidden: true,
+    prompt: RELATED_DIAGRAM_AI_EVALUATION_PROMPT,
     scoring: [
       "提出snapshotの図と様式3だけを見る。現在の下書きheadや現在の様式3は対象外。",
-      "RD-1〜4を1〜5で独立に付ける。欠落させない。重複させない。",
-      "総合到達レベルを独立に付ける。合計・平均・診断合計から計算しない。",
-      "総合4以上にする場合のみ、RD-3とRD-4がともに3以上であることを確認する。",
-      "各点数に、提出資料上の根拠と citation（実在ID）を付ける。",
-      "点数は rubric.diagnostic_score_descriptors と rubric.overall_level_descriptors の段階に合わせる。独自基準を作らない。",
-      "カード数・線数・配置の美しさ・余白を根拠にしない。",
+      "RD-1〜4を1〜5点で採点しない。判定区分と根拠IDだけを返す。",
+      "総合到達レベルは Level 1〜5 の段階判定にする。合計・平均・診断合計から計算しない。",
+      "教員用の4軸1〜5と、総合4以上にRD-3・RD-4が3以上という点数ゲートは使わない。",
+      "各判定に、提出資料上のカードID・関連線ID・様式3参照IDを付ける。",
+      "カード数・線数・パターン数・文字数・専門用語・病態の細かさ・配置の美しさを加点減点にしない。",
     ],
     evidence: [
       "引用IDは package の citation_index にあるものだけを使う。",
@@ -101,8 +109,15 @@ export function relatedDiagramAiEvaluationInstructions(input: {
 export function relatedDiagramAiOutputSchemaHint(): Record<string, unknown> {
   return {
     evaluation_kind: "related_diagram",
-    required_item_keys: [...RELATED_DIAGRAM_DIAGNOSTIC_KEYS],
-    overall_level: { independent: true, min: 1, max: 5 },
+    item_scores: "forbidden",
+    dimension_statuses: {
+      form3_visualization: ["established", "partial", "weak"],
+      cross_pattern_integration: ["established", "partial", "weak"],
+      understanding_update: ["established", "partial", "not_observed"],
+      nursing_focus: ["established", "partial", "weak", "not_applicable"],
+    },
+    level: { stepwise: [1, 2, 3, 4, 5], null_when_undeterminable: true },
+    review_status: ["AUTO_CLEAR", "REVIEW", "REQUIRED"],
     staging_hint: { auto_apply_forbidden: true },
     teacher_observation: { student_visible: false },
   };
