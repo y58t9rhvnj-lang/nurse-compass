@@ -1,5 +1,7 @@
--- Read-only. Run in the Supabase SQL Editor before applying anything.
--- Do not edit rows. This file has no INSERT, UPDATE, DELETE, or DDL.
+-- DO NOT RUN on production.
+-- Production has no supabase_migrations.schema_migrations table, so the query
+-- below errors. 0037 and 0038 are already applied. Do not re-apply them.
+-- Read-only intent only. This file has no INSERT, UPDATE, DELETE, or DDL.
 
 -- 1. Migration history for the related-diagram chain.
 select version, name

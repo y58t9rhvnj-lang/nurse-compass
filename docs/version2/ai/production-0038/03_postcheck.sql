@@ -1,4 +1,7 @@
--- Read-only. Run after 0038 has been applied. No student rows are selected.
+-- DO NOT RUN on production.
+-- The history query below errors because supabase_migrations.schema_migrations
+-- does not exist. 0037 and 0038 were already confirmed complete.
+-- Read-only. No student rows are selected.
 
 select version, name
 from supabase_migrations.schema_migrations
