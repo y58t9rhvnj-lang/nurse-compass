@@ -36,6 +36,7 @@ import {
   statusLabel,
 } from "@/lib/v2/assessment/submissionScope";
 import FinalRelatedDiagramPreview from "@/components/v2/assessment/FinalRelatedDiagramPreview";
+import FinalCombinedAiPanel from "@/components/v2/assessment/FinalCombinedAiPanel";
 import TeacherAiExportDialog from "@/components/v2/assessment/TeacherAiExportDialog";
 import TeacherAiEvaluationImportDialog from "@/components/v2/assessment/TeacherAiEvaluationImportDialog";
 import TeacherAiBatchExportDialog from "@/components/v2/assessment/TeacherAiBatchExportDialog";
@@ -529,7 +530,10 @@ export default function TeacherReviewStudentsClient({
               : ""}
           </p>
           {milestone.milestoneType === "final" ? (
-            <FinalRelatedDiagramPreview milestoneId={milestone.milestoneId} />
+            <>
+              <FinalRelatedDiagramPreview milestoneId={milestone.milestoneId} />
+              <FinalCombinedAiPanel milestoneId={milestone.milestoneId} />
+            </>
           ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
             <TeacherAiExportDialog

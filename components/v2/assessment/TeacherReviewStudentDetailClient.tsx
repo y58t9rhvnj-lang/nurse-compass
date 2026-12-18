@@ -36,6 +36,7 @@ import TeacherAssessmentReviewPanel from "@/components/v2/assessment/TeacherAsse
 import TeacherAiExportDialog from "@/components/v2/assessment/TeacherAiExportDialog";
 import TeacherAiEvaluationImportDialog from "@/components/v2/assessment/TeacherAiEvaluationImportDialog";
 import FinalRelatedDiagramPanel from "@/components/v2/assessment/FinalRelatedDiagramPanel";
+import UnsubmittedEvaluationMaterialPanel from "@/components/v2/assessment/UnsubmittedEvaluationMaterialPanel";
 import {
   SnapshotEvidenceLinksReadonly,
   SnapshotFieldReflectionsReadonly,
@@ -633,7 +634,15 @@ export default function TeacherReviewStudentDetailClient({
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             {history.length === 0 ? (
-              <p className="text-sm text-slate-600">この学生は未提出です。</p>
+              <div>
+                <p className="text-sm text-slate-600">この学生は未提出です。</p>
+                {initial.milestone.milestoneType === "final" ? (
+                  <UnsubmittedEvaluationMaterialPanel
+                    milestoneId={milestoneId}
+                    studentId={initial.student.id}
+                  />
+                ) : null}
+              </div>
             ) : readModel == null ? (
               <p className="text-sm text-slate-600">
                 表示できる提出データがありません。
