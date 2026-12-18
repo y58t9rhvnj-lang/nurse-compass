@@ -9,6 +9,7 @@ import {
   saveFinalRelatedDiagramReviewAction,
 } from "@/app/v2/actions/finalRelatedDiagramCapture";
 import RelatedDiagramSubmissionViewer from "@/components/v2/relatedDiagram/RelatedDiagramSubmissionViewer";
+import { finalRelatedDiagramEvidenceEmphasis } from "@/lib/v2/assessment/finalRelatedDiagramCapture";
 import {
   RELATED_DIAGRAM_DIAGNOSTIC_KEYS,
   RELATED_DIAGRAM_OVERALL_LEVEL_LABEL,
@@ -117,6 +118,7 @@ export default function FinalRelatedDiagramPanel({
   if (!loaded.ok) return <p className="text-sm text-rose-800">{loaded.message}</p>;
 
   const ai = loaded.captured ? loaded.ai?.normalized_result_json : null;
+  const emphasis = finalRelatedDiagramEvidenceEmphasis(ai);
   const findings = Array.isArray(
     (ai as { dimensionFindings?: unknown[] } | null)?.dimensionFindings,
   )
@@ -133,9 +135,9 @@ export default function FinalRelatedDiagramPanel({
           {" · "}
           期限後更新：{loaded.savedAfterDeadline ? "あり" : "なし"}
         </p>
-        {loaded.savedAfterSubmission || loaded.savedAfterDeadline ? (
+        {loaded.fidelity ? (
           <p className="mt-1">
-            これは提出時点の図ではありません。固定した時点の最新保存版です。減点は自動では行いません。
+            これは提出時点の図ではありません。最新保存版です。減点は自動では行いません。
           </p>
         ) : null}
         {loaded.cycleMatch === "unspecified" ? (
@@ -167,6 +169,10 @@ export default function FinalRelatedDiagramPanel({
           <RelatedDiagramSubmissionViewer
             diagramSnapshot={loaded.diagramSnapshot}
             knowledgeSnapshot={loaded.knowledgeSnapshot}
+            caption="最新保存版です。提出時点の図ではありません（閲覧のみ。カード・線の編集と保存はできません）"
+            emptyMessage="固定した最新保存版を表示できません。"
+            emphasizedCardIds={new Set(emphasis.cardIds)}
+            emphasizedConnectionIds={new Set(emphasis.connectionIds)}
           />
           <div className="grid gap-3 sm:grid-cols-2">
             {RELATED_DIAGRAM_DIAGNOSTIC_KEYS.map((key) => (

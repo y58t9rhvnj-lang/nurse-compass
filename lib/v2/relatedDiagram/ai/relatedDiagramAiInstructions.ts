@@ -12,14 +12,18 @@ import {
   RELATED_DIAGRAM_RUBRIC_CRITERIA,
   RELATED_DIAGRAM_RUBRIC_LABELS,
 } from "../relatedDiagramRubric";
-import { RELATED_DIAGRAM_AI_EVALUATION_PROMPT } from "./relatedDiagramAiJudgment";
+import { relatedDiagramAiEvaluationPrompt } from "./relatedDiagramAiJudgment";
 import { RELATED_DIAGRAM_AI_POLICY_VERSION } from "./relatedDiagramAiVersions";
 
-export function relatedDiagramAiCompassPolicy(): Record<string, unknown> {
+export function relatedDiagramAiCompassPolicy(
+  diagramSource: "submission_snapshot" | "latest_saved" = "submission_snapshot",
+): Record<string, unknown> {
   return {
     version: RELATED_DIAGRAM_AI_POLICY_VERSION,
     mission:
-      "提出時点の関連図と様式3から、到達の様子を教員が確認できる評価案を作る。自動確定・自動公開はしない。",
+      diagramSource === "latest_saved"
+        ? "最終提出へ固定した最新保存版の関連図と、提出時点の様式3から、到達の様子を教員が確認できる評価案を作る。関連図を提出時点の図と呼ばない。自動確定・自動公開はしない。"
+        : "提出時点の関連図と様式3から、到達の様子を教員が確認できる評価案を作る。自動確定・自動公開はしない。",
     education_principles: [
       "様式2／様式3の7項目ルーブリックは使わない。",
       "RD-1〜4と総合到達レベルは独立する。診断合計から総合を計算しない。",
@@ -68,13 +72,17 @@ export function relatedDiagramAiRubricBlock(): Record<string, unknown> {
 export function relatedDiagramAiEvaluationInstructions(input: {
   form3Missing: boolean;
   goldAvailable: boolean;
+  diagramSource?: "submission_snapshot" | "latest_saved";
 }): Record<string, unknown> {
+  const diagramSource = input.diagramSource ?? "submission_snapshot";
   return {
     language: "ja-JP",
     auto_apply_forbidden: true,
-    prompt: RELATED_DIAGRAM_AI_EVALUATION_PROMPT,
+    prompt: relatedDiagramAiEvaluationPrompt(diagramSource),
     scoring: [
-      "提出snapshotの図と様式3だけを見る。現在の下書きheadや現在の様式3は対象外。",
+      diagramSource === "latest_saved"
+        ? "固定した最新保存版の図と、提出時点の様式3だけを見る。この関連図は提出時点の図ではない。現在の下書きは対象外。"
+        : "提出snapshotの図と様式3だけを見る。現在の下書きheadや現在の様式3は対象外。",
       "RD-1〜4を1〜5点で採点しない。判定区分と根拠IDだけを返す。",
       "総合到達レベルは Level 1〜5 の段階判定にする。合計・平均・診断合計から計算しない。",
       "教員用の4軸1〜5と、総合4以上にRD-3・RD-4が3以上という点数ゲートは使わない。",

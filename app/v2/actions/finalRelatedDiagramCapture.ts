@@ -330,6 +330,7 @@ export async function exportFinalRelatedDiagramAiPackageAction(captureId: string
     form3Snapshot: snapshot?.form3 ?? null,
     knowledgeSnapshot: cap.knowledge_snapshot,
     sourceVersions: sub.data?.source_versions ?? null,
+    diagramSource: "latest_saved",
   });
   if (!materials.ok) {
     return { ok: false as const, message: "固定した関連図から評価資料を作れませんでした。" };
@@ -354,6 +355,7 @@ export async function exportFinalRelatedDiagramAiPackageAction(captureId: string
       },
       materials: materials.materials,
       gold,
+      diagramSource: "latest_saved",
     }),
   );
   const noted = await ctx.supabase.rpc("note_final_related_diagram_ai_export", {

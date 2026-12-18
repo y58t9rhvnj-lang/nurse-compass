@@ -66,6 +66,7 @@ export function buildRelatedDiagramAiMaterials(input: {
   form3Snapshot: unknown;
   knowledgeSnapshot: unknown;
   sourceVersions: unknown;
+  diagramSource?: "submission_snapshot" | "latest_saved";
 }):
   | { ok: true; materials: RelatedDiagramAiMaterials }
   | { ok: false; kind: string; message: string } {
@@ -74,7 +75,10 @@ export function buildRelatedDiagramAiMaterials(input: {
     return {
       ok: false,
       kind: "invalid_snapshot",
-      message: "提出時点の関連図グラフを読み取れません。",
+      message:
+        input.diagramSource === "latest_saved"
+          ? "固定した最新保存版の関連図グラフを読み取れません。"
+          : "提出時点の関連図グラフを読み取れません。",
     };
   }
 
@@ -133,6 +137,7 @@ export function buildRelatedDiagramAiMaterials(input: {
 
 export function relatedDiagramAiLimitationNotes(
   limitations: RelatedDiagramAiMaterialLimitations,
+  diagramSource: "submission_snapshot" | "latest_saved" = "submission_snapshot",
 ): string[] {
   const notes: string[] = [];
   if (limitations.form3Missing) {
@@ -149,8 +154,15 @@ export function relatedDiagramAiLimitationNotes(
     "card.origin / connection.origin は出典ラベルです。学生の貢献や初期Knowledgeからの編集を、origin だけで断定しないでください。",
   );
   notes.push(
-    "knowledge_snapshot の座標と文言は提出時点のものです。初期seedの配置・原文との差分は、この提出資料からは特定できません。",
+    diagramSource === "latest_saved"
+      ? "knowledge_snapshot の座標と文言は、最終提出へ固定した最新保存版のものです。提出時点の関連図ではありません。初期seedの配置・原文との差分は、この資料からは特定できません。"
+      : "knowledge_snapshot の座標と文言は提出時点のものです。初期seedの配置・原文との差分は、この提出資料からは特定できません。",
   );
+  if (diagramSource === "latest_saved") {
+    notes.unshift(
+      "関連図グラフは提出時点の図ではありません。固定した時点の最新保存版です。様式3だけが提出時点のsnapshotです。",
+    );
+  }
   notes.push(
     "routeScene は線の再現用です。採点根拠にしないでください。",
   );

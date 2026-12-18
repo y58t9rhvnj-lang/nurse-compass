@@ -3,9 +3,12 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { relatedDiagramAiEvaluationPrompt } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiJudgment";
 import {
+  FINAL_RELATED_DIAGRAM_FIDELITY_LABEL,
   classifyFinalRelatedDiagramFidelity,
   classifyFinalRelatedDiagramState,
+  finalRelatedDiagramEvidenceEmphasis,
   finalRelatedDiagramFidelityIsSubmissionTime,
   finalRelatedDiagramTimingFlags,
 } from "./finalRelatedDiagramCapture";
@@ -73,14 +76,43 @@ test("a save after both the submission and the deadline counts as both", () => {
   );
 });
 
-test("a head last saved before the submission and the deadline can be fixed", () => {
+test("a head last saved before the submission is still not the submission-time figure", () => {
   const fidelity = classifyFinalRelatedDiagramFidelity({
     diagramSavedAt: "2026-12-01T00:00:00.000Z",
     submittedAt: "2026-12-02T00:00:00.000Z",
     deadlineAt: "2026-12-03T14:59:00.000Z",
   });
   assert.equal(fidelity, "persisted_head_not_after_submission");
-  assert.equal(finalRelatedDiagramFidelityIsSubmissionTime(fidelity), true);
+  assert.equal(finalRelatedDiagramFidelityIsSubmissionTime(fidelity), false);
+});
+
+test("the latest-saved AI prompt does not call the diagram a submission snapshot", () => {
+  const prompt = relatedDiagramAiEvaluationPrompt("latest_saved");
+  assert.match(prompt, /最新保存版/);
+  assert.match(prompt, /この関連図は提出時点の図ではありません/);
+  assert.equal(prompt.includes("提出時点のsnapshotだけから"), false);
+  assert.match(relatedDiagramAiEvaluationPrompt(), /提出時点のsnapshotだけから/);
+});
+
+test("every saved-head label says it is not the submission-time figure", () => {
+  for (const label of Object.values(FINAL_RELATED_DIAGRAM_FIDELITY_LABEL)) {
+    assert.match(label, /最新保存版/);
+    assert.match(label, /提出時点の図ではありません/);
+  }
+});
+
+test("AI evidence ids on the frozen figure are the cited cards and lines", () => {
+  const emphasis = finalRelatedDiagramEvidenceEmphasis({
+    dimensionFindings: [
+      {
+        key: "form3_visualization",
+        evidence: { cardIds: ["card-a", "card-a"], connectionIds: ["line-1"] },
+      },
+    ],
+    reviewPoints: [{ cardIds: ["card-b"], connectionIds: ["line-1", "line-2"] }],
+  });
+  assert.deepEqual(emphasis.cardIds, ["card-a", "card-b"]);
+  assert.deepEqual(emphasis.connectionIds, ["line-1", "line-2"]);
 });
 
 test("migration does not rewrite final submissions or reuse the verification task", () => {

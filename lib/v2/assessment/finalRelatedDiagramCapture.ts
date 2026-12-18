@@ -88,7 +88,12 @@ export function classifyFinalRelatedDiagramFidelity(input: {
 export function finalRelatedDiagramFidelityIsSubmissionTime(
   fidelity: FinalRelatedDiagramFidelity,
 ): boolean {
-  return fidelity === "persisted_head_not_after_submission";
+  switch (fidelity) {
+    case "persisted_head_not_after_submission":
+    case "latest_head_after_submission":
+    case "latest_head_after_deadline":
+      return false;
+  }
 }
 
 export const FINAL_RELATED_DIAGRAM_STATE_LABEL: Record<
@@ -105,12 +110,71 @@ export const FINAL_RELATED_DIAGRAM_FIDELITY_LABEL: Record<
   string
 > = {
   persisted_head_not_after_submission:
-    "評価対象提出より後の保存はなく、期限より前の保存です。",
+    "最新保存版です。提出時点の図ではありません。評価対象提出より後の保存はなく、期限より前の保存です。",
   latest_head_after_submission:
     "最新保存版です。提出後に更新されており、提出時点の図ではありません。",
   latest_head_after_deadline:
     "最新保存版です。期限後に更新されており、提出時点の図ではありません。",
 };
+
+function collectEvidenceIds(
+  rows: unknown,
+  cardIds: string[],
+  connectionIds: string[],
+  seenCards: Set<string>,
+  seenConnections: Set<string>,
+) {
+  if (!Array.isArray(rows)) return;
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const record = row as Record<string, unknown>;
+    const source =
+      record.evidence && typeof record.evidence === "object"
+        ? (record.evidence as Record<string, unknown>)
+        : record;
+    const cards = Array.isArray(source.cardIds) ? source.cardIds : [];
+    const connections = Array.isArray(source.connectionIds)
+      ? source.connectionIds
+      : [];
+    for (const id of cards) {
+      if (typeof id !== "string" || !id || seenCards.has(id)) continue;
+      seenCards.add(id);
+      cardIds.push(id);
+    }
+    for (const id of connections) {
+      if (typeof id !== "string" || !id || seenConnections.has(id)) continue;
+      seenConnections.add(id);
+      connectionIds.push(id);
+    }
+  }
+}
+
+export function finalRelatedDiagramEvidenceEmphasis(ai: unknown): {
+  cardIds: string[];
+  connectionIds: string[];
+} {
+  const cardIds: string[] = [];
+  const connectionIds: string[] = [];
+  const seenCards = new Set<string>();
+  const seenConnections = new Set<string>();
+  const root =
+    ai && typeof ai === "object" ? (ai as Record<string, unknown>) : null;
+  collectEvidenceIds(
+    root?.dimensionFindings,
+    cardIds,
+    connectionIds,
+    seenCards,
+    seenConnections,
+  );
+  collectEvidenceIds(
+    root?.reviewPoints,
+    cardIds,
+    connectionIds,
+    seenCards,
+    seenConnections,
+  );
+  return { cardIds, connectionIds };
+}
 
 export const FINAL_RELATED_DIAGRAM_LINK_LABEL: Record<
   FinalRelatedDiagramLinkStatus,

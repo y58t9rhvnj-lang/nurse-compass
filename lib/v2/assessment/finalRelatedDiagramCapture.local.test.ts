@@ -506,6 +506,7 @@ async function main() {
     form3Snapshot: snapshot.form3,
     knowledgeSnapshot: null,
     sourceVersions: null,
+    diagramSource: "latest_saved",
   });
   assert.equal(materials.ok, true);
   if (!materials.ok) throw new Error("materials");
@@ -524,6 +525,7 @@ async function main() {
     },
     materials: materials.materials,
     gold: resolveRelatedDiagramAiGoldRef({ patientId: "A", goldDocument: null }),
+    diagramSource: "latest_saved",
   });
   assert.equal(pkg.metadata.evaluation_request_id, capture.id);
   assert.equal(pkg.student_submission.form3_snapshot, snapshot.form3);

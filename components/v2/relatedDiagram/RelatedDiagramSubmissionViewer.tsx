@@ -10,11 +10,15 @@ export default function RelatedDiagramSubmissionViewer({
   knowledgeSnapshot,
   emphasizedCardIds,
   emphasizedConnectionIds,
+  caption = "提出時点の図（閲覧のみ。カード・線の編集と保存はできません）",
+  emptyMessage = "提出時点の関連図を表示できません。",
 }: {
   diagramSnapshot: unknown;
   knowledgeSnapshot?: unknown;
   emphasizedCardIds?: ReadonlySet<string>;
   emphasizedConnectionIds?: ReadonlySet<string>;
+  caption?: string;
+  emptyMessage?: string;
 }) {
   const scene = restoreFrozenRelatedDiagramScene(
     diagramSnapshot,
@@ -31,7 +35,7 @@ export default function RelatedDiagramSubmissionViewer({
   if (!scene) {
     return (
       <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-4 text-sm text-slate-600">
-        提出時点の関連図を表示できません。
+        {emptyMessage}
       </p>
     );
   }
@@ -43,7 +47,7 @@ export default function RelatedDiagramSubmissionViewer({
     >
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
         <p className="text-xs text-slate-600">
-          提出時点の図（閲覧のみ。カード・線の編集と保存はできません）
+          {caption}
           {scene.knowledgeLabel ? ` · ${scene.knowledgeLabel}` : ""}
         </p>
         <div className="flex items-center gap-1">

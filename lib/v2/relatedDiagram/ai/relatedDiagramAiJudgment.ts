@@ -472,6 +472,18 @@ export function relatedDiagramAiJudgmentViolatesForbiddenMetrics(source: string)
   return /cards\.length\s*[><=]|connections\.length\s*[><=]/.test(source);
 }
 
+export function relatedDiagramAiEvaluationPrompt(
+  diagramSource: "submission_snapshot" | "latest_saved" = "submission_snapshot",
+): string {
+  if (diagramSource === "submission_snapshot") {
+    return RELATED_DIAGRAM_AI_EVALUATION_PROMPT;
+  }
+  return RELATED_DIAGRAM_AI_EVALUATION_PROMPT.replace(
+    "あなたは看護学生の関連図を、提出時点のsnapshotだけから読む評価支援です。\n外部の患者情報や、提出後に編集された下書きを混ぜないでください。",
+    "あなたは看護学生の関連図を、最終提出へ固定した最新保存版と、提出時点の様式3だけから読む評価支援です。\nこの関連図は提出時点の図ではありません。外部の患者情報や、固定後に編集された下書きを混ぜないでください。",
+  );
+}
+
 export const RELATED_DIAGRAM_AI_EVALUATION_PROMPT = `あなたは看護学生の関連図を、提出時点のsnapshotだけから読む評価支援です。
 外部の患者情報や、提出後に編集された下書きを混ぜないでください。
 実在の患者や学生を想定せず、渡されたIDだけを根拠にしてください。

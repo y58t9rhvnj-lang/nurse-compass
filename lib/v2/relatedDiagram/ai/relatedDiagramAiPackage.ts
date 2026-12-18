@@ -162,9 +162,14 @@ export function buildRelatedDiagramAiPackage(input: {
   identity: RelatedDiagramAiPackageIdentity;
   materials: RelatedDiagramAiMaterials;
   gold: RelatedDiagramAiGoldRef;
+  diagramSource?: "submission_snapshot" | "latest_saved";
 }): RelatedDiagramAiPackage {
   const { identity, materials, gold } = input;
-  const limitationNotes = relatedDiagramAiLimitationNotes(materials.limitations);
+  const diagramSource = input.diagramSource ?? "submission_snapshot";
+  const limitationNotes = relatedDiagramAiLimitationNotes(
+    materials.limitations,
+    diagramSource,
+  );
 
   return {
     metadata: {
@@ -186,7 +191,7 @@ export function buildRelatedDiagramAiPackage(input: {
       generated_by_role: identity.generatedByRole,
       locale: RELATED_DIAGRAM_AI_LOCALE,
     },
-    compass_policy: relatedDiagramAiCompassPolicy(),
+    compass_policy: relatedDiagramAiCompassPolicy(diagramSource),
     rubric: relatedDiagramAiRubricBlock(),
     gold_standard: goldStandardBlock(gold),
     case_context: {
@@ -213,6 +218,7 @@ export function buildRelatedDiagramAiPackage(input: {
     evaluation_instructions: relatedDiagramAiEvaluationInstructions({
       form3Missing: materials.limitations.form3Missing,
       goldAvailable: gold.available,
+      diagramSource,
     }),
     output_schema_hint: relatedDiagramAiOutputSchemaHint(),
   };
