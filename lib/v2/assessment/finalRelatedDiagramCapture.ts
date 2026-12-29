@@ -173,6 +173,13 @@ export function finalRelatedDiagramEvidenceEmphasis(ai: unknown): {
     seenCards,
     seenConnections,
   );
+  collectEvidenceIds(
+    root?.teacherCheckItems,
+    cardIds,
+    connectionIds,
+    seenCards,
+    seenConnections,
+  );
   return { cardIds, connectionIds };
 }
 

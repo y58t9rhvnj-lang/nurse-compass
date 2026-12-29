@@ -3,21 +3,25 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import resultSchema from "@/docs/version2/ai/schemas/final-combined-ai-result.schema.json";
 import {
   anonymousEvalId,
   buildFinalCombinedAiDocument,
+  readFinalCombinedAiImport,
   scanAnonymizedText,
   splitFinalCombinedAiDocument,
   validateFinalCombinedAiResults,
 } from "@/lib/v2/assessment/finalCombinedEvaluation";
+import { redisplayCombinedAiCandidate } from "@/lib/v2/assessment/finalCombinedAiRedisplay";
+import { exampleFinalCombinedAiImport, exampleFinalCombinedMaterials } from "@/lib/v2/assessment/finalCombinedEvaluationExamples";
 
 const sql = readFileSync(
   "supabase/migrations/0040_unsubmitted_final_evaluation_material.sql",
   "utf8",
 );
 
-const name = "窪田 萌伽";
-const number = "12515023";
+const name = "架空 花子";
+const number = "00000001";
 const submitted = anonymousEvalId("secret", "submission-1");
 const unsubmitted = anonymousEvalId("secret", "material-1");
 
@@ -31,12 +35,15 @@ const document = buildFinalCombinedAiDocument([
     evidenceLinks: [],
     patientUnderstanding: { overviewText: "全体像" },
     relatedDiagram: { graph: { cards: [{ text: "睡眠" }] } },
-    redact: [name, "窪田萌伽", number, "患者A"],
+    redact: [name, "架空花子", number, "患者A"],
   },
   {
     anonymousEvalId: unsubmitted,
     source: "unsubmitted_teacher_capture",
-    form2: { basicInformation: { diagnosis: "保存済み" } },
+    form2: {
+      basicInformation: { diagnosis: "保存済み" },
+      history: { schoolHistory: "山田高校に通っていた", familyBackground: "母：花子", employmentHistory: "株式会社南で働いていた" },
+    },
     form3: null,
     informationCards: [],
     evidenceLinks: [],
@@ -47,10 +54,16 @@ const document = buildFinalCombinedAiDocument([
 ]);
 
 const body = JSON.stringify(document);
-const scan = scanAnonymizedText(body, [name, "窪田萌伽", number, "患者A"]);
+const scan = scanAnonymizedText(body, [name, "架空花子", number, "患者A"]);
 assert.equal(scan.knownIdentity, 0);
 assert.equal(scan.email, 0);
 assert.equal(scan.phone, 0);
+assert.equal(scan.school, 0);
+assert.equal(scan.workplace, 0);
+assert.equal(scan.familyName, 0);
+assert.equal(body.includes("[SCHOOL]"), true);
+assert.equal(body.includes("[WORKPLACE]"), true);
+assert.equal(body.includes("[FAMILY_NAME]"), true);
 assert.equal(body.includes(name), false);
 assert.equal(body.includes(number), false);
 assert.equal(body.includes("患者A"), false);
@@ -70,36 +83,81 @@ assert.equal(parts.length, 2);
 assert.equal(parts[0].students.length, 1);
 assert.equal(parts[1].prompt, document.prompt);
 
-const good = validateFinalCombinedAiResults({
-  coverage: "complete",
-  expectedIds: [submitted, unsubmitted],
-  results: [
-    { anonymousEvalId: submitted, form2: { status: "saved", rationale: "根拠" }, form3: { status: "saved" }, relatedDiagram: { status: "saved" }, continuity: { rationale: "連続" } },
-    { anonymousEvalId: unsubmitted, form3: { status: "not_saved", scores: null }, relatedDiagram: { status: "not_saved" }, continuity: { rationale: "様式2のみ" } },
-  ],
+const materials = exampleFinalCombinedMaterials();
+assert.equal(materials.length, 3);
+assert.equal(materials[1].form3, null);
+assert.equal(materials[1].relatedDiagram, null);
+const reviewNeeded = anonymousEvalId("secret", "submission-review");
+const envelope = exampleFinalCombinedAiImport({
+  complete: submitted,
+  form2Only: unsubmitted,
+  teacherReview: reviewNeeded,
 });
-assert.equal(good.ok, true);
+
+const imported = readFinalCombinedAiImport(envelope);
+assert.equal("exportId" in imported, true);
+if (!("exportId" in imported)) throw new Error("envelope");
+const saved = validateFinalCombinedAiResults({
+  coverage: "complete",
+  expectedIds: [submitted, unsubmitted, reviewNeeded],
+  results: imported.results,
+});
+assert.equal(saved.ok, true);
+if (!saved.ok) throw new Error("saved");
+const shown = saved.results.map(redisplayCombinedAiCandidate);
+assert.equal(shown[1].form3[0]?.startsWith("評価不能"), true);
+assert.equal(shown[1].summative.some((line) => line.includes("根拠不足")), true);
+assert.equal(shown[1].summative.some((line) => line.includes("：0")), false);
+assert.deepEqual(shown[0].emphasis.cardIds, ["card-complete"]);
+assert.deepEqual(shown[2].emphasis.cardIds, ["card-review"]);
+assert.equal(shown[2].emphasis.connectionIds.includes("line-review"), true);
+assert.equal(shown[2].diagram.some((line) => line.startsWith("確認：REQUIRED")), true);
+assert.equal(shown[2].diagram.some((line) => line.startsWith("総合到達：根拠不足")), true);
+assert.equal(shown[2].diagram.some((line) => line.includes("weak") || line.includes("not_observed")), true);
+
+const scoredAxis = validateFinalCombinedAiResults({
+  coverage: "partial",
+  expectedIds: [submitted],
+  results: [{
+    ...envelope.results[0],
+    relatedDiagram: {
+      ...envelope.results[0].relatedDiagram,
+      dimensionFindings: (envelope.results[0].relatedDiagram as { dimensionFindings: Array<Record<string, unknown>> }).dimensionFindings.map((finding) => ({ ...finding, score: 4 })),
+    },
+  }],
+});
+assert.equal(scoredAxis.ok, false);
+
+const teacherAxis = validateFinalCombinedAiResults({
+  coverage: "partial",
+  expectedIds: [submitted],
+  results: [{
+    ...envelope.results[0],
+    relatedDiagram: {
+      ...envelope.results[0].relatedDiagram,
+      dimensionFindings: (envelope.results[0].relatedDiagram as { dimensionFindings: Array<Record<string, unknown>> }).dimensionFindings.map((finding, index) => index === 0 ? { ...finding, key: "rd1_form3_continuity" } : finding),
+    },
+  }],
+});
+assert.equal(teacherAxis.ok, false);
 
 const penalized = validateFinalCombinedAiResults({
   coverage: "partial",
   expectedIds: [unsubmitted],
-  results: [{ anonymousEvalId: unsubmitted, unsubmittedPenalty: true, form3: { status: "not_saved", scores: { overall: 0 } } }],
+  results: [{ ...envelope.results[1], unsubmittedPenalty: true, form3: { status: "unevaluable", unevaluableReason: "なし", items: [{ score: 0 }] } }],
 });
 assert.equal(penalized.ok, false);
 if (!penalized.ok) {
   assert.equal(penalized.issues.some((issue) => issue.code === "forbidden_decision"), true);
-  assert.equal(penalized.issues.some((issue) => issue.code === "not_saved_score"), true);
+  assert.equal(penalized.issues.some((issue) => issue.code === "not_saved_score" || issue.code === "score"), true);
 }
 
-const foreign = validateFinalCombinedAiResults({
-  coverage: "complete",
-  expectedIds: [submitted],
-  results: [
-    { anonymousEvalId: submitted },
-    { anonymousEvalId: "eval_other_milestone" },
-  ],
-});
-assert.equal(foreign.ok, false);
+const foreign = readFinalCombinedAiImport({ results: envelope.results });
+assert.equal("ok" in foreign && foreign.ok === false, true);
+
+assert.equal(resultSchema.$schema.includes("2020-12"), true);
+assert.equal(JSON.stringify(resultSchema).includes("\"totalScore\""), false);
+assert.equal(JSON.stringify(resultSchema).includes("unevaluable"), true);
 
 assert.match(sql, /teacher_capture_unsubmitted/);
 assert.equal(sql.includes("insert into public.assessment_submissions"), false);

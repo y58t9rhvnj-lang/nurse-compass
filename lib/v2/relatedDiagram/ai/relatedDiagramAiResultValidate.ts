@@ -68,7 +68,7 @@ export const RELATED_DIAGRAM_AI_DIMENSION_KEYS = [
 export type RelatedDiagramAiDimensionKey =
   (typeof RELATED_DIAGRAM_AI_DIMENSION_KEYS)[number];
 
-const DIMENSION_STATUSES: Record<RelatedDiagramAiDimensionKey, readonly string[]> = {
+export const DIMENSION_STATUSES: Record<RelatedDiagramAiDimensionKey, readonly string[]> = {
   form3_visualization: ["established", "partial", "weak"],
   cross_pattern_integration: ["established", "partial", "weak"],
   understanding_update: ["established", "partial", "not_observed"],

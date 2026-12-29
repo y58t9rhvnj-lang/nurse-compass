@@ -7,6 +7,7 @@ import { createServerSupabaseClient } from "@/lib/v2/supabase/serverClient";
 import {
   anonymousEvalId,
   buildFinalCombinedAiDocument,
+  readFinalCombinedAiImport,
   validateFinalCombinedAiResults,
   type CombinedEvaluationMaterial,
 } from "@/lib/v2/assessment/finalCombinedEvaluation";
@@ -123,28 +124,19 @@ export async function exportFinalCombinedAiAction(milestoneId: string) {
   if (submissionError) return { ok: false as const, message: "提出資料を読み込めませんでした。" };
   const snapshotById = new Map((submissions ?? []).map((row) => [row.id as string, row.snapshot]));
 
-  const captureResult = await ctx.supabase
-    .from("assessment_final_related_diagram_captures")
-    .select("assessment_submission_id, diagram_snapshot")
-    .in("assessment_submission_id", submissionIds.length ? submissionIds : ["00000000-0000-0000-0000-000000000000"]);
-  const captureBySubmission = new Map<string, unknown>();
-  if (!captureResult.error) {
-    for (const row of captureResult.data ?? []) {
-      captureBySubmission.set(row.assessment_submission_id as string, row.diagram_snapshot);
-    }
-  }
-  const missingDiagramStudents = eligible
-    .filter((row) => !captureBySubmission.has(row.submission_id))
-    .map((row) => row.student_user_id);
-  const diagramResult = missingDiagramStudents.length === 0
+  const captureResult = submissionIds.length === 0
     ? { data: [], error: null }
     : await ctx.supabase
-      .from("related_diagram_records")
-      .select("user_id, semantic_graph, route_scene, version, updated_at, assessment_cycle_id")
-      .in("user_id", missingDiagramStudents)
-      .eq("organization_id", ctx.profile.organizationId);
-  if (diagramResult.error) return { ok: false as const, message: "関連図を読み込めませんでした。" };
-  const diagramByStudent = new Map((diagramResult.data ?? []).map((row) => [row.user_id as string, row]));
+      .from("assessment_final_related_diagram_captures")
+      .select("assessment_submission_id, diagram_snapshot")
+      .in("assessment_submission_id", submissionIds);
+  if (captureResult.error) {
+    return { ok: false as const, message: "固定済み関連図を教員の権限で読み込めませんでした。下書きでは代わりにしません。" };
+  }
+  const captureBySubmission = new Map<string, unknown>();
+  for (const row of captureResult.data ?? []) {
+    captureBySubmission.set(row.assessment_submission_id as string, row.diagram_snapshot);
+  }
 
   const { data: materials, error: materialError } = await ctx.supabase
     .from("assessment_unsubmitted_evaluation_materials")
@@ -175,14 +167,7 @@ export async function exportFinalCombinedAiAction(milestoneId: string) {
     const snapshot = asRecord(snapshotById.get(row.submission_id));
     const profile = profileById.get(row.student_user_id) ?? {};
     const anon = anonymousEvalId(secret, `submission:${row.submission_id}`);
-    const frozen = captureBySubmission.get(row.submission_id);
-    const live = diagramByStudent.get(row.student_user_id);
-    const diagram = frozen ?? (live ? {
-      graph: live.semantic_graph,
-      routeScene: live.route_scene,
-      relatedDiagramVersion: live.version,
-      savedAt: live.updated_at,
-    } : null);
+    const diagram = captureBySubmission.get(row.submission_id) ?? null;
     manifest.push({ anonymousEvalId: anon, submissionId: row.submission_id, materialId: null });
     packed.push({
       anonymousEvalId: anon,
@@ -235,9 +220,13 @@ export async function exportFinalCombinedAiAction(milestoneId: string) {
   };
 }
 
-export async function importFinalCombinedAiAction(exportId: string, results: unknown, coverage: "complete" | "partial") {
+export async function importFinalCombinedAiAction(file: unknown, coverage: "complete" | "partial") {
   const ctx = await requireTeacher();
   if (!ctx.ok) return ctx;
+  const envelope = readFinalCombinedAiImport(file);
+  if ("ok" in envelope) return { ok: false as const, message: envelope.issues[0]?.message ?? "結果の形式を確認してください。", issues: envelope.issues };
+  const exportId = envelope.exportId;
+  const results = envelope.results;
   const { data: exportRow, error } = await ctx.supabase
     .from("assessment_final_combined_ai_exports")
     .select("manifest, target_count, assessment_milestone_id")

@@ -19,6 +19,7 @@ const DESKTOP = "/Users/taishifukushima/Desktop/最終提出_未提出者評価"
 const SQL01 = readFileSync(`${DESKTOP}/01_読み取り確認.sql`, "utf8");
 const SQL02 = readFileSync(`${DESKTOP}/02_未提出者評価資料と一括AI.sql`, "utf8");
 const SQL03 = readFileSync(`${DESKTOP}/03_適用後確認.sql`, "utf8");
+const SQL04 = readFileSync(`${DESKTOP}/04_切り戻し.sql`, "utf8");
 const MIGRATION = readFileSync(
   "supabase/migrations/0040_unsubmitted_final_evaluation_material.sql",
   "utf8",
@@ -83,7 +84,7 @@ async function fixture(db: {
       id uuid primary key, organization_id uuid not null,
       assessment_milestone_id uuid not null, assessment_cycle_id uuid not null,
       student_user_id uuid not null, is_withdrawn boolean not null default false,
-      submitted_at timestamptz
+      submitted_at timestamptz, snapshot jsonb
     );
     create table public.assessment_reviews (
       id uuid primary key, assessment_submission_id uuid not null, private_note text not null
@@ -91,8 +92,8 @@ async function fixture(db: {
     create table public.assessment_final_related_diagram_captures (
       id uuid primary key, assessment_submission_id uuid not null
     );
-    create table public.form2_records (id uuid primary key);
-    create table public.form3_records (id uuid primary key);
+    create table public.form2_records (id uuid primary key, user_id uuid);
+    create table public.form3_records (id uuid primary key, user_id uuid);
     create table public.related_diagram_records (id uuid primary key);
     insert into public.organizations (id) values ('${ORG}');
     insert into public.assessment_cycles (id, organization_id, case_id)
@@ -152,6 +153,7 @@ async function main() {
   assert.equal(protectedSql(SQL01), false);
   assert.equal(protectedSql(SQL02), false);
   assert.equal(protectedSql(SQL03), false);
+  assert.equal(protectedSql(SQL04), false);
   assert.equal(/^\s*(update|delete|insert)\b/im.test(SQL01), false);
   assert.equal(/^\s*(update|delete|insert)\b/im.test(SQL03), false);
 
@@ -199,6 +201,9 @@ async function main() {
   assert.equal(check01.excluded, false);
   assert.equal(Number(check01.final_submissions), 0);
   assert.equal(Number(check01.milestone_submission_rows), 81);
+  assert.equal(Number(check01.past_form2_submissions), 0);
+  assert.equal(Number(check01.live_form2_rows), 0);
+  assert.equal(Number(check01.live_form3_rows), 0);
 
   await db.exec(SQL02);
   const after02 = await counts(db);
@@ -222,6 +227,12 @@ async function main() {
   assert.equal(Number(check03.submission_rows), 81);
   assert.equal(Number(check03.form_reviews), 1);
   assert.equal(Number(check03.diagram_captures), 66);
+  assert.equal(Number(check03.unsubmitted_final_submissions), 0);
+  assert.equal(Number(check03.material_rows), 0);
+  assert.equal(Number(check03.export_rows), 0);
+  assert.equal(Number(check03.staging_rows), 0);
+  assert.equal(Number(check03.staff_select_policies), 3);
+  assert.equal(Number(check03.anon_select_grants), 0);
   assert.equal(check03.functions, "capture_unsubmitted_evaluation_material,dispose_final_combined_ai_candidate,import_final_combined_ai_results,record_final_combined_ai_export");
 
   await db.exec(`select set_config('request.jwt.claim.sub', '${TEACHER}', false)`);
@@ -259,6 +270,22 @@ async function main() {
   assert.equal(importRow.submission_rows, 81);
   assert.equal(importRow.diagram_captures, 66);
   assert.equal(importRow.form_reviews, 1);
+
+  await db.exec(SQL04);
+  const afterRollback = await counts(db);
+  const dropped = (await db.query(
+    `select to_regclass('public.assessment_unsubmitted_evaluation_materials') as materials`,
+  )).rows[0];
+  console.log("SQL04 " + JSON.stringify({
+    materials: dropped.materials,
+    submission_rows: Number(afterRollback.submission_rows),
+    diagram_captures: Number(afterRollback.diagram_captures),
+    form_reviews: Number(afterRollback.form_reviews),
+  }));
+  assert.equal(dropped.materials, null);
+  assert.equal(Number(afterRollback.submission_rows), 81);
+  assert.equal(Number(afterRollback.diagram_captures), 66);
+  assert.equal(Number(afterRollback.form_reviews), 1);
 
   await db.close();
   console.log("sql order: ok");

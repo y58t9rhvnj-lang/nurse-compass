@@ -5,10 +5,12 @@
  */
 
 import { createHash } from "crypto";
-import { ASSESSMENT_RUBRIC_KEYS } from "@/lib/v2/assessment/assessmentRubric";
+import resultSchema from "@/docs/version2/ai/schemas/final-combined-ai-result.schema.json";
+import { ASSESSMENT_RUBRIC_KEYS, ASSESSMENT_RUBRIC_LABELS } from "@/lib/v2/assessment/assessmentRubric";
 import { AI_EVAL_FORM2_COMPASS_POLICY_VERSION, AI_EVAL_FORM3_COMPASS_POLICY_VERSION, AI_EVAL_RUBRIC_VERSION } from "@/lib/v2/assessment/aiEvaluationVersions";
-import { RELATED_DIAGRAM_AI_DIMENSION_KEYS } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiResultValidate";
+import { DIMENSION_STATUSES, RELATED_DIAGRAM_AI_DIMENSION_KEYS } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiResultValidate";
 import { RELATED_DIAGRAM_AI_POLICY_VERSION, RELATED_DIAGRAM_AI_RUBRIC_VERSION } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiVersions";
+import { RELATED_DIAGRAM_DIAGNOSTIC_KEYS } from "@/lib/v2/relatedDiagram/relatedDiagramRubric";
 import { maskObviousPiiInText } from "@/lib/v2/assessment/aiExportAnonymize";
 
 const IDENTITY_KEYS = new Set([
@@ -52,42 +54,44 @@ export const FINAL_COMBINED_AI_PROMPT = [
   `様式2は compass policy ${AI_EVAL_FORM2_COMPASS_POLICY_VERSION}、rubric ${AI_EVAL_RUBRIC_VERSION}。`,
   `様式3は compass policy ${AI_EVAL_FORM3_COMPASS_POLICY_VERSION}、rubric ${AI_EVAL_RUBRIC_VERSION}。`,
   `関連図は policy ${RELATED_DIAGRAM_AI_POLICY_VERSION}、rubric ${RELATED_DIAGRAM_AI_RUBRIC_VERSION}。`,
-  "関連図は4軸の状態（established / partial / weak など）で書き、1〜5点へ変換しない。",
-  `最終総括の候補は既存の観点だけを使う: ${ASSESSMENT_RUBRIC_KEYS.join(", ")}。`,
+  `様式2と様式3は、既存の7観点 ${ASSESSMENT_RUBRIC_KEYS.join(", ")} ごとに score（1〜5）と rationale と citations を書く。`,
+  "根拠が足りない観点は score を null にし、rationale にその理由を書く。0は使わない。",
+  "関連図の4軸は form3_visualization, cross_pattern_integration, understanding_update, nursing_focus の状態だけを書く。",
+  "この4軸に点数を付けない。教員のRD-1〜4とは別の軸なので、番号で対応させない。",
+  "関連図の level は総合到達の1〜5であり、4軸の点数化ではない。根拠が足りなければ level を null、reviewStatus を REQUIRED にする。",
+  "関連図には判定理由、cardIds、connectionIds、form3Refs、reviewStatus、teacherCheckItems を残す。",
+  "最終総括も同じ7観点を使う。根拠がある観点だけ score を置く。足りない観点は null と理由にする。",
   "観点を合計しない。重みを新しく作らない。総合点を出さない。",
-  "未保存の資料は not_saved とし、0点にしない。",
+  "保存されていない資料は status を unevaluable にし、点数も推測も書かない。",
   "未提出であること自体では減点しない。提出の有無と到達度は分けて書く。",
-  "教員評価、正解、模範解答は入力にない。補わない。",
+  "結果ファイルは exportId と results を持つ。教員評価、正解、模範解答は入力にない。補わない。",
   "autoFinalize、autoReturn、unsubmittedPenalty は false。",
   "この結果は教員が確認する候補であり、確定や返却はしない。",
 ].join("\n");
 
 export function finalCombinedAiResultSchema(): Record<string, unknown> {
-  return {
-    anonymousEvalId: "eval_…",
-    autoFinalize: false,
-    autoReturn: false,
-    unsubmittedPenalty: false,
-    form2: { status: "saved | not_saved", rationale: "string", scores: null },
-    form3: { status: "saved | not_saved", rationale: "string", scores: null },
-    relatedDiagram: {
-      status: "saved | not_saved",
-      dimensionFindings: RELATED_DIAGRAM_AI_DIMENSION_KEYS.map((key) => ({
-        key,
-        status: "string",
-        reason: "string",
-      })),
-    },
-    continuity: { rationale: "様式2・様式3・関連図の思考の連続性。点数は付けない。" },
-    summativeProposal: {
-      rationale: "既存観点の候補。合計点は付けない。",
-      rubric: Object.fromEntries(ASSESSMENT_RUBRIC_KEYS.map((key) => [key, null])),
-    },
-  };
+  return resultSchema as Record<string, unknown>;
+}
+
+function schoolPattern() {
+  return /[^\s、。，,\n]{1,30}(?:高等学校|高校|中学校|小学校|短期大学|大学)/g;
+}
+function workplacePattern() {
+  return /(?:株式会社|有限会社|合同会社)[^\s、。，,\n]{1,30}|(?:勤務先|職場|就業先)[：:\s]*[^\s、。，,\n]{1,30}/g;
+}
+function familyNamePattern() {
+  return /(?:家族(?:の)?(?:氏名|名前)|父|母|兄|姉|弟|妹|祖父|祖母)[：:]\s*[^\s、。，,\n]{1,20}/g;
+}
+
+export function redactContextualIdentifiers(value: string): string {
+  return value
+    .replace(schoolPattern(), "[SCHOOL]")
+    .replace(workplacePattern(), "[WORKPLACE]")
+    .replace(familyNamePattern(), "[FAMILY_NAME]");
 }
 
 function redactText(value: string, secrets: string[]): string {
-  let next = maskObviousPiiInText(value);
+  let next = redactContextualIdentifiers(maskObviousPiiInText(value));
   for (const secret of secrets) {
     const trimmed = secret.trim();
     if (trimmed.length < 2) continue;
@@ -143,6 +147,9 @@ export function scanAnonymizedText(text: string, secrets: string[]): {
   email: number;
   phone: number;
   labeledStudentId: number;
+  school: number;
+  workplace: number;
+  familyName: number;
 } {
   const knownIdentity = secrets.filter((secret) => {
     const trimmed = secret.trim();
@@ -153,6 +160,9 @@ export function scanAnonymizedText(text: string, secrets: string[]): {
     email: text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)?.length ?? 0,
     phone: text.match(/0\d{1,4}[-‐]\d{1,4}[-‐]\d{3,4}/g)?.length ?? 0,
     labeledStudentId: text.match(/(?:学籍番号|学番|学生番号|ログインID)[：:\s]*[A-Za-z0-9_\-]{2,32}/gi)?.length ?? 0,
+    school: text.match(schoolPattern())?.length ?? 0,
+    workplace: text.match(workplacePattern())?.length ?? 0,
+    familyName: text.match(familyNamePattern())?.length ?? 0,
   };
 }
 
@@ -170,10 +180,158 @@ export function splitFinalCombinedAiDocument<T extends { students: unknown[] }>(
 
 export type CombinedAiIssue = { code: string; message: string };
 
-function sectionHasScores(section: unknown): boolean {
-  if (!section || typeof section !== "object") return false;
-  const scores = (section as { scores?: unknown }).scores;
-  return scores != null && JSON.stringify(scores) !== "{}" && JSON.stringify(scores) !== "[]";
+const TEACHER_AXIS_KEYS = new Set<string>(RELATED_DIAGRAM_DIAGNOSTIC_KEYS);
+const FORBIDDEN_RESULT_KEYS = ["totalScore", "weight", "diagnosticTotal", "combinedScore", "score"];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function push(issues: CombinedAiIssue[], code: string, message: string) {
+  issues.push({ code, message });
+}
+
+function readRubricItems(value: unknown, path: string, issues: CombinedAiIssue[]): boolean {
+  if (!Array.isArray(value) || value.length !== ASSESSMENT_RUBRIC_KEYS.length) {
+    push(issues, "rubric", `${path} は既存の7観点が揃っている必要があります。`);
+    return false;
+  }
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (!isRecord(item) || typeof item.rubricKey !== "string") {
+      push(issues, "rubric", `${path} の観点を確認できません。`);
+      continue;
+    }
+    if (!(ASSESSMENT_RUBRIC_KEYS as readonly string[]).includes(item.rubricKey) || seen.has(item.rubricKey)) {
+      push(issues, "rubric", `${path} の観点が既存の7観点と一致しません。`);
+      continue;
+    }
+    seen.add(item.rubricKey);
+    const score = item.score;
+    const scored = typeof score === "number";
+    if (score !== null && (!scored || !Number.isInteger(score) || score < 1 || score > 5)) {
+      push(issues, "score", `${ASSESSMENT_RUBRIC_LABELS[item.rubricKey as keyof typeof ASSESSMENT_RUBRIC_LABELS]} は1〜5、または根拠不足の null です。`);
+    }
+    if (typeof item.rationale !== "string" || item.rationale.trim().length === 0) {
+      push(issues, "rationale", `${path} の判定理由がありません。`);
+    }
+    const citations = item.citations;
+    if (!Array.isArray(citations) || citations.some((citation) => !isRecord(citation) || (typeof citation.fieldPath !== "string" && typeof citation.anonymousObjectId !== "string"))) {
+      push(issues, "citation", `${path} の根拠の形式を確認できません。`);
+    } else if (scored && citations.length === 0) {
+      push(issues, "citation", `${path} の点数には根拠が必要です。根拠がなければ null と理由にしてください。`);
+    }
+  }
+  return seen.size === ASSESSMENT_RUBRIC_KEYS.length;
+}
+
+function readArtifactSection(value: unknown, path: string, issues: CombinedAiIssue[]) {
+  if (!isRecord(value) || (value.status !== "saved" && value.status !== "unevaluable")) {
+    push(issues, "status", `${path} は saved または unevaluable です。`);
+    return;
+  }
+  if (value.status === "unevaluable") {
+    if (typeof value.unevaluableReason !== "string" || value.unevaluableReason.trim().length === 0) {
+      push(issues, "unevaluable", `${path} を評価できない理由がありません。`);
+    }
+    if ("items" in value || "level" in value || "dimensionFindings" in value) {
+      push(issues, "not_saved_score", `${path} は評価不能です。点数や推測は受け取れません。`);
+    }
+    return;
+  }
+  readRubricItems(value.items, path, issues);
+}
+
+function readDiagram(value: unknown, issues: CombinedAiIssue[]) {
+  if (!isRecord(value) || (value.status !== "saved" && value.status !== "unevaluable")) {
+    push(issues, "status", "関連図は saved または unevaluable です。");
+    return;
+  }
+  if (value.status === "unevaluable") {
+    readArtifactSection(value, "関連図", issues);
+    return;
+  }
+  if (!Array.isArray(value.dimensionFindings) || value.dimensionFindings.length !== RELATED_DIAGRAM_AI_DIMENSION_KEYS.length) {
+    push(issues, "dimension", "関連図の定性4軸が揃っていません。");
+    return;
+  }
+  const seen = new Set<string>();
+  for (const finding of value.dimensionFindings) {
+    if (!isRecord(finding) || typeof finding.key !== "string") {
+      push(issues, "dimension", "関連図の4軸を確認できません。");
+      continue;
+    }
+    if (TEACHER_AXIS_KEYS.has(finding.key) || finding.key.startsWith("rd")) {
+      push(issues, "axis_mismatch", "教員のRD軸とAIの4軸を番号で対応させないでください。");
+      continue;
+    }
+    if (!(RELATED_DIAGRAM_AI_DIMENSION_KEYS as readonly string[]).includes(finding.key)) {
+      push(issues, "dimension", "関連図の評価軸が既存の4軸と一致しません。");
+      continue;
+    }
+    if ("score" in finding) {
+      push(issues, "diagnostic_scores_forbidden", "関連図の4軸に点数は付けられません。");
+    }
+    const allowed = DIMENSION_STATUSES[finding.key as keyof typeof DIMENSION_STATUSES];
+    if (typeof finding.status !== "string" || !allowed.includes(finding.status)) {
+      push(issues, "dimension", "関連図の判定区分が既存の区分と一致しません。");
+    }
+    if (typeof finding.reason !== "string" || finding.reason.trim().length === 0) {
+      push(issues, "rationale", "関連図の判定理由がありません。");
+    }
+    for (const key of ["cardIds", "connectionIds", "form3Refs"] as const) {
+      if (!Array.isArray(finding[key]) || finding[key].some((id) => typeof id !== "string" || id.length === 0)) {
+        push(issues, "citation", "関連図の根拠IDを確認できません。");
+      }
+    }
+    seen.add(finding.key);
+  }
+  if (seen.size !== RELATED_DIAGRAM_AI_DIMENSION_KEYS.length) {
+    push(issues, "dimension", "関連図の定性4軸が重複しているか、足りません。");
+  }
+  const level = value.level;
+  if (level !== null && (typeof level !== "number" || !Number.isInteger(level) || level < 1 || level > 5)) {
+    push(issues, "level", "関連図の総合到達は1〜5、または根拠不足の null です。");
+  }
+  if (typeof value.levelRationale !== "string" || value.levelRationale.trim().length === 0) {
+    push(issues, "rationale", "関連図の総合到達の理由がありません。");
+  }
+  if (value.reviewStatus !== "AUTO_CLEAR" && value.reviewStatus !== "REVIEW" && value.reviewStatus !== "REQUIRED") {
+    push(issues, "review_status", "関連図の reviewStatus を確認できません。");
+  }
+  if (level === null && value.reviewStatus !== "REQUIRED") {
+    push(issues, "review_status", "総合到達を付けない関連図は、教員確認が必要です。");
+  }
+  if (!Array.isArray(value.teacherCheckItems)) {
+    push(issues, "teacher_check", "関連図の教員確認事項がありません。");
+  }
+}
+
+function readStudentResult(row: Record<string, unknown>, issues: CombinedAiIssue[]) {
+  if (row.autoFinalize !== false || row.autoReturn !== false || row.unsubmittedPenalty !== false) {
+    push(issues, "forbidden_decision", "自動確定、自動返却、未提出による減点は受け取れません。");
+  }
+  for (const key of FORBIDDEN_RESULT_KEYS) {
+    if (key in row) push(issues, "weight", "合計点や重みは受け取りません。");
+  }
+  readArtifactSection(row.form2, "様式2", issues);
+  readArtifactSection(row.form3, "様式3", issues);
+  readDiagram(row.relatedDiagram, issues);
+  if (!isRecord(row.continuity) || typeof row.continuity.rationale !== "string" || "score" in row.continuity) {
+    push(issues, "continuity", "思考の連続性は理由だけを書きます。点数は付けません。");
+  }
+  if (!isRecord(row.summativeProposal) || "totalScore" in row.summativeProposal || "weight" in row.summativeProposal) {
+    push(issues, "weight", "最終総括に合計点や重みは付けられません。");
+  } else {
+    readRubricItems(row.summativeProposal.items, "最終総括", issues);
+  }
+}
+
+export function readFinalCombinedAiImport(input: unknown): { exportId: string; results: unknown } | { ok: false; issues: CombinedAiIssue[] } {
+  if (!isRecord(input) || typeof input.exportId !== "string" || input.exportId.length === 0 || !Array.isArray(input.results)) {
+    return { ok: false, issues: [{ code: "envelope", message: "結果は exportId と results を含む必要があります。" }] };
+  }
+  return { exportId: input.exportId, results: input.results };
 }
 
 export function validateFinalCombinedAiResults(input: {
@@ -189,39 +347,27 @@ export function validateFinalCombinedAiResults(input: {
   const expected = new Set(input.expectedIds);
   const accepted: Array<Record<string, unknown>> = [];
   for (const item of input.results) {
-    if (!item || typeof item !== "object") {
-      issues.push({ code: "validation", message: "結果の形式を確認できません。" });
+    if (!isRecord(item)) {
+      push(issues, "validation", "結果の形式を確認できません。");
       continue;
     }
-    const row = item as Record<string, unknown>;
-    const id = typeof row.anonymousEvalId === "string" ? row.anonymousEvalId : "";
-    if (!id || !expected.has(id)) {
-      issues.push({ code: "unknown_id", message: "対象外の評価IDがあります。" });
+    const id = typeof item.anonymousEvalId === "string" ? item.anonymousEvalId : "";
+    if (!/^eval_[a-f0-9]{8,}$/.test(id) || !expected.has(id)) {
+      push(issues, "unknown_id", "対象外の評価IDがあります。");
       continue;
     }
     if (seen.has(id)) {
-      issues.push({ code: "duplicate", message: "同じ評価IDが重複しています。" });
+      push(issues, "duplicate", "同じ評価IDが重複しています。");
       continue;
     }
     seen.add(id);
-    if (row.autoFinalize === true || row.autoReturn === true || row.unsubmittedPenalty === true) {
-      issues.push({ code: "forbidden_decision", message: "自動確定、自動返却、未提出による減点は受け取れません。" });
-    }
-    if (row.totalScore != null || row.weight != null) {
-      issues.push({ code: "weight", message: "合計点や重みは受け取りません。" });
-    }
-    for (const key of ["form3", "relatedDiagram"] as const) {
-      const section = row[key] as { status?: string } | undefined;
-      if (section?.status === "not_saved" && sectionHasScores(section)) {
-        issues.push({ code: "not_saved_score", message: "未保存の資料に点数は付けられません。" });
-      }
-    }
-    accepted.push({ ...row, autoFinalize: false, autoReturn: false, unsubmittedPenalty: false });
+    readStudentResult(item, issues);
+    accepted.push({ ...item, autoFinalize: false, autoReturn: false, unsubmittedPenalty: false });
   }
   if (input.coverage === "complete") {
     for (const id of input.expectedIds) {
       if (!seen.has(id)) {
-        issues.push({ code: "missing", message: "評価結果が足りません。" });
+        push(issues, "missing", "評価結果が足りません。");
         break;
       }
     }
@@ -229,3 +375,4 @@ export function validateFinalCombinedAiResults(input: {
   if (issues.length > 0) return { ok: false, issues };
   return { ok: true, results: accepted };
 }
+

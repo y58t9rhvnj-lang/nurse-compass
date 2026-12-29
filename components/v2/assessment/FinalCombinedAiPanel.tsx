@@ -7,6 +7,7 @@ import {
   importFinalCombinedAiAction,
   listFinalCombinedAiCandidatesAction,
 } from "@/app/v2/actions/finalCombinedEvaluation";
+import { redisplayCombinedAiCandidate } from "@/lib/v2/assessment/finalCombinedAiRedisplay";
 
 type Candidate = {
   id: string;
@@ -17,15 +18,8 @@ type Candidate = {
   normalized_result: Record<string, unknown>;
 };
 
-function textOf(value: unknown): string {
-  if (!value || typeof value !== "object") return "";
-  const rationale = (value as { rationale?: unknown }).rationale;
-  return typeof rationale === "string" ? rationale : "";
-}
-
 export default function FinalCombinedAiPanel({ milestoneId }: { milestoneId: string }) {
   const [splitSize, setSplitSize] = useState("67");
-  const [exportId, setExportId] = useState("");
   const [raw, setRaw] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [rows, setRows] = useState<Candidate[]>([]);
@@ -40,7 +34,6 @@ export default function FinalCombinedAiPanel({ milestoneId }: { milestoneId: str
       setMessage(result.message);
       return;
     }
-    setExportId(result.exportId);
     const size = Math.max(1, Number(splitSize) || result.count);
     const students = result.document.students;
     const parts = [];
@@ -74,10 +67,7 @@ export default function FinalCombinedAiPanel({ milestoneId }: { milestoneId: str
       setMessage("JSONの形式を確認してください。");
       return;
     }
-    const results = parsed && typeof parsed === "object" && "results" in parsed
-      ? (parsed as { results: unknown }).results
-      : parsed;
-    const result = await importFinalCombinedAiAction(exportId.trim(), results, coverage);
+    const result = await importFinalCombinedAiAction(parsed, coverage);
     setBusy(false);
     if (!result.ok) {
       setMessage(result.message);
@@ -111,13 +101,9 @@ export default function FinalCombinedAiPanel({ milestoneId }: { milestoneId: str
       <button type="button" className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white disabled:opacity-50" disabled={busy} onClick={() => void download()}>
         評価資料を書き出す
       </button>
-      <label className="block text-xs text-slate-600">
-        書き出しID
-        <input className="mt-1 w-full rounded border border-slate-300 px-2 py-1" value={exportId} onChange={(event) => setExportId(event.target.value)} />
-      </label>
       <textarea
         className="min-h-28 w-full rounded border border-slate-300 p-2 text-xs"
-        placeholder='{"results":[...]}'
+        placeholder='{"exportId":"...","results":[...]}'
         value={raw}
         onChange={(event) => setRaw(event.target.value)}
       />
@@ -128,14 +114,17 @@ export default function FinalCombinedAiPanel({ milestoneId }: { milestoneId: str
       </div>
       {message ? <p className="text-sm text-slate-700">{message}</p> : null}
       <ul className="space-y-2">
-        {rows.map((row) => (
+        {rows.map((row) => {
+          const view = redisplayCombinedAiCandidate(row.normalized_result);
+          return (
           <li key={row.id} className="rounded border border-slate-200 p-2 text-xs text-slate-700">
             <p>{row.anonymous_eval_id} ・ {row.unsubmitted_material_id ? "未提出者資料" : "提出済み"} ・ {row.disposition}</p>
-            <p>様式2：{textOf(row.normalized_result.form2) || "—"}</p>
-            <p>様式3：{textOf(row.normalized_result.form3) || "—"}</p>
-            <p>関連図：{textOf(row.normalized_result.relatedDiagram) || "—"}</p>
-            <p>連続性：{textOf(row.normalized_result.continuity) || "—"}</p>
-            <p>総括案：{textOf(row.normalized_result.summativeProposal) || "—"}</p>
+            <p>様式2：{view.form2.join(" / ") || "—"}</p>
+            <p>様式3：{view.form3.join(" / ") || "—"}</p>
+            <p>関連図：{view.diagram.join(" / ") || "—"}</p>
+            <p>根拠の強調：カード {view.emphasis.cardIds.join(", ") || "なし"} ・ 関連線 {view.emphasis.connectionIds.join(", ") || "なし"}</p>
+            <p>連続性：{view.continuity || "—"}</p>
+            <p>総括案：{view.summative.join(" / ") || "—"}</p>
             <textarea
               className="mt-1 w-full rounded border border-slate-300 p-1"
               value={row.teacher_note}
@@ -146,7 +135,8 @@ export default function FinalCombinedAiPanel({ milestoneId }: { milestoneId: str
               <button type="button" className="rounded border border-slate-300 px-2 py-1" onClick={() => void dispose(row.id, "declined")}>見送り</button>
             </div>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </div>
   );

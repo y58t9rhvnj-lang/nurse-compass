@@ -3,7 +3,7 @@
  * Student work is not included.
  * Run: node scripts/v2/runWithAlias.mjs scripts/v2/writeFinalCombinedChatGptPack.ts
  */
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import {
   buildAiEvaluationCompassPolicy,
@@ -20,10 +20,7 @@ import {
   ASSESSMENT_RUBRIC_LABELS,
   ASSESSMENT_RUBRIC_LEVELS,
 } from "@/lib/v2/assessment/assessmentRubric";
-import {
-  FINAL_COMBINED_AI_PROMPT,
-  finalCombinedAiResultSchema,
-} from "@/lib/v2/assessment/finalCombinedEvaluation";
+import { FINAL_COMBINED_AI_PROMPT } from "@/lib/v2/assessment/finalCombinedEvaluation";
 import { relatedDiagramAiEvaluationPrompt } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiJudgment";
 import {
   relatedDiagramAiCompassPolicy,
@@ -77,41 +74,61 @@ writeFileSync(
   }, null, 2),
 );
 writeFileSync(`${stage}/05_評価プロンプト.txt`, `${FINAL_COMBINED_AI_PROMPT}\n`);
-writeFileSync(
+copyFileSync(
+  "docs/version2/ai/schemas/final-combined-ai-result.schema.json",
   `${stage}/06_結果JSONスキーマ.json`,
-  JSON.stringify(finalCombinedAiResultSchema(), null, 2),
 );
 writeFileSync(`${stage}/07_取込仕様書.md`, `# 最終評価67名の取込仕様
 
 このZIPに学生の記述、氏名、学籍番号、匿名評価IDの対応表は含まれていません。
-
-## 評価の単位
-
-1人につき1件の結果です。様式2、様式3、関連図、思考の連続性、最終総括の候補を分けて書きます。合計点は作りません。
-
-## 未保存と未提出
-
-- 資料の状態が not_saved の欄に点数を付けません。
-- 未提出であること自体では減点しません。
-- autoFinalize、autoReturn、unsubmittedPenalty は false です。
+既存の評価基準そのものは変えていません。結果の入れ方だけを、取込処理と同じ形にしています。
 
 ## 結果ファイル
 
 \`\`\`json
 {
   "exportId": "書き出し時に控えたID",
-  "results": [ { "anonymousEvalId": "eval_…" } ]
+  "results": []
 }
 \`\`\`
 
-匿名評価IDは、書き出した評価資料に付いたIDだけを使います。対応表は外部に出しません。
+exportId と results の両方がないファイルは受け取りません。
+
+## 様式2と様式3
+
+既存の7観点ごとに、1〜5の score、判定理由 rationale、根拠 citations を保存します。
+根拠が足りない観点は score を null にし、理由を書きます。0は使いません。
+
+## 関連図
+
+定性4軸は form3_visualization、cross_pattern_integration、understanding_update、nursing_focus です。
+状態と理由、根拠カードID、関連線ID、様式3参照IDを残します。4軸に点数は付けません。
+教員のRD-1〜4とは別の軸なので、番号では対応させません。
+総合到達 level は1〜5です。これは4軸の点数化ではありません。
+根拠が足りないときは level を null、reviewStatus を REQUIRED にします。
+教員確認事項 teacherCheckItems も残します。
+
+## 最終総括
+
+同じ7観点を使います。根拠がある観点だけ score を置きます。
+足りない観点は null と理由にします。合計点と重みは作りません。
+
+## 未保存と未提出
+
+保存されていない資料は status を unevaluable にします。点数も、存在しない内容の推測も書きません。
+未提出であること自体では減点しません。
+autoFinalize、autoReturn、unsubmittedPenalty は false です。
 
 ## 取込時に拒否する条件
 
+- exportId がない、または書き出しと一致しない
 - 対象外の評価ID、別課題のID
 - 同じ評価IDの重複
 - 全員分を取り込むときに結果が足りない
-- 未保存の資料への点数
+- 評価不能な資料への点数
+- 関連図4軸への点数
+- 教員軸とAI軸を番号で対応させた結果
+- 根拠のない点数
 - 合計点、新しい重み
 - 自動確定、自動返却、未提出による減点
 
@@ -119,7 +136,8 @@ writeFileSync(`${stage}/07_取込仕様書.md`, `# 最終評価67名の取込仕
 
 ## 保存後
 
-結果は教員確認前の候補です。教員が個別に採用または見送りをします。成績の確定と学生への返却は行いません。
+結果は教員確認前の候補です。観点、理由、根拠、関連図の強調対象を再表示します。
+教員が個別に採用または見送りをします。成績の確定と学生への返却は行いません。
 `);
 
 const zip = `${dir}/最終評価67名_評価基準と取込仕様.zip`;

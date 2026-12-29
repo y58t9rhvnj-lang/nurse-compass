@@ -5,6 +5,8 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
+import { redisplayCombinedAiCandidate } from "@/lib/v2/assessment/finalCombinedAiRedisplay";
+import { exampleFinalCombinedAiImport } from "@/lib/v2/assessment/finalCombinedEvaluationExamples";
 
 const require = createRequire("/tmp/rd-precheck-test/package.json");
 const { PGlite } = require("@electric-sql/pglite") as {
@@ -167,10 +169,12 @@ async function main() {
   assert.equal(reviews.n, 1);
   assert.equal(reviews.note, "既存の様式評価");
 
+  const completeId = "eval_aaaaaaaa";
+  const form2OnlyId = "eval_bbbbbbbb";
   const recorded = await one(`
     select public.record_final_combined_ai_export(
       '${MILESTONE}',
-      '[{"anonymousEvalId":"eval_a","submissionId":"${SUBMISSION}","materialId":null},{"anonymousEvalId":"eval_b","submissionId":null,"materialId":"${first.materialId}"}]'::jsonb,
+      '[{"anonymousEvalId":"${completeId}","submissionId":"${SUBMISSION}","materialId":null},{"anonymousEvalId":"${form2OnlyId}","submissionId":null,"materialId":"${first.materialId}"}]'::jsonb,
       2
     ) as result
   `);
@@ -179,17 +183,21 @@ async function main() {
   await db.exec(`
     update public.assessment_final_combined_ai_exports
     set manifest = jsonb_build_array(
-      jsonb_build_object('anonymousEvalId','eval_a','submissionId','${SUBMISSION}','materialId',null),
-      jsonb_build_object('anonymousEvalId','eval_b','submissionId',null,'materialId','${materialId}')
+      jsonb_build_object('anonymousEvalId','${completeId}','submissionId','${SUBMISSION}','materialId',null),
+      jsonb_build_object('anonymousEvalId','${form2OnlyId}','submissionId',null,'materialId','${materialId}')
     )
     where id = '${exportId}'
   `);
-  const imported = await one(`
-    select public.import_final_combined_ai_results('${exportId}', '[
-      {"anonymousEvalId":"eval_a","autoFinalize":false,"autoReturn":false,"unsubmittedPenalty":false,"continuity":{"rationale":"連続"}},
-      {"anonymousEvalId":"eval_b","autoFinalize":false,"form3":{"status":"not_saved"},"relatedDiagram":{"status":"not_saved"}}
-    ]'::jsonb) as result
-  `);
+  const payload = exampleFinalCombinedAiImport({
+    complete: completeId,
+    form2Only: form2OnlyId,
+    teacherReview: "eval_cccccccc",
+  }).results.slice(0, 2);
+  const importedRows = await db.query(
+    `select public.import_final_combined_ai_results($1::uuid, $2::jsonb) as result`,
+    [exportId, JSON.stringify(payload)],
+  );
+  const imported = importedRows.rows[0] ?? {};
   assert.equal((imported.result as { imported: number; missing: number }).imported, 2);
   assert.equal((imported.result as { missing: number }).missing, 0);
   const reviewsAfter = await one(`select count(*)::int as n from public.assessment_reviews`);
@@ -197,6 +205,15 @@ async function main() {
   const staging = await one(`select count(*)::int as n, bool_and(status = 'candidate') as candidate from public.assessment_final_combined_ai_staging`);
   assert.equal(staging.n, 2);
   assert.equal(staging.candidate, true);
+  const stored = await one(`select normalized_result from public.assessment_final_combined_ai_staging where anonymous_eval_id = '${form2OnlyId}'`);
+  const storedResult = typeof stored.normalized_result === "string"
+    ? JSON.parse(stored.normalized_result)
+    : stored.normalized_result;
+  const shown = redisplayCombinedAiCandidate(storedResult);
+  assert.equal(shown.form3[0]?.startsWith("評価不能"), true);
+  assert.equal(shown.diagram[0]?.startsWith("評価不能"), true);
+  assert.equal(shown.summative.some((line) => line.includes("根拠不足")), true);
+  assert.equal(shown.summative.some((line) => line.includes("：0")), false);
 
   let rejected = "";
   try {
@@ -213,7 +230,7 @@ async function main() {
   const stillTwo = await one(`select count(*)::int as n from public.assessment_final_combined_ai_staging`);
   assert.equal(stillTwo.n, 2);
 
-  const row = await one(`select id from public.assessment_final_combined_ai_staging where anonymous_eval_id = 'eval_b'`);
+  const row = await one(`select id from public.assessment_final_combined_ai_staging where anonymous_eval_id = '${form2OnlyId}'`);
   const disposed = await one(
     `select public.dispose_final_combined_ai_candidate('${row.id}', 'accepted', '教員確認') as result`,
   );

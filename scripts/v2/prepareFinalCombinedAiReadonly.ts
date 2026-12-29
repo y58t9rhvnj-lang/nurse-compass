@@ -90,29 +90,9 @@ async function main() {
     for (const row of rows) snapshots.set(String(row.id), (row.snapshot ?? {}) as Record<string, unknown>);
   }
 
-  let frozenDiagramReadable = false;
+  const frozenDiagramReadable = false;
   const captures = new Map<string, unknown>();
-  try {
-    const rows = asRows(await get(
-      `assessment_final_related_diagram_captures?assessment_submission_id=in.(${submissionIds.slice(0, 1).join(",")})&select=assessment_submission_id,diagram_snapshot`,
-    ));
-    frozenDiagramReadable = true;
-    for (const row of rows) captures.set(String(row.assessment_submission_id), row.diagram_snapshot);
-    if (submissionIds.length > 1) {
-      for (let index = 1; index < submissionIds.length; index += 10) {
-        const chunk = submissionIds.slice(index, index + 10);
-        const more = asRows(await get(
-          `assessment_final_related_diagram_captures?assessment_submission_id=in.(${chunk.join(",")})&select=assessment_submission_id,diagram_snapshot`,
-        ));
-        for (const row of more) captures.set(String(row.assessment_submission_id), row.diagram_snapshot);
-      }
-    }
-  } catch (error) {
-    frozenDiagramReadable = false;
-    if (!(error instanceof Error) || !("status" in error) || (error as { status?: number }).status !== 403) {
-      throw error;
-    }
-  }
+  const diagramReadPath = "teacher_session_only";
 
   const form2Rows = unsubmitted
     ? asRows(await get(
@@ -206,6 +186,7 @@ async function main() {
     unsubmittedForm3Status: unsubmittedStudent?.form3.status ?? null,
     unsubmittedDiagramStatus: unsubmittedStudent?.relatedDiagram.status ?? null,
     frozenDiagramReadable,
+    diagramReadPath,
     frozenDiagramsAttached: captures.size,
     packageWritten: false,
     identityScan: scan,

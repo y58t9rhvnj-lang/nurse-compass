@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nurse-compass.local/schemas/final-combined-ai-result.schema.json",
+  "title": "FinalCombinedAiImport",
+  "description": "最終提出の一括AI評価結果。既存の様式2・様式3の7観点と、関連図の定性4軸を別々に保存する。合計点や新しい重みは持たない。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["exportId", "results"],
+  "properties": {
+    "exportId": { "type": "string", "minLength": 1 },
+    "results": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/studentResult" }
+    }
+  },
+  "$defs": {
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "fieldPath": { "type": "string", "minLength": 1 },
+        "anonymousObjectId": { "type": "string", "minLength": 1 },
+        "excerpt": { "type": "string" }
+      }
+    },
+    "rubricKey": {
+      "type": "string",
+      "enum": [
+        "information_gathering",
+        "relating_information",
+        "interpretation_analysis",
+        "clarity_of_evidence",
+        "awareness_of_gaps",
+        "patient_understanding",
+        "overall_integration"
+      ]
+    },
+    "rubricItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rubricKey", "score", "rationale", "citations"],
+      "properties": {
+        "rubricKey": { "$ref": "#/$defs/rubricKey" },
+        "score": { "type": ["integer", "null"], "minimum": 1, "maximum": 5 },
+        "rationale": { "type": "string", "minLength": 1 },
+        "citations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/citation" }
+        }
+      },
+      "if": {
+        "properties": { "score": { "type": "integer" } },
+        "required": ["score"]
+      },
+      "then": {
+        "properties": { "citations": { "type": "array", "minItems": 1 } }
+      }
+    },
+    "rubricItems": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": { "$ref": "#/$defs/rubricItem" },
+      "allOf": [
+        { "contains": { "type": "object", "required": ["rubricKey"], "properties": { "rubricKey": { "const": "information_gathering" } } }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "type": "object", "required": ["rubricKey"], "properties": { "rubricKey": { "const": "relating_information" } } }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "type": "object", "required": ["rubricKey"], "properties": { "rubricKey": { "const": "interpretation_analysis" } } }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "type": "object", "required": ["rubricKey"], "properties": { "rubricKey": { "const": "clarity_of_evidence" } } }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "type": "object", "required": ["rubricKey"], "properties": { "rubricKey": { "const": "awareness_of_gaps" } } }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "type": "object", "required": ["rubricKey"], "properties": { "rubricKey": { "const": "patient_understanding" } } }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "type": "object", "required": ["rubricKey"], "properties": { "rubricKey": { "const": "overall_integration" } } }, "minContains": 1, "maxContains": 1 }
+      ]
+    },
+    "savedSection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "items"],
+      "properties": {
+        "status": { "const": "saved" },
+        "items": { "$ref": "#/$defs/rubricItems" }
+      }
+    },
+    "unevaluableSection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "unevaluableReason"],
+      "properties": {
+        "status": { "const": "unevaluable" },
+        "unevaluableReason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "dimensionFinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "status", "reason", "cardIds", "connectionIds", "form3Refs"],
+      "properties": {
+        "key": {
+          "enum": [
+            "form3_visualization",
+            "cross_pattern_integration",
+            "understanding_update",
+            "nursing_focus"
+          ]
+        },
+        "status": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "cardIds": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "connectionIds": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "form3Refs": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      },
+      "allOf": [
+        { "if": { "required": ["key"], "properties": { "key": { "const": "form3_visualization" } } }, "then": { "properties": { "status": { "enum": ["established", "partial", "weak"] } } } },
+        { "if": { "required": ["key"], "properties": { "key": { "const": "cross_pattern_integration" } } }, "then": { "properties": { "status": { "enum": ["established", "partial", "weak"] } } } },
+        { "if": { "required": ["key"], "properties": { "key": { "const": "understanding_update" } } }, "then": { "properties": { "status": { "enum": ["established", "partial", "not_observed"] } } } },
+        { "if": { "required": ["key"], "properties": { "key": { "const": "nursing_focus" } } }, "then": { "properties": { "status": { "enum": ["established", "partial", "weak", "not_applicable"] } } } }
+      ]
+    },
+    "teacherCheckItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason", "cardIds", "connectionIds", "form3Refs"],
+      "properties": {
+        "reason": { "type": "string", "minLength": 1 },
+        "cardIds": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "connectionIds": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "form3Refs": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "studentResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "anonymousEvalId",
+        "autoFinalize",
+        "autoReturn",
+        "unsubmittedPenalty",
+        "form2",
+        "form3",
+        "relatedDiagram",
+        "continuity",
+        "summativeProposal"
+      ],
+      "properties": {
+        "anonymousEvalId": { "type": "string", "pattern": "^eval_[a-f0-9]{8,}$" },
+        "autoFinalize": { "const": false },
+        "autoReturn": { "const": false },
+        "unsubmittedPenalty": { "const": false },
+        "form2": { "oneOf": [{ "$ref": "#/$defs/savedSection" }, { "$ref": "#/$defs/unevaluableSection" }] },
+        "form3": { "oneOf": [{ "$ref": "#/$defs/savedSection" }, { "$ref": "#/$defs/unevaluableSection" }] },
+        "relatedDiagram": {
+          "oneOf": [
+            { "$ref": "#/$defs/savedDiagram" },
+            { "$ref": "#/$defs/unevaluableSection" }
+          ]
+        },
+        "continuity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rationale"],
+          "properties": {
+            "rationale": { "type": "string", "minLength": 1 }
+          }
+        },
+        "summativeProposal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["items"],
+          "properties": {
+            "items": { "$ref": "#/$defs/rubricItems" }
+          }
+        }
+      }
+    },
+    "savedDiagram": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "level", "levelRationale", "reviewStatus", "dimensionFindings", "teacherCheckItems"],
+      "properties": {
+        "status": { "const": "saved" },
+        "level": { "type": ["integer", "null"], "minimum": 1, "maximum": 5 },
+        "levelRationale": { "type": "string", "minLength": 1 },
+        "reviewStatus": { "enum": ["AUTO_CLEAR", "REVIEW", "REQUIRED"] },
+        "dimensionFindings": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/dimensionFinding" },
+          "allOf": [
+            { "contains": { "type": "object", "required": ["key"], "properties": { "key": { "const": "form3_visualization" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "type": "object", "required": ["key"], "properties": { "key": { "const": "cross_pattern_integration" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "type": "object", "required": ["key"], "properties": { "key": { "const": "understanding_update" } } }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "type": "object", "required": ["key"], "properties": { "key": { "const": "nursing_focus" } } }, "minContains": 1, "maxContains": 1 }
+          ]
+        },
+        "teacherCheckItems": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/teacherCheckItem" }
+        }
+      },
+      "if": {
+        "properties": { "level": { "type": "null" } },
+        "required": ["level"]
+      },
+      "then": {
+        "properties": { "reviewStatus": { "const": "REQUIRED" } }
+      }
+    }
+  }
+}
