@@ -63,7 +63,12 @@ async function main() {
     create table public.assessment_submissions (
       id uuid primary key, organization_id uuid not null, assessment_milestone_id uuid not null,
       assessment_cycle_id uuid not null, student_user_id uuid not null,
-      is_withdrawn boolean not null default false, submitted_at timestamptz
+      is_withdrawn boolean not null default false, submitted_at timestamptz,
+      snapshot jsonb
+    );
+    create table public.assessment_final_related_diagram_captures (
+      id uuid primary key default gen_random_uuid(),
+      assessment_submission_id uuid not null
     );
     create table public.assessment_reviews (
       id uuid primary key, assessment_submission_id uuid not null, private_note text not null
@@ -115,10 +120,13 @@ async function main() {
     insert into public.assessment_milestones (id, organization_id, assessment_cycle_id, milestone_type)
       values ('${MILESTONE}', '${ORG}', '${CYCLE}', 'final');
     insert into public.assessment_submissions (
-      id, organization_id, assessment_milestone_id, assessment_cycle_id, student_user_id, submitted_at
+      id, organization_id, assessment_milestone_id, assessment_cycle_id, student_user_id, submitted_at, snapshot
     ) values (
-      '${SUBMISSION}', '${ORG}', '${MILESTONE}', '${CYCLE}', '${SUBMITTED}', '2026-12-01T00:00:00Z'
+      '${SUBMISSION}', '${ORG}', '${MILESTONE}', '${CYCLE}', '${SUBMITTED}', '2026-12-01T00:00:00Z',
+      '{"form3":{"patterns":{}}}'::jsonb
     );
+    insert into public.assessment_final_related_diagram_captures (assessment_submission_id)
+      values ('${SUBMISSION}');
     insert into public.assessment_reviews (id, assessment_submission_id, private_note)
       values ('${REVIEW}', '${SUBMISSION}', '既存の様式評価');
     insert into public.form2_records (
@@ -229,6 +237,52 @@ async function main() {
   assert.match(rejected, /unknown_id/);
   const stillTwo = await one(`select count(*)::int as n from public.assessment_final_combined_ai_staging`);
   assert.equal(stillTwo.n, 2);
+
+  let unsavedRejected = "";
+  try {
+    await db.query(
+      `select public.import_final_combined_ai_results($1::uuid, $2::jsonb)`,
+      [exportId, JSON.stringify([{
+        ...payload[1],
+        form3: { status: "unevaluable", unevaluableReason: "なし", items: [{ score: 3 }] },
+      }])],
+    );
+  } catch (error) {
+    unsavedRejected = error instanceof Error ? error.message : String(error);
+  }
+  assert.match(unsavedRejected, /unsaved_score/);
+
+  let finalizeRejected = "";
+  try {
+    await db.query(
+      `select public.import_final_combined_ai_results($1::uuid, $2::jsonb)`,
+      [exportId, JSON.stringify([{ ...payload[0], autoFinalize: true }])],
+    );
+  } catch (error) {
+    finalizeRejected = error instanceof Error ? error.message : String(error);
+  }
+  assert.match(finalizeRejected, /forbidden_decision/);
+  const stillTwoAfterRejects = await one(`select count(*)::int as n from public.assessment_final_combined_ai_staging`);
+  assert.equal(stillTwoAfterRejects.n, 2);
+
+  const duplicateExport = await one(`
+    select public.record_final_combined_ai_export(
+      '${MILESTONE}',
+      '[{"anonymousEvalId":"eval_dup_a","submissionId":"${SUBMISSION}","materialId":null},{"anonymousEvalId":"eval_dup_b","submissionId":"${SUBMISSION}","materialId":null}]'::jsonb,
+      2
+    ) as result
+  `);
+  assert.equal((duplicateExport.result as { error?: string }).error, "duplicate_student");
+  await db.exec(`update public.profiles set exclude_from_assessment = true where id = '${SUBMITTED}'`);
+  const excludedExport = await one(`
+    select public.record_final_combined_ai_export(
+      '${MILESTONE}',
+      '[{"anonymousEvalId":"eval_excluded","submissionId":"${SUBMISSION}","materialId":null}]'::jsonb,
+      1
+    ) as result
+  `);
+  assert.equal((excludedExport.result as { error?: string }).error, "excluded");
+  await db.exec(`update public.profiles set exclude_from_assessment = false where id = '${SUBMITTED}'`);
 
   const row = await one(`select id from public.assessment_final_combined_ai_staging where anonymous_eval_id = '${form2OnlyId}'`);
   const disposed = await one(

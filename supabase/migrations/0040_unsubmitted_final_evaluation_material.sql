@@ -272,6 +272,80 @@ $$;
 revoke all on function public.capture_unsubmitted_evaluation_material(uuid, uuid) from public, anon;
 grant execute on function public.capture_unsubmitted_evaluation_material(uuid, uuid) to authenticated;
 
+create or replace function public.final_combined_ai_section_scores_unsaved(p_section jsonb)
+returns boolean
+language sql
+immutable
+as $$
+  select p_section is not null
+    and p_section->>'status' = 'unevaluable'
+    and (
+      p_section ? 'items'
+      or p_section ? 'level'
+      or p_section ? 'dimensionFindings'
+      or p_section ? 'score'
+    );
+$$;
+
+create or replace function public.final_combined_ai_scores_unsaved(p_result jsonb, p_target jsonb)
+returns boolean
+language plpgsql
+stable
+set search_path = public
+as $$
+declare
+  v_submission uuid := nullif(p_target->>'submissionId', '')::uuid;
+  v_material uuid := nullif(p_target->>'materialId', '')::uuid;
+  v_snapshot jsonb;
+  v_status jsonb;
+  v_form3_saved boolean := false;
+  v_diagram_saved boolean := false;
+begin
+  if public.final_combined_ai_section_scores_unsaved(p_result->'form2')
+     or public.final_combined_ai_section_scores_unsaved(p_result->'form3')
+     or public.final_combined_ai_section_scores_unsaved(p_result->'relatedDiagram') then
+    return true;
+  end if;
+
+  if v_material is not null then
+    select artifact_status into v_status
+    from public.assessment_unsubmitted_evaluation_materials
+    where id = v_material;
+    v_form3_saved := coalesce(v_status->>'form3', 'not_saved') = 'saved';
+    v_diagram_saved := coalesce(v_status->>'relatedDiagram', 'not_saved') = 'saved';
+  elsif v_submission is not null then
+    select snapshot into v_snapshot
+    from public.assessment_submissions
+    where id = v_submission;
+    v_form3_saved := v_snapshot ? 'form3' and jsonb_typeof(v_snapshot->'form3') = 'object';
+    v_diagram_saved := exists (
+      select 1 from public.assessment_final_related_diagram_captures
+      where assessment_submission_id = v_submission
+    );
+  end if;
+
+  if not v_form3_saved and (
+    p_result->'form3'->>'status' = 'saved'
+    or p_result->'form3' ? 'items'
+    or p_result->'form3' ? 'score'
+  ) then
+    return true;
+  end if;
+  if not v_diagram_saved and (
+    p_result->'relatedDiagram'->>'status' = 'saved'
+    or p_result->'relatedDiagram' ? 'level'
+    or p_result->'relatedDiagram' ? 'dimensionFindings'
+    or p_result->'relatedDiagram' ? 'score'
+  ) then
+    return true;
+  end if;
+  return false;
+end;
+$$;
+
+revoke all on function public.final_combined_ai_section_scores_unsaved(jsonb) from public, anon;
+revoke all on function public.final_combined_ai_scores_unsaved(jsonb, jsonb) from public, anon;
+
 create or replace function public.record_final_combined_ai_export(
   p_milestone_id uuid,
   p_manifest jsonb,
@@ -307,6 +381,82 @@ begin
   ) then
     return jsonb_build_object('ok', false, 'error', 'not_final');
   end if;
+
+  declare
+    v_item jsonb;
+    v_anon text;
+    v_submission uuid;
+    v_material uuid;
+    v_student uuid;
+    v_row_org uuid;
+    v_row_milestone uuid;
+    v_withdrawn boolean;
+    v_student_org uuid;
+    v_student_role text;
+    v_student_active boolean;
+    v_excluded boolean;
+    v_seen_ids text[] := array[]::text[];
+    v_seen_students uuid[] := array[]::uuid[];
+  begin
+    for v_item in select value from jsonb_array_elements(p_manifest)
+    loop
+      v_anon := v_item->>'anonymousEvalId';
+      if v_anon is null or v_anon = '' or v_anon = any (v_seen_ids) then
+        return jsonb_build_object('ok', false, 'error', 'duplicate_or_missing_id');
+      end if;
+      v_seen_ids := v_seen_ids || v_anon;
+      v_submission := nullif(v_item->>'submissionId', '')::uuid;
+      v_material := nullif(v_item->>'materialId', '')::uuid;
+      if (v_submission is null) = (v_material is null) then
+        return jsonb_build_object('ok', false, 'error', 'validation');
+      end if;
+
+      if v_submission is not null then
+        select s.student_user_id, s.organization_id, s.assessment_milestone_id, s.is_withdrawn
+          into v_student, v_row_org, v_row_milestone, v_withdrawn
+        from public.assessment_submissions s
+        where s.id = v_submission;
+        if not found or v_withdrawn or v_row_org is distinct from v_org
+           or v_row_milestone is distinct from p_milestone_id then
+          return jsonb_build_object('ok', false, 'error', 'manifest_mismatch');
+        end if;
+      else
+        select m.student_user_id, m.organization_id, m.assessment_milestone_id
+          into v_student, v_row_org, v_row_milestone
+        from public.assessment_unsubmitted_evaluation_materials m
+        where m.id = v_material;
+        if not found or v_row_org is distinct from v_org
+           or v_row_milestone is distinct from p_milestone_id then
+          return jsonb_build_object('ok', false, 'error', 'manifest_mismatch');
+        end if;
+        if exists (
+          select 1 from public.assessment_submissions s
+          where s.assessment_milestone_id = p_milestone_id
+            and s.student_user_id = v_student
+            and s.is_withdrawn = false
+        ) then
+          return jsonb_build_object('ok', false, 'error', 'overlap');
+        end if;
+      end if;
+
+      select organization_id, role, is_active, exclude_from_assessment
+        into v_student_org, v_student_role, v_student_active, v_excluded
+      from public.profiles where id = v_student;
+      if not found or v_student_org is distinct from v_org
+         or v_student_role is distinct from 'student'
+         or v_student_active is distinct from true then
+        return jsonb_build_object('ok', false, 'error', 'manifest_mismatch');
+      end if;
+      if v_excluded then
+        return jsonb_build_object('ok', false, 'error', 'excluded');
+      end if;
+      if v_student = any (v_seen_students) then
+        return jsonb_build_object('ok', false, 'error', 'duplicate_student');
+      end if;
+      v_seen_students := v_seen_students || v_student;
+    end loop;
+  end;
+
   insert into public.assessment_final_combined_ai_exports (
     organization_id, assessment_milestone_id, exported_by, target_count, manifest
   ) values (v_org, p_milestone_id, v_uid, p_target_count, p_manifest)
@@ -368,10 +518,13 @@ begin
     if v_target is null then
       raise exception 'final_combined_ai_import_aborted: unknown_id';
     end if;
-    if coalesce(v_item->>'autoFinalize', 'false') = 'true'
-       or coalesce(v_item->>'autoReturn', 'false') = 'true'
-       or coalesce(v_item->>'unsubmittedPenalty', 'false') = 'true' then
+    if v_item->>'autoFinalize' is distinct from 'false'
+       or v_item->>'autoReturn' is distinct from 'false'
+       or v_item->>'unsubmittedPenalty' is distinct from 'false' then
       raise exception 'final_combined_ai_import_aborted: forbidden_decision';
+    end if;
+    if public.final_combined_ai_scores_unsaved(v_item, v_target) then
+      raise exception 'final_combined_ai_import_aborted: unsaved_score';
     end if;
     insert into public.assessment_final_combined_ai_staging (
       organization_id, assessment_milestone_id, export_id, anonymous_eval_id,

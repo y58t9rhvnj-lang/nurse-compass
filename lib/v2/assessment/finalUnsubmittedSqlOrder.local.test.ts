@@ -84,7 +84,7 @@ async function fixture(db: {
       id uuid primary key, organization_id uuid not null,
       assessment_milestone_id uuid not null, assessment_cycle_id uuid not null,
       student_user_id uuid not null, is_withdrawn boolean not null default false,
-      submitted_at timestamptz, snapshot jsonb
+      submitted_at timestamptz, snapshot jsonb default '{"form3":{}}'::jsonb
     );
     create table public.assessment_reviews (
       id uuid primary key, assessment_submission_id uuid not null, private_note text not null
@@ -149,7 +149,12 @@ async function counts(db: { query: <T = Record<string, unknown>>(sql: string) =>
 }
 
 async function main() {
-  assert.equal(SQL02, MIGRATION);
+  assert.match(SQL02, /^begin;/i);
+  assert.match(SQL02, /commit;\s*$/i);
+  assert.equal(
+    SQL02.replace(/^begin;\s*/i, "").replace(/\s*commit;\s*$/i, "").trim(),
+    MIGRATION.trim(),
+  );
   assert.equal(protectedSql(SQL01), false);
   assert.equal(protectedSql(SQL02), false);
   assert.equal(protectedSql(SQL03), false);
@@ -163,7 +168,7 @@ async function main() {
   let failed = false;
   let failure = "";
   try {
-    await rollback.exec(`BEGIN; ${SQL02}\nSELECT 1/0;`);
+    await rollback.exec(`${SQL02.replace(/commit;\s*$/i, "")}\nSELECT 1/0;`);
   } catch (error) {
     failed = true;
     failure = error instanceof Error ? error.message : String(error);
@@ -227,13 +232,13 @@ async function main() {
   assert.equal(Number(check03.submission_rows), 81);
   assert.equal(Number(check03.form_reviews), 1);
   assert.equal(Number(check03.diagram_captures), 66);
-  assert.equal(Number(check03.unsubmitted_final_submissions), 0);
-  assert.equal(Number(check03.material_rows), 0);
-  assert.equal(Number(check03.export_rows), 0);
-  assert.equal(Number(check03.staging_rows), 0);
   assert.equal(Number(check03.staff_select_policies), 3);
-  assert.equal(Number(check03.anon_select_grants), 0);
-  assert.equal(check03.functions, "capture_unsubmitted_evaluation_material,dispose_final_combined_ai_candidate,import_final_combined_ai_results,record_final_combined_ai_export");
+  assert.equal(Number(check03.constraints), 4);
+  assert.equal(Number(check03.rls_tables), 3);
+  assert.equal(Number(check03.material_rows), 0);
+  assert.equal(Number(check03.candidate_rows), 0);
+  assert.equal(check03.judgment, "ok");
+  assert.equal(check03.functions, "capture_unsubmitted_evaluation_material,dispose_final_combined_ai_candidate,final_combined_ai_scores_unsaved,final_combined_ai_section_scores_unsaved,import_final_combined_ai_results,record_final_combined_ai_export");
 
   await db.exec(`select set_config('request.jwt.claim.sub', '${TEACHER}', false)`);
   const submissionId = "20000000-0000-4000-8000-000000000001";
@@ -248,8 +253,8 @@ async function main() {
   try {
     await db.query(`
       select public.import_final_combined_ai_results('${recorded.exportId}', '[
-        {"anonymousEvalId":"eval_ok","autoFinalize":false},
-        {"anonymousEvalId":"eval_unknown"}
+        {"anonymousEvalId":"eval_ok","autoFinalize":false,"autoReturn":false,"unsubmittedPenalty":false},
+        {"anonymousEvalId":"eval_unknown","autoFinalize":false,"autoReturn":false,"unsubmittedPenalty":false}
       ]'::jsonb)
     `);
   } catch (error) {
