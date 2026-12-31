@@ -8,6 +8,7 @@ import { createHash } from "crypto";
 import resultSchema from "@/docs/version2/ai/schemas/final-combined-ai-result.schema.json";
 import { ASSESSMENT_RUBRIC_KEYS, ASSESSMENT_RUBRIC_LABELS } from "@/lib/v2/assessment/assessmentRubric";
 import {
+  FINAL_COMBINED_AI_MATERIAL_VERSION,
   FINAL_COMBINED_AI_PROMPT,
   FINAL_COMBINED_AI_PROMPT_VERSION,
 } from "@/lib/v2/assessment/finalCombinedAiPrompt";
@@ -157,7 +158,11 @@ export type CombinedEvaluationMaterial = {
   patientName?: string | null;
 };
 
-export { FINAL_COMBINED_AI_PROMPT, FINAL_COMBINED_AI_PROMPT_VERSION };
+export {
+  FINAL_COMBINED_AI_MATERIAL_VERSION,
+  FINAL_COMBINED_AI_PROMPT,
+  FINAL_COMBINED_AI_PROMPT_VERSION,
+};
 
 export function anonymousEvalId(secret: string, targetKey: string): string {
   return `eval_${createHash("sha256").update(`${secret}|${targetKey}`).digest("hex").slice(0, 16)}`;
@@ -348,6 +353,7 @@ export function buildFinalCombinedAiDocument(materials: CombinedEvaluationMateri
     kind: "final_combined_evaluation",
     externalSend: false,
     promptVersion: FINAL_COMBINED_AI_PROMPT_VERSION,
+    materialVersion: FINAL_COMBINED_AI_MATERIAL_VERSION,
     materialFingerprint: combinedMaterialFingerprint(materials),
     prompt: FINAL_COMBINED_AI_PROMPT,
     resultSchema: finalCombinedAiResultSchema(),

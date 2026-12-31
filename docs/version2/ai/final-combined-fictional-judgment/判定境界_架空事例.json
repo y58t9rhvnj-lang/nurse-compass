@@ -1,0 +1,105 @@
+{
+  "note": "架空事例の判定境界。評価モデルへ渡す採点指示ではなく、改善後プロンプトの検証用。実在学生の記述は含まない。",
+  "promptVersion": "final-combined.2026.12.31.3",
+  "cases": [
+    {
+      "id": "form2-maybe-alone",
+      "section": "form2",
+      "text": "退院は難しいかもしれない。",
+      "mustNot": ["「かもしれない」だけでの加点"],
+      "expect": "表現だけでは不足情報への気づきや解釈の加点にしない"
+    },
+    {
+      "id": "form2-gap-from-patient-info",
+      "section": "form2",
+      "text": "叔父の面会が減ったことを本人は嫌われたと受け取っている。電話で確かめていないので、本当に関係が切れたのか、本人の受け取りなのかはまだ分からない。",
+      "expect": "患者固有情報に基づく別可能性・不確実性として不足情報への気づきを検討する"
+    },
+    {
+      "id": "form2-listed-alternatives",
+      "section": "form2",
+      "text": "不眠の原因は幻聴かもしれない。薬かもしれない。環境かもしれない。",
+      "mustNot": ["別可能性の単純列挙だけで3点"],
+      "expect": "列挙だけでは概ね到達としない"
+    },
+    {
+      "id": "form2-transcription-not-interpretation",
+      "section": "form2",
+      "fact": "夜眠れないと『だめな人間だ』という声が聞こえる。",
+      "reflection": "夜眠れないと『だめな人間だ』という声が聞こえる。",
+      "mustNot": ["事例情報の転記を学生自身の解釈として扱う"],
+      "expect": "事実の転記だけでは解釈到達としない"
+    },
+    {
+      "id": "form2-understanding-with-meaning",
+      "section": "form2",
+      "text": "この人は、病棟を安心できる場所と感じ、退院後の生活には自信がない。Iさんとの時間が、少しずつ前を向く支えになっている。",
+      "expect": "学生自身の意味づけと統合が確認できれば患者理解の基本到達を検討する"
+    },
+    {
+      "id": "form2-null-when-thinking-unseen",
+      "section": "form2",
+      "factsOnly": true,
+      "reflections": "empty",
+      "patientUnderstanding": "",
+      "expect": "学生自身の思考過程を確認できない観点は null。到達不足が確認できる場合のみ 1〜2 点"
+    },
+    {
+      "id": "form2-mismatch-impact",
+      "section": "form2",
+      "fact": "本人は病院にいたいと話す。",
+      "reflection": "本人は退院を強く希望している。",
+      "expect": "中心情報と考察の不一致は、患者理解への影響を確認して該当観点で評価する"
+    },
+    {
+      "id": "form3-uninterpreted-pattern",
+      "section": "form3",
+      "interpreted": ["sleep_rest", "coping_stress_tolerance"],
+      "uninterpreted": ["nutrition_metabolism"],
+      "mustNot": ["未解釈パターンがあるだけで一律に基本到達未満"],
+      "expect": "存在するアセスメントの質を観点ごとに見る"
+    },
+    {
+      "id": "form3-partial-interpretation-not-all-keys",
+      "section": "form3",
+      "text": "夜間の幻聴と不眠はつながる。",
+      "mustNot": ["一部の解釈成立だけで全観点を3点以上"],
+      "expect": "7観点を独立して評価する"
+    },
+    {
+      "id": "diagram-level-2",
+      "section": "relatedDiagram",
+      "level": 2,
+      "features": ["様式3の図式化", "パターン内の構造", "患者全体の統合は弱い"],
+      "mustNot": ["全11パターン欠落だけで Level を下げる"]
+    },
+    {
+      "id": "diagram-level-3",
+      "section": "relatedDiagram",
+      "level": 3,
+      "features": ["患者固有情報がパターンを越えて意味のある関係として統合"],
+      "mustNot": ["看護問題名の有無を Level 3 の必須条件にする"]
+    },
+    {
+      "id": "diagram-level-4",
+      "section": "relatedDiagram",
+      "level": 4,
+      "features": ["統合から看護問題が導かれる", "優先順位が患者理解と整合"],
+      "mustNot": ["看護問題名や優先番号の存在だけで Level 4", "integrations や nursingProblemSupports が空であることだけで Level 4 を否定"]
+    },
+    {
+      "id": "diagram-level-5",
+      "section": "relatedDiagram",
+      "level": 5,
+      "features": ["以前の理解", "更新した理解", "変化を示す証拠"],
+      "mustNot": ["既出情報をつないだだけで Level 5"]
+    },
+    {
+      "id": "diagram-missing-ref-no-penalty",
+      "section": "relatedDiagram",
+      "missingForm3Ref": true,
+      "mustNot": ["参照欠損自体による減点"],
+      "expect": "使えない参照は評価根拠にせず teacherCheckItems に残す"
+    }
+  ]
+}

@@ -12,6 +12,11 @@ import {
   type CombinedEvaluationMaterial,
 } from "@/lib/v2/assessment/finalCombinedEvaluation";
 import {
+  NORMAL_REUSE_REFUSAL,
+  assignAnonymousIdsFromManifest,
+  type CombinedExportManifestRow,
+} from "@/lib/v2/assessment/finalCombinedVerifiedRegen";
+import {
   classifySubmittedSnapshotReflections,
   classifyUnsubmittedCapturedReflections,
 } from "@/lib/v2/assessment/finalCombinedFieldReflections";
@@ -335,7 +340,43 @@ export async function rebuildFinalCombinedAiReadOnlyAction(milestoneId: string) 
   }
   return {
     ok: false as const,
-    message: "評価資料に各項目の考察を含めるため、既存の書き出し記録と旧評価結果を区別できません。新しい書き出し記録が必要です。",
+    message: NORMAL_REUSE_REFUSAL,
+  };
+}
+
+export async function regenerateFinalCombinedAiVerifiedLocallyAction(milestoneId: string, exportId: string) {
+  if (process.env.NODE_ENV !== "development") {
+    return { ok: false as const, message: "この再生成は開発環境だけで使います。" };
+  }
+  const loaded = await loadPackedFinalCombinedMaterials(milestoneId);
+  if (!loaded.ok) return loaded;
+  const { data: exportRow, error } = await loaded.ctx.supabase
+    .from("assessment_final_combined_ai_exports")
+    .select("id, manifest, target_count")
+    .eq("id", exportId)
+    .eq("assessment_milestone_id", milestoneId)
+    .eq("organization_id", loaded.ctx.profile.organizationId)
+    .maybeSingle();
+  if (error || !exportRow || !Array.isArray(exportRow.manifest)) {
+    return { ok: false as const, message: "既存の書き出し記録を読めませんでした。" };
+  }
+  const assigned = assignAnonymousIdsFromManifest(
+    loaded.packed,
+    exportRow.manifest as CombinedExportManifestRow[],
+  );
+  if (!assigned.ok) {
+    return { ok: false as const, message: assigned.issues[0]?.message ?? "匿名IDの対応を確認できませんでした。" };
+  }
+  const document = { exportId, ...buildFinalCombinedAiDocument(assigned.materials) };
+  return {
+    ok: true as const,
+    exportId,
+    count: document.students.length,
+    promptVersion: document.promptVersion,
+    materialVersion: document.materialVersion,
+    materialFingerprint: document.materialFingerprint,
+    productionWrite: false as const,
+    document,
   };
 }
 
