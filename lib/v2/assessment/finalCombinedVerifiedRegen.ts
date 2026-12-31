@@ -123,7 +123,7 @@ export function buildVerifiedLocalRegeneration(input: {
   preservedFingerprint: string;
 }): {
   ok: true;
-  document: ReturnType<typeof buildFinalCombinedAiDocument> & { exportId: string };
+  document: ReturnType<typeof buildFinalCombinedAiDocument>;
   verification: {
     exportId: string;
     promptVersion: string;
@@ -147,10 +147,7 @@ export function buildVerifiedLocalRegeneration(input: {
     mappingAnonymousIds: input.manifest.map((row) => row.anonymousEvalId),
   });
   if (!correspondence.ok) return correspondence;
-  const document = {
-    exportId: input.exportId,
-    ...buildFinalCombinedAiDocument(assigned.materials),
-  };
+  const document = buildFinalCombinedAiDocument(assigned.materials, input.exportId);
   const citationCatalogPresent = document.students.every((student) => Array.isArray(student.citationCatalog));
   if (!citationCatalogPresent) {
     return { ok: false, issues: [{ code: "catalog", message: "citationCatalog が揃っていません。" }] };

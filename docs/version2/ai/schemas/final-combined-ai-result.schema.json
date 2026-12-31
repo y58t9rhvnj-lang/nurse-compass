@@ -5,9 +5,43 @@
   "description": "最終提出の一括AI評価結果。既存の様式2・様式3の7観点と、関連図の定性4軸を別々に保存する。合計点や新しい重みは持たない。",
   "type": "object",
   "additionalProperties": false,
-  "required": ["exportId", "results"],
+  "required": [
+    "exportId",
+    "promptVersion",
+    "materialVersion",
+    "caseReferenceVersion",
+    "materialFingerprint",
+    "evaluationInputFingerprint",
+    "criteriaVersions",
+    "results"
+  ],
   "properties": {
     "exportId": { "type": "string", "minLength": 1 },
+    "promptVersion": { "type": "string", "minLength": 1 },
+    "materialVersion": { "type": "string", "minLength": 1 },
+    "caseReferenceVersion": { "type": "string", "minLength": 1 },
+    "materialFingerprint": { "type": "string", "minLength": 1 },
+    "evaluationInputFingerprint": { "type": "string", "minLength": 1 },
+    "criteriaVersions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form2Policy",
+        "form3Policy",
+        "form3SourceRevision",
+        "assessmentRubric",
+        "relatedDiagramPolicy",
+        "relatedDiagramRubric"
+      ],
+      "properties": {
+        "form2Policy": { "type": "string", "minLength": 1 },
+        "form3Policy": { "type": "string", "minLength": 1 },
+        "form3SourceRevision": { "type": "string", "minLength": 1 },
+        "assessmentRubric": { "type": "string", "minLength": 1 },
+        "relatedDiagramPolicy": { "type": "string", "minLength": 1 },
+        "relatedDiagramRubric": { "type": "string", "minLength": 1 }
+      }
+    },
     "results": {
       "type": "array",
       "minItems": 1,

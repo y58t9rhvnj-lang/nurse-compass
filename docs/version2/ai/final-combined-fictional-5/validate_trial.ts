@@ -7,12 +7,27 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   readFinalCombinedAiImport,
+  validateFinalCombinedAiImportEnvelope,
   validateFinalCombinedAiResults,
 } from "@/lib/v2/assessment/finalCombinedEvaluation";
 import resultSchema from "@/docs/version2/ai/schemas/final-combined-ai-result.schema.json";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const pack = JSON.parse(readFileSync(join(dir, "評価用_匿名5件.json"), "utf8")) as {
+  exportId: string;
+  promptVersion: string;
+  materialVersion: string;
+  caseReferenceVersion: string;
+  materialFingerprint: string;
+  evaluationInputFingerprint: string;
+  criteriaVersions: {
+    form2Policy: "2026.4";
+    form3Policy: "2026.6";
+    form3SourceRevision: "lecture-cards.1";
+    assessmentRubric: "3";
+    relatedDiagramPolicy: "rd.2026.1";
+    relatedDiagramRubric: "rd-1";
+  };
   students: Array<{
     anonymousEvalId: string;
     form2?: { body?: unknown };
@@ -23,8 +38,16 @@ const pack = JSON.parse(readFileSync(join(dir, "評価用_匿名5件.json"), "ut
   }>;
 };
 const raw = JSON.parse(readFileSync(join(dir, "評価結果_匿名5件.json"), "utf8"));
-const envelope = readFinalCombinedAiImport(raw);
-if ("ok" in envelope) {
+const envelope = validateFinalCombinedAiImportEnvelope(raw, {
+  exportId: pack.exportId,
+  promptVersion: pack.promptVersion,
+  materialVersion: pack.materialVersion,
+  caseReferenceVersion: pack.caseReferenceVersion,
+  materialFingerprint: pack.materialFingerprint,
+  evaluationInputFingerprint: pack.evaluationInputFingerprint,
+  criteriaVersions: pack.criteriaVersions,
+});
+if (!envelope.ok) {
   console.error(envelope.issues);
   process.exit(1);
 }

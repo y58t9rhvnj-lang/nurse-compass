@@ -7,7 +7,10 @@ import { createServerSupabaseClient } from "@/lib/v2/supabase/serverClient";
 import {
   anonymousEvalId,
   buildFinalCombinedAiDocument,
+  expectedCombinedAiImportIdentity,
   readFinalCombinedAiImport,
+  validateCombinedAiImportParts,
+  validateFinalCombinedAiImportEnvelope,
   validateFinalCombinedAiResults,
   type CombinedEvaluationMaterial,
 } from "@/lib/v2/assessment/finalCombinedEvaluation";
@@ -314,12 +317,12 @@ export async function exportFinalCombinedAiAction(milestoneId: string) {
   if (recorded.error || !recordedRow?.ok || !recordedRow.exportId) {
     return { ok: false as const, message: "書き出しの対応表を保存できませんでした。ファイルは作成していません。" };
   }
-  const document = buildFinalCombinedAiDocument(packed);
+  const document = buildFinalCombinedAiDocument(packed, recordedRow.exportId);
   return {
     ok: true as const,
     exportId: recordedRow.exportId,
     count: packed.length,
-    document: { exportId: recordedRow.exportId, ...document },
+    document,
   };
 }
 
@@ -367,7 +370,7 @@ export async function regenerateFinalCombinedAiVerifiedLocallyAction(milestoneId
   if (!assigned.ok) {
     return { ok: false as const, message: assigned.issues[0]?.message ?? "匿名IDの対応を確認できませんでした。" };
   }
-  const document = { exportId, ...buildFinalCombinedAiDocument(assigned.materials) };
+  const document = buildFinalCombinedAiDocument(assigned.materials, exportId);
   return {
     ok: true as const,
     exportId,
@@ -390,10 +393,12 @@ export async function storeFinalCombinedAiRebuildLocallyAction(milestoneId: stri
 export async function importFinalCombinedAiAction(file: unknown, coverage: "complete" | "partial") {
   const ctx = await requireTeacher();
   if (!ctx.ok) return ctx;
-  const envelope = readFinalCombinedAiImport(file);
+  const parts = file && typeof file === "object" && !Array.isArray(file) && Array.isArray((file as { parts?: unknown }).parts)
+    ? (file as { parts: unknown[] }).parts
+    : null;
+  const envelope = readFinalCombinedAiImport(parts ? parts[0] : file);
   if ("ok" in envelope) return { ok: false as const, message: envelope.issues[0]?.message ?? "結果の形式を確認してください。", issues: envelope.issues };
   const exportId = envelope.exportId;
-  const results = envelope.results;
   const { data: exportRow, error } = await ctx.supabase
     .from("assessment_final_combined_ai_exports")
     .select("manifest, target_count, assessment_milestone_id")
@@ -451,6 +456,34 @@ export async function importFinalCombinedAiAction(file: unknown, coverage: "comp
       .filter(([otherId]) => otherId !== id)
       .flatMap(([, ids]) => ids);
   }
+  const assignedMaterials = loaded.packed.flatMap((row) => {
+    const mapped = manifestRows.find((item) =>
+      (row.submissionId && item.submissionId === row.submissionId) ||
+      (row.materialId && item.materialId === row.materialId),
+    );
+    if (!mapped?.anonymousEvalId) return [];
+    return [{ ...row, anonymousEvalId: mapped.anonymousEvalId }];
+  });
+  const expectedIdentity = expectedCombinedAiImportIdentity({
+    exportId,
+    materials: assignedMaterials,
+  });
+  if (parts) {
+    const mixed = validateCombinedAiImportParts(parts, expectedIdentity);
+    if (!mixed.ok) {
+      return { ok: false as const, message: mixed.issues[0]?.message ?? "分割ファイルの版を確認してください。", issues: mixed.issues };
+    }
+  }
+  const identified = validateFinalCombinedAiImportEnvelope(parts ? parts[0] : file, expectedIdentity);
+  if (!identified.ok) {
+    return { ok: false as const, message: identified.issues[0]?.message ?? "評価結果の版を確認してください。", issues: identified.issues };
+  }
+  const results = parts
+    ? parts.flatMap((part) => {
+      const read = readFinalCombinedAiImport(part);
+      return "ok" in read || !Array.isArray(read.results) ? [] : read.results;
+    })
+    : identified.results;
   const validated = validateFinalCombinedAiResults({
     results,
     expectedIds,

@@ -156,7 +156,7 @@ export const FINAL_COMBINED_AI_PROMPT = [
   "総括の overall_integration を、関連図の優先順位の有無だけで決めないでください。",
   "",
   "保存されていない資料は status を unevaluable にし、点数も推測も書かない。",
-  "結果ファイルは exportId と results を持つ。教員評価、正解、模範解答は入力にない。補わない。",
+  "結果ファイルは exportId、promptVersion、materialVersion、caseReferenceVersion、materialFingerprint、evaluationInputFingerprint、criteriaVersions、results を持つ。評価資料と同じ値をそのまま書いてください。旧結果を新しい版として書き換えてはいけません。教員評価、正解、模範解答は入力にない。補わない。",
   "autoFinalize、autoReturn、unsubmittedPenalty は false。",
   "この結果は教員が確認する候補であり、確定や返却はしない。",
   "学生氏名・学籍番号を出力しないでください。",

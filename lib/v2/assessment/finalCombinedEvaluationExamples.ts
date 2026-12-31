@@ -1,5 +1,6 @@
 import { ASSESSMENT_RUBRIC_KEYS } from "@/lib/v2/assessment/assessmentRubric";
 import { RELATED_DIAGRAM_AI_DIMENSION_KEYS } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiResultValidate";
+import { expectedCombinedAiImportIdentity } from "@/lib/v2/assessment/finalCombinedEvaluation";
 
 function rubricItems(score: number | null, fieldPath: string) {
   return ASSESSMENT_RUBRIC_KEYS.map((rubricKey) => ({
@@ -82,8 +83,15 @@ export function exampleFinalCombinedMaterials() {
 }
 
 export function exampleFinalCombinedAiImport(ids: { complete: string; form2Only: string; teacherReview: string }) {
-  return {
+  const identity = expectedCombinedAiImportIdentity({
     exportId: "example-export",
+    materials: exampleFinalCombinedMaterials().map((material, index) => ({
+      ...material,
+      anonymousEvalId: [ids.complete, ids.form2Only, ids.teacherReview][index] ?? material.anonymousEvalId,
+    })),
+  });
+  return {
+    ...identity,
     results: [
       {
         anonymousEvalId: ids.complete,

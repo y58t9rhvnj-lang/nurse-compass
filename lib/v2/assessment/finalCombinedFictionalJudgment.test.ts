@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { FINAL_COMBINED_AI_PROMPT, FINAL_COMBINED_AI_PROMPT_VERSION } from "@/lib/v2/assessment/finalCombinedAiPrompt";
 import {
-  readFinalCombinedAiImport,
+  validateFinalCombinedAiImportEnvelope,
   scanAnonymizedDocument,
   validateFinalCombinedAiResults,
 } from "@/lib/v2/assessment/finalCombinedEvaluation";
@@ -50,8 +50,20 @@ assert.match(FINAL_COMBINED_AI_PROMPT, /Level 4 は、その統合から看護�
 assert.match(FINAL_COMBINED_AI_PROMPT, /Level 5 は、関連図を使って患者理解そのものを更新できていることです/);
 
 const pack = JSON.parse(readFileSync("docs/version2/ai/final-combined-fictional-5/評価用_匿名5件.json", "utf8")) as {
+  exportId: string;
   promptVersion: string;
+  materialVersion: string;
   caseReferenceVersion?: string;
+  materialFingerprint: string;
+  evaluationInputFingerprint: string;
+  criteriaVersions: {
+    form2Policy: "2026.4";
+    form3Policy: "2026.6";
+    form3SourceRevision: "lecture-cards.1";
+    assessmentRubric: "3";
+    relatedDiagramPolicy: "rd.2026.1";
+    relatedDiagramRubric: "rd-1";
+  };
   caseReference?: PatientACaseReference;
   students: Array<{
     anonymousEvalId: string;
@@ -83,9 +95,17 @@ assert.equal(JSON.stringify(pack.students).includes("normal_submit"), false);
 assert.equal(JSON.stringify(pack).includes("selectionBasis"), false);
 
 const raw = JSON.parse(readFileSync("docs/version2/ai/final-combined-fictional-5/評価結果_匿名5件.json", "utf8"));
-const imported = readFinalCombinedAiImport(raw);
-assert.equal("exportId" in imported, true);
-if (!("exportId" in imported)) throw new Error("envelope");
+const imported = validateFinalCombinedAiImportEnvelope(raw, {
+  exportId: pack.exportId,
+  promptVersion: pack.promptVersion,
+  materialVersion: pack.materialVersion,
+  caseReferenceVersion: pack.caseReferenceVersion ?? "",
+  materialFingerprint: pack.materialFingerprint,
+  evaluationInputFingerprint: pack.evaluationInputFingerprint,
+  criteriaVersions: pack.criteriaVersions,
+});
+assert.equal(imported.ok, true);
+if (!imported.ok) throw new Error("envelope");
 const checked = validateFinalCombinedAiResults({
   coverage: "complete",
   expectedIds: pack.students.map((student) => student.anonymousEvalId),

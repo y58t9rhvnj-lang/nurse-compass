@@ -1,5 +1,18 @@
 {
   "exportId": "fictional-trial-5",
+  "promptVersion": "final-combined.2026.12.31.4",
+  "materialVersion": "final-combined.material.2026.12.31.4",
+  "caseReferenceVersion": "patient-a.sp-001.in-app.2026.07.15",
+  "materialFingerprint": "99b3c2bc90dadc6bfb8554e3f7509a28cbaffc87d9cff6178434b8b019d52e77",
+  "evaluationInputFingerprint": "c7d8df039d8d046f02dc0a34168497678393e0b3b68e4da093cdcced49bbc14d",
+  "criteriaVersions": {
+    "form2Policy": "2026.4",
+    "form3Policy": "2026.6",
+    "form3SourceRevision": "lecture-cards.1",
+    "assessmentRubric": "3",
+    "relatedDiagramPolicy": "rd.2026.1",
+    "relatedDiagramRubric": "rd-1"
+  },
   "results": [
     {
       "anonymousEvalId": "eval_f5f7af36405a277b",

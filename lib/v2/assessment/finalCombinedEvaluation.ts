@@ -15,6 +15,12 @@ import {
 } from "@/lib/v2/assessment/finalCombinedAiPrompt";
 import { buildPatientACaseReference } from "@/lib/v2/assessment/patientACaseReference";
 import {
+  buildCombinedAiImportIdentity,
+  validateCombinedAiImportIdentity,
+  validateCombinedAiImportParts,
+  type CombinedAiImportIdentity,
+} from "@/lib/v2/assessment/finalCombinedAiImportIdentity";
+import {
   fieldReflectionsFromUnknown,
   reflectionIdOf,
   reflectionKeyOf,
@@ -350,17 +356,27 @@ export function combinedMaterialFingerprint(materials: CombinedEvaluationMateria
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
 
-export function buildFinalCombinedAiDocument(materials: CombinedEvaluationMaterial[]) {
+export function buildFinalCombinedAiDocument(materials: CombinedEvaluationMaterial[], exportId = "") {
   const cohortNames = cohortPatientNames(materials);
+  const materialFingerprint = combinedMaterialFingerprint(materials);
+  const caseReference = buildPatientACaseReference();
+  const identity = buildCombinedAiImportIdentity({
+    exportId,
+    materialFingerprint,
+    caseReference,
+  });
   return {
     kind: "final_combined_evaluation",
     externalSend: false,
+    exportId,
     promptVersion: FINAL_COMBINED_AI_PROMPT_VERSION,
     materialVersion: FINAL_COMBINED_AI_MATERIAL_VERSION,
     caseReferenceVersion: FINAL_COMBINED_AI_CASE_REFERENCE_VERSION,
-    materialFingerprint: combinedMaterialFingerprint(materials),
+    materialFingerprint,
+    evaluationInputFingerprint: identity.evaluationInputFingerprint,
+    criteriaVersions: identity.criteriaVersions,
     prompt: FINAL_COMBINED_AI_PROMPT,
-    caseReference: buildPatientACaseReference(),
+    caseReference,
     resultSchema: finalCombinedAiResultSchema(),
     students: materials.map((material) => {
       const secrets = [...material.redact, ...cohortNames];
@@ -605,12 +621,65 @@ function readStudentResult(row: Record<string, unknown>, issues: CombinedAiIssue
   }
 }
 
-export function readFinalCombinedAiImport(input: unknown): { exportId: string; results: unknown } | { ok: false; issues: CombinedAiIssue[] } {
+export function readFinalCombinedAiImport(input: unknown): ({ exportId: string; results: unknown } & CombinedAiImportIdentity) | { ok: false; issues: CombinedAiIssue[] } {
   if (!isRecord(input) || typeof input.exportId !== "string" || input.exportId.length === 0 || !Array.isArray(input.results)) {
     return { ok: false, issues: [{ code: "envelope", message: "結果は exportId と results を含む必要があります。" }] };
   }
-  return { exportId: input.exportId, results: input.results };
+  const identity = validateCombinedAiImportIdentity(input, {
+    exportId: String(input.exportId),
+    promptVersion: String(input.promptVersion ?? ""),
+    materialVersion: String(input.materialVersion ?? ""),
+    caseReferenceVersion: String(input.caseReferenceVersion ?? ""),
+    materialFingerprint: String(input.materialFingerprint ?? ""),
+    evaluationInputFingerprint: String(input.evaluationInputFingerprint ?? ""),
+    criteriaVersions: (isRecord(input.criteriaVersions) ? input.criteriaVersions : {}) as CombinedAiImportIdentity["criteriaVersions"],
+  });
+  if (!identity.ok && identity.issues.some((issue) => issue.code === "version_missing")) {
+    return { ok: false, issues: identity.issues };
+  }
+  if (!identity.ok) {
+    return {
+      exportId: input.exportId,
+      results: input.results,
+      promptVersion: String(input.promptVersion ?? ""),
+      materialVersion: String(input.materialVersion ?? ""),
+      caseReferenceVersion: String(input.caseReferenceVersion ?? ""),
+      materialFingerprint: String(input.materialFingerprint ?? ""),
+      evaluationInputFingerprint: String(input.evaluationInputFingerprint ?? ""),
+      criteriaVersions: (isRecord(input.criteriaVersions) ? input.criteriaVersions : {}) as CombinedAiImportIdentity["criteriaVersions"],
+    };
+  }
+  return { ...identity.identity, results: input.results };
 }
+
+export function expectedCombinedAiImportIdentity(input: {
+  exportId: string;
+  materials: CombinedEvaluationMaterial[];
+}): CombinedAiImportIdentity {
+  const document = buildFinalCombinedAiDocument(input.materials, input.exportId);
+  return {
+    exportId: input.exportId,
+    promptVersion: document.promptVersion,
+    materialVersion: document.materialVersion,
+    caseReferenceVersion: document.caseReferenceVersion,
+    materialFingerprint: document.materialFingerprint,
+    evaluationInputFingerprint: document.evaluationInputFingerprint,
+    criteriaVersions: document.criteriaVersions,
+  };
+}
+
+export function validateFinalCombinedAiImportEnvelope(
+  input: unknown,
+  expected: CombinedAiImportIdentity,
+): { ok: true; exportId: string; results: unknown; identity: CombinedAiImportIdentity } | { ok: false; issues: CombinedAiIssue[] } {
+  const envelope = readFinalCombinedAiImport(input);
+  if ("ok" in envelope) return envelope;
+  const identity = validateCombinedAiImportIdentity(input, expected);
+  if (!identity.ok) return identity;
+  return { ok: true, exportId: envelope.exportId, results: envelope.results, identity: identity.identity };
+}
+
+export { validateCombinedAiImportParts };
 
 function citationIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];

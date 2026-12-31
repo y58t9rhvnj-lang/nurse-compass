@@ -14,7 +14,7 @@ import { RELATED_DIAGRAM_OVERALL_LEVEL_DESCRIPTORS } from "@/lib/v2/relatedDiagr
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const materials = JSON.parse(readFileSync(join(dir, "materials_shuffled.json"), "utf8")) as CombinedEvaluationMaterial[];
-const document = buildFinalCombinedAiDocument(materials);
+const document = buildFinalCombinedAiDocument(materials, "fictional-trial-5");
 const pack = {
   ...document,
   exportId: "fictional-trial-5",
