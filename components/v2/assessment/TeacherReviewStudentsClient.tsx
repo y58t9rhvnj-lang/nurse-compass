@@ -497,9 +497,9 @@ export default function TeacherReviewStudentsClient({
   const pendingReturnCount = visibleReturnableItems.length;
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col">
-      {/* 上部固定（親が h-full のため sticky 不要・常時表示） */}
-      <div className="shrink-0 space-y-3 border-b border-slate-200 bg-slate-50 px-4 pb-3 pt-4 sm:px-6">
+    <div className="flex min-h-full flex-col">
+      {/* 画面全体を縦スクロールする。学生一覧と評価確認を先に置く。 */}
+      <div className="space-y-3 border-b border-slate-200 bg-slate-50 px-4 pb-3 pt-4 sm:px-6">
         <div>
           <Link
             href="/v2/teacher/reviews"
@@ -530,30 +530,32 @@ export default function TeacherReviewStudentsClient({
               : ""}
           </p>
           {milestone.milestoneType === "final" ? (
-            <>
-              <FinalRelatedDiagramPreview milestoneId={milestone.milestoneId} />
-              <FinalCombinedAiPanel milestoneId={milestone.milestoneId} />
-            </>
+            <FinalRelatedDiagramPreview milestoneId={milestone.milestoneId} />
           ) : null}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <TeacherAiExportDialog
-              mode={{
-                kind: "milestone",
-                milestoneId: milestone.milestoneId,
-              }}
-              buttonLabel={aiExportButtonLabel}
-              disabled={aiExportBlockedByEmptySelection}
-              submissionIds={aiExportSubmissionIds}
-            />
-            <TeacherAiEvaluationImportDialog buttonLabel="AI評価結果を取込" />
-            <TeacherAiBatchExportDialog
-              milestoneId={milestone.milestoneId}
-              submissionIds={aiExportSubmissionIds}
-              buttonLabel={zipExportButtonLabel}
-              disabled={aiExportBlockedByEmptySelection}
-            />
-            <TeacherAiBatchImportDialog buttonLabel="一括AI結果 Import" />
-          </div>
+          <details className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
+            <summary className="cursor-pointer text-sm font-medium text-slate-800">
+              評価資料の書き出し・取込
+            </summary>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <TeacherAiExportDialog
+                mode={{
+                  kind: "milestone",
+                  milestoneId: milestone.milestoneId,
+                }}
+                buttonLabel={aiExportButtonLabel}
+                disabled={aiExportBlockedByEmptySelection}
+                submissionIds={aiExportSubmissionIds}
+              />
+              <TeacherAiEvaluationImportDialog buttonLabel="AI評価結果を取込" />
+              <TeacherAiBatchExportDialog
+                milestoneId={milestone.milestoneId}
+                submissionIds={aiExportSubmissionIds}
+                buttonLabel={zipExportButtonLabel}
+                disabled={aiExportBlockedByEmptySelection}
+              />
+              <TeacherAiBatchImportDialog buttonLabel="一括AI結果 Import" />
+            </div>
+          </details>
         </div>
 
         <div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-950 sm:text-sm">
@@ -660,8 +662,8 @@ export default function TeacherReviewStudentsClient({
         ) : null}
       </div>
 
-      {/* 表スクロール領域（縦・横ともこの中。thead sticky） */}
-      <div className="min-h-0 flex-1 overflow-auto overscroll-contain bg-white px-4 pb-8 sm:px-6">
+      {/* 学生一覧。縦スクロールは画面全体、横だけこの中で送る。 */}
+      <div className="overflow-x-auto bg-white px-4 pb-8 sm:px-6">
         <table className="w-full min-w-[720px] border-collapse text-left text-sm">
           <thead className="sticky top-0 z-20">
             <tr className="border-b border-slate-200 bg-white text-xs font-semibold text-slate-500 shadow-[0_1px_0_0_rgba(15,23,42,0.08)]">
@@ -812,6 +814,11 @@ export default function TeacherReviewStudentsClient({
           <p className="p-6 text-sm text-slate-500">該当する学生はいません。</p>
         ) : null}
       </div>
+      {milestone.milestoneType === "final" ? (
+        <div className="border-t border-slate-200 bg-slate-50 px-4 py-4 sm:px-6">
+          <FinalCombinedAiPanel milestoneId={milestone.milestoneId} />
+        </div>
+      ) : null}
     </div>
   );
 }

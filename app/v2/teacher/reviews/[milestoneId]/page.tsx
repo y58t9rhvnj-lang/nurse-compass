@@ -94,14 +94,22 @@ export default async function TeacherReviewMilestonePage({ params }: Props) {
 
   const m = summary.row;
 
+  const relatedDiagram = m.milestoneType === "related_diagram";
+
   return (
-    <main className="flex h-dvh flex-col overflow-hidden bg-slate-50">
+    <main
+      className={
+        relatedDiagram
+          ? "flex h-dvh flex-col overflow-hidden bg-slate-50"
+          : "min-h-full bg-slate-50"
+      }
+    >
       <Suspense
         fallback={
           <div className="p-4 text-sm text-slate-500">読み込み中…</div>
         }
       >
-        {m.milestoneType === "related_diagram" ? (
+        {relatedDiagram ? (
           <RelatedDiagramTeacherStudentsClient milestone={m} rows={listed.rows} />
         ) : (
           <TeacherReviewStudentsClient milestone={m} rows={listed.rows} />
