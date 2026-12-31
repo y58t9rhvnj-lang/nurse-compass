@@ -2,7 +2,7 @@
 
 Status: **仕様固定（教育政策・評価原則）**  
 Scope: Version 2.2 における **様式3（Form3）段階**の AI 評価原則  
-`compass_policy_version`（実装）: **2026.5**（Form2 の **2026.4** とは別。教育本文の再解釈ではない）  
+`compass_policy_version`（実装）: **2026.6**（Form2 の **2026.4** とは別。7観点・到達基準・配点は 2026.5 から変えない）  
 対応ドキュメント:
 
 - Form2 政策正本（変更しない）: `02_ai_evaluation_policy.md`（`compass_policy_version` **2026.4** / `rubric_version` **3**）
@@ -23,7 +23,7 @@ Scope: Version 2.2 における **様式3（Form3）段階**の AI 評価原則
 | 教育的焦点 | 個々の情報に意味を与え、患者理解を**始める** | 意味をもった情報を整理し、関連づけ・解釈・予測し、**必要な看護へつなげる** |
 | 上位枠 | 「患者理解を深める」3段階（教育原則。rubric key ではない） | 上位評価軸 **①情報整理 / ②関連づけ・解釈・予測 / ③必要な看護への展開**（rubric key ではない） |
 | 看護の扱い | **看護の方向性・看護計画は評価しない**。学生 FB への看護計画・具体的援助・観察項目の出力を禁止 | **学生が必要な看護を考えられているかは評価対象**。ただし **AI が看護を答える・計画を完成させることは禁止** |
-| 主成果物 | 様式2・フィールド振り返り・患者理解（情報カードは様式2段階で対象外） | Final（主）＋ Cards（補助）。詳細は §5 |
+| 主成果物 | 様式2・フィールド振り返り・患者理解（情報カードは様式2段階で対象外） | 情報カードとアセスメントカード（主）。詳細は §5 |
 | 7 rubric | 3段階原則を観察する下位レンズ | 上位三軸を観察する下位レンズ（key は同一・意味づけは Form3 用） |
 | Gold | 教員比較のみ。学生 FB に使わない | **同じ**（§9） |
 | staging / 非自動採用 / 非直書き | 共通アーキテクチャに従う | **同じ** |
@@ -150,16 +150,25 @@ Form2 政策の「看護を評価対象にしない」と混同しないこと�
 
 ---
 
-## 5. 現行 Form3 フィールドの扱い（V2.2）
+## 5. 現行 Form3 フィールドの扱い（講義版 / policy 2026.6）
 
-V2.2 では新しい「必要な看護」専用フィールドを **追加しない。**
+新しい「必要な看護」専用フィールドは **追加しない。**  
+現行の学生入力画面、プレビュー、印刷、教員閲覧の正本はカードである。
 
-### 主評価対象（Final）
+### 主評価対象（Cards）
 
-- `finalForm.<patternKey>.informationSO`
-- `finalForm.<patternKey>.interpretationAnalysisCareNeed`
+- `informationCards`（`content`, `soType`, `patternKeys`, `status`）
+- `assessmentCards`（`interpretation`, `evidenceInformationIds`, `patternKey`, `status`）
 
-`interpretationAnalysisCareNeed` は UI 上「解釈・分析・援助の必要性」が **同一フィールド** に存在する。  
+思考過程は次の順で読む。
+
+```text
+情報カード
+  → 根拠選択（evidenceInformationIds）
+  → 解釈・分析・予測・必要な看護（interpretation）
+```
+
+`interpretation` は UI 上、解釈・分析・予測・必要な看護が **同一フィールド** に存在する。  
 AI は文章から次の論理的接続を読む。
 
 ```text
@@ -167,15 +176,26 @@ AI は文章から次の論理的接続を読む。
 ```
 
 フィールドが分かれていないことを理由に、③を評価対象外にしない。  
-同時に、援助・看護の **羅列だけ**を③の高到達としない（§2・§3）。
-
-### 補助証拠（Cards）
-
-- Information Cards / Assessment Cards は、思考過程を **補助的に確認する材料** とする。
-- **Final = 主評価対象**
-- **Cards = 補助証拠**
+同時に、援助・看護の **羅列だけ**を③の高到達としない（§2・§3）。  
+根拠を選択しているだけで高評価にしない。根拠と解釈の意味的な整合性を確認する。
 
 カード枚数そのものでは加点しない。
+
+### 評価必須資料から外すもの（講義版）
+
+- `finalForm.informationSO`
+- `finalForm.interpretationAnalysisCareNeed`
+- `assessmentCards.classification`
+- `assessmentCards.needMoreInformation`
+
+これらの空欄を理由に減点しない。評価不能にもしない。  
+不足情報への気づきは、専用欄の有無ではなく、実際の記述から確認できる範囲で評価する。
+
+### 旧形式との互換
+
+旧形式でカードが無く `finalForm` に学生記述がある提出は、その Final 記述を評価資料として読んでよい。  
+カードがある提出では、Final が空でもカードを主評価資料とする。  
+提出 snapshot から `finalForm` や互換フィールドを物理削除しない。
 
 ---
 
@@ -220,7 +240,7 @@ AI は答えを書かない。学生が現在いる思考段階の **「一つ�
 
 - 11 パターンすべてに同じ深さを要求しない。
 - 患者理解上重要なパターンで深く考えられていることを評価する。
-- Final 等の既存データを横断して、パターンを越えた患者理解が始まっているかを見る。
+- カードの既存データを横断して、パターンを越えた患者理解が始まっているかを見る。
 - Form3 段階では **「関連図が完成している」とは評価しない。**
 
 位置づけ:
@@ -317,9 +337,9 @@ Nurse Compass における評価の目的は、完成した文章の採点では
 
 | 本書の用語 | 既存コード / 文書上の対応 |
 |------------|---------------------------|
-| Final | `finalForm.<patternKey>.informationSO` / `interpretationAnalysisCareNeed` |
-| 援助の必要性（UI） | `interpretationAnalysisCareNeed`（解釈と同一フィールド） |
-| Information / Assessment Cards | Form3 V2 `informationCards` / `assessmentCards` |
+| Final（互換・必須ではない） | `finalForm.<patternKey>.informationSO` / `interpretationAnalysisCareNeed` |
+| 援助の必要性（UI） | `assessmentCards.interpretation`（解釈と同一フィールド） |
+| Information / Assessment Cards | Form3 V2 `informationCards` / `assessmentCards`（主評価資料） |
 | 11 パターン | `Form3PatternKey`（Gordon 11） |
 | 下位レンズ | 既存 `ASSESSMENT_RUBRIC_KEYS`（7） |
 | staging / 教員採用 | `03` / `05` および共通アーキテクチャ |
@@ -333,3 +353,4 @@ Nurse Compass における評価の目的は、完成した文章の採点では
 | 版 | 日付 | 内容 |
 |----|------|------|
 | form3-policy-1 | 2026-09-02 | 初版。Form3 上位三軸・5 段階・7 レンズ・Coach・Gold・禁止事項を固定。`02` は変更しない |
+| form3-policy-2 | 2026-12-31 | 講義版の入力・印刷・教員閲覧に合わせ、カードを主評価資料とする。`finalForm` / `classification` / `needMoreInformation` は必須資料から外す。7観点・到達基準・配点は維持。適用版 `2026.6` |

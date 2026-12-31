@@ -183,7 +183,7 @@ export const FORM2_AI_EVAL_REQUIRED_SCOPE: AssessmentSubmissionScope = {
 };
 
 /**
- * AI評価 Package 用: 様式3段階の必須 / デフォルト scope（policy 2026.5 / 07・08）。
+ * AI評価 Package 用: 様式3段階の必須 / デフォルト scope（policy 2026.6 / 07・08）。
  * - includeForm3 = 必須 ON
  * - Form2 / reflections / PU / notebook cards / evidence = デフォルト OFF（required ではない）
  * - form3Scope はマイルストーン DB 設定を保持（ここには含めない）
@@ -284,7 +284,7 @@ function resolveForm3ScopeForAiEvaluationPackage(
     warnings.push({
       code: "information_cards_in_scope_against_policy",
       message:
-        "Form3 AI評価ではノートブック横断の情報カードは対象外です（Form3 内 Cards は includeForm3 経由で補助証拠として残ります）。Package 生成時に includeInformationCards を OFF に補正します。",
+        "Form3 AI評価ではノートブック横断の情報カードは対象外です（Form3 内 Cards は includeForm3 経由で主評価資料として残ります）。Package 生成時に includeInformationCards を OFF に補正します。",
     });
   }
   if (scope.includeEvidenceLinks) {
@@ -301,7 +301,7 @@ function resolveForm3ScopeForAiEvaluationPackage(
     warnings.push({
       code: "form3_patient_understanding_opt_in",
       message:
-        "Form3 AI評価で患者理解が scope ON です（デフォルト外の明示 opt-in）。主評価は Form3 Final のままです。",
+        "Form3 AI評価で患者理解が scope ON です（デフォルト外の明示 opt-in）。主評価は Form3 の情報カードとアセスメントカードのままです。",
     });
   }
 
@@ -496,7 +496,7 @@ export function buildStudentVisibleScopeDescription(
     !scope.includeFieldReflections &&
     !scope.includeInformationCards;
   if (isForm3Stage) {
-    return "提出時点のスナップショットのうち、様式3（Finalを主評価・Cardsを補助証拠）を評価に用いる。ノートブック横断カード・evidence_links は用いない。";
+    return "提出時点のスナップショットのうち、様式3（情報カードとアセスメントカードを主評価資料）を評価に用いる。ノートブック横断カード・evidence_links は用いない。finalForm の空欄だけでは評価不能にしない。";
   }
   return "提出時点のスナップショットのうち、課題scopeに含まれる成果物と理解形成工程のみを評価に用いる。様式2段階では看護計画・援助は評価しない。";
 }

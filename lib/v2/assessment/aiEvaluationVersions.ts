@@ -6,8 +6,8 @@ export const AI_EVAL_RESULT_SCHEMA_VERSION = 1 as const;
 /** Form2 政策（02 / 2026.4）。既存定数名・値は後方互換のため維持。 */
 export const AI_EVAL_FORM2_COMPASS_POLICY_VERSION = "2026.4" as const;
 
-/** Form3 政策（07 / 2026.5）。 */
-export const AI_EVAL_FORM3_COMPASS_POLICY_VERSION = "2026.5" as const;
+/** Form3 政策（07 / 2026.6）。カードを主評価資料とする。rubric 3 は維持。 */
+export const AI_EVAL_FORM3_COMPASS_POLICY_VERSION = "2026.6" as const;
 
 /**
  * Form2 向け既定 policy version（後方互換エイリアス）。
@@ -40,7 +40,7 @@ export function isForm3AiEvalMilestone(
 
 /**
  * milestone_type → compass_policy_version。
- * form3_* のみ 2026.5。それ以外（form2 / final / custom / 欠落 / 別名）は 2026.4。
+ * form3_* のみ 2026.6。それ以外（form2 / final / custom / 欠落 / 別名）は 2026.4。
  *
  * 注: ユーザー仕様の form2_progress / form2_complete は現行 DB enum に無いが、
  * Form2 政策への安全なエイリアスとして 2026.4 に解決する。

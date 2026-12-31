@@ -11,7 +11,12 @@ import { AI_EVAL_FORM2_COMPASS_POLICY_VERSION, AI_EVAL_FORM3_COMPASS_POLICY_VERS
 import { DIMENSION_STATUSES, RELATED_DIAGRAM_AI_DIMENSION_KEYS } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiResultValidate";
 import { RELATED_DIAGRAM_AI_POLICY_VERSION, RELATED_DIAGRAM_AI_RUBRIC_VERSION } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiVersions";
 import { RELATED_DIAGRAM_DIAGNOSTIC_KEYS } from "@/lib/v2/relatedDiagram/relatedDiagramRubric";
-import { maskObviousPiiInText } from "@/lib/v2/assessment/aiExportAnonymize";
+import {
+  form3HasEvaluableStudentWriting,
+  projectForm3EvaluationMaterials,
+} from "@/lib/v2/assessment/form3EvaluationMaterials";
+
+export const CASE_PATIENT_LABEL = "患者A";
 
 const IDENTITY_KEYS = new Set([
   "student",
@@ -23,11 +28,94 @@ const IDENTITY_KEYS = new Set([
   "display_name",
   "loginId",
   "login_id",
-  "patientName",
   "patient_name",
   "studentRef",
   "submittedAt",
 ]);
+
+const STRUCTURED_ID_KEYS = new Set([
+  "id",
+  "cardId",
+  "cardIds",
+  "sourceId",
+  "sourceCardId",
+  "targetCardId",
+  "connectionId",
+  "connectionIds",
+  "evidenceInformationIds",
+  "candidateEvidenceInformationIds",
+  "form3Refs",
+  "form3Ref",
+  "informationCardId",
+  "information_card_id",
+  "anonymousEvalId",
+  "exportId",
+  "patientId",
+  "caseId",
+  "stableMigrationKey",
+  "sourceRecordId",
+  "nursingProblemCardId",
+  "supportingCardId",
+  "resultProblemCardId",
+  "integrationId",
+  "sourceProblemCardId",
+  "knowledgeVersion",
+  "relatedDiagramVersion",
+  "patternKey",
+  "patternKeys",
+  "sourcePattern",
+  "sourcePatterns",
+]);
+
+const FREE_TEXT_KEYS = new Set([
+  "content",
+  "overview_text",
+  "overviewText",
+  "reflection_text",
+  "reflectionText",
+  "diagnosis",
+  "pastHistory",
+  "chiefComplaint",
+  "admissionType",
+  "developmentalHistory",
+  "familyBackground",
+  "schoolHistory",
+  "employmentHistory",
+  "beforeOnset",
+  "subsequentCourse",
+  "currentAdmissionCourse",
+  "currentCondition",
+  "currentLife",
+  "firstAdmission",
+  "insight",
+  "medicationRecognition",
+  "dischargeThoughts",
+  "policy",
+  "goal",
+  "medication",
+  "program",
+  "policyAndContent",
+  "interpretation",
+  "classification",
+  "needMoreInformation",
+  "informationSO",
+  "interpretationAnalysisCareNeed",
+  "sourceLabel",
+  "sourceReference",
+  "note",
+  "notes",
+  "comment",
+  "text",
+  "body",
+  "message",
+  "description",
+  "title",
+  "sourceExcerpt",
+  "selectedText",
+  "editedText",
+]);
+
+const HONORIFICS = ["さん", "様", "氏", "ちゃん", "くん", "殿"];
 
 export type CombinedArtifactStatus = "saved" | "not_saved";
 
@@ -43,6 +131,7 @@ export type CombinedEvaluationMaterial = {
   patientUnderstanding: unknown | null;
   relatedDiagram: unknown | null;
   redact: string[];
+  patientName?: string | null;
 };
 
 export function anonymousEvalId(secret: string, targetKey: string): string {
@@ -56,10 +145,19 @@ export const FINAL_COMBINED_AI_PROMPT = [
   `関連図は policy ${RELATED_DIAGRAM_AI_POLICY_VERSION}、rubric ${RELATED_DIAGRAM_AI_RUBRIC_VERSION}。`,
   `様式2と様式3は、既存の7観点 ${ASSESSMENT_RUBRIC_KEYS.join(", ")} ごとに score（1〜5）と rationale と citations を書く。`,
   "根拠が足りない観点は score を null にし、rationale にその理由を書く。0は使わない。",
+  "様式3の主評価資料は informationCards と assessmentCards です。evidenceInformationIds で選ばれた根拠と interpretation を読み、情報カードから根拠、解釈、分析、予測、必要な看護への思考過程を確認してください。",
+  "finalForm、classification、needMoreInformation は現行講義版の必須資料ではありません。これらの空欄だけで減点したり、様式3を unevaluable にしたりしないでください。",
+  "旧形式でカードが無く finalForm に学生記述がある場合は、互換として Final を読んでください。カードがある場合は Final が空でもカードを読んでください。",
+  "情報量、文字数、カード枚数、専門用語の多さでは評価しないでください。全11パターンに同じ深度を要求しないでください。医学知識の豊富さだけで評価しないでください。",
+  "患者固有の情報に基づく解釈を重視してください。根拠を選択しているだけで高評価にしないでください。根拠と解釈の意味的な整合性を確認してください。",
+  "専門用語が少なくても思考が成立していれば評価してください。学生が記述していない内容を補完しないでください。評価資料から確認できないことと能力不足を区別してください。",
+  "不足情報への気づきは、専用欄の有無ではなく、実際の記述から確認できる範囲で評価してください。",
+  "思考の連続性は、様式2の患者理解、様式3の情報整理・根拠・解釈、関連図のパターンを越えた統合、患者理解の深化・更新、看護問題の焦点化と優先順位の順で確認してください。連続性に点数は付けません。",
   "関連図の4軸は form3_visualization, cross_pattern_integration, understanding_update, nursing_focus の状態だけを書く。",
   "この4軸に点数を付けない。教員のRD-1〜4とは別の軸なので、番号で対応させない。",
   "関連図の level は総合到達の1〜5であり、4軸の点数化ではない。根拠が足りなければ level を null、reviewStatus を REQUIRED にする。",
   "関連図には判定理由、cardIds、connectionIds、form3Refs、reviewStatus、teacherCheckItems を残す。",
+  "様式3の情報カード参照が欠損していても、欠損自体では減点しないでください。使えない参照は評価根拠にせず、影響を teacherCheckItems に残してください。",
   "最終総括も同じ7観点を使う。根拠がある観点だけ score を置く。足りない観点は null と理由にする。",
   "観点を合計しない。重みを新しく作らない。総合点を出さない。",
   "保存されていない資料は status を unevaluable にし、点数も推測も書かない。",
@@ -90,24 +188,92 @@ export function redactContextualIdentifiers(value: string): string {
     .replace(familyNamePattern(), "[FAMILY_NAME]");
 }
 
-function redactText(value: string, secrets: string[]): string {
-  let next = redactContextualIdentifiers(maskObviousPiiInText(value));
+export function maskFreeTextPii(value: string): string {
+  let next = value.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[EMAIL]");
+  next = next.replace(/(?:\+?81[-‐−– ]?)?0\d{1,4}[-‐−–]\d{1,4}[-‐−–]\d{3,4}/g, "[PHONE]");
+  next = next.replace(/(?:電話|TEL|Tel|tel)[：:\s]*0\d{1,4}[-‐−– ]?\d{1,4}[-‐−– ]?\d{3,4}/g, "[PHONE]");
+  next = next.replace(/(?:学籍番号|学番|学生番号|個人ID|ログインID|login\s*id)[：:\s]*[A-Za-z0-9_\-]{2,32}/gi, "[STUDENT_ID]");
+  next = next.replace(/(?:氏名|名前|学生名|フルネーム)[：:\s]*[^\s、。，,\n]{1,20}/g, "[NAME]");
+  return redactContextualIdentifiers(next);
+}
+
+function patientNameVariants(name: string): string[] {
+  const trimmed = name.trim();
+  if (trimmed.length < 2 || trimmed === CASE_PATIENT_LABEL || trimmed === "患者Ａ" || trimmed === "A" || trimmed === "SP-001") {
+    return [];
+  }
+  const variants = new Set<string>([trimmed, trimmed.replace(/\s+/g, ""), `患者${trimmed}`, `患者 ${trimmed}`]);
+  for (const honorific of HONORIFICS) {
+    variants.add(`${trimmed}${honorific}`);
+    variants.add(`${trimmed} ${honorific}`);
+  }
+  return [...variants].sort((left, right) => right.length - left.length);
+}
+
+function shortPatientHonorificVariants(name: string): string[] {
+  const trimmed = name.trim();
+  if (trimmed.length !== 1 || trimmed === "A" || trimmed === "Ａ") return [];
+  const variants = new Set<string>();
+  for (const honorific of HONORIFICS) {
+    variants.add(`${trimmed}${honorific}`);
+    variants.add(`${trimmed} ${honorific}`);
+    variants.add(`患者${trimmed}${honorific}`);
+  }
+  return [...variants];
+}
+
+export function cohortPatientNames(materials: CombinedEvaluationMaterial[]): string[] {
+  const names = new Set<string>();
+  for (const material of materials) {
+    for (const variant of patientNameVariants(material.patientName ?? "")) {
+      names.add(variant);
+    }
+    for (const variant of shortPatientHonorificVariants(material.patientName ?? "")) {
+      names.add(variant);
+    }
+  }
+  return [...names].sort((left, right) => right.length - left.length);
+}
+
+function normalizeCasePatientLabels(value: string): string {
+  let next = value.replace(/患者\s*[AＡ]/g, CASE_PATIENT_LABEL);
+  for (const honorific of HONORIFICS) {
+    next = next.split(`Ａ${honorific}`).join(`${CASE_PATIENT_LABEL}${honorific}`);
+    next = next.split(`Ａ ${honorific}`).join(`${CASE_PATIENT_LABEL}${honorific}`);
+  }
+  return next;
+}
+
+function redactFreeText(value: string, secrets: string[]): string {
+  let next = normalizeCasePatientLabels(maskFreeTextPii(value));
   for (const secret of secrets) {
     const trimmed = secret.trim();
-    if (trimmed.length < 2) continue;
+    if (trimmed.length < 2 || trimmed === CASE_PATIENT_LABEL) continue;
     next = next.split(trimmed).join("[REDACTED]");
   }
   return next;
 }
 
-function sanitize(value: unknown, secrets: string[]): unknown {
-  if (typeof value === "string") return redactText(value, secrets);
-  if (Array.isArray(value)) return value.map((item) => sanitize(item, secrets));
+function sanitize(value: unknown, secrets: string[], key = ""): unknown {
+  if (STRUCTURED_ID_KEYS.has(key)) return value;
+  if (typeof value === "string") {
+    return FREE_TEXT_KEYS.has(key) ? redactFreeText(value, secrets) : value;
+  }
+  if (Array.isArray(value)) {
+    if (FREE_TEXT_KEYS.has(key)) {
+      return value.map((item) => (typeof item === "string" ? redactFreeText(item, secrets) : sanitize(item, secrets)));
+    }
+    return value.map((item) => sanitize(item, secrets));
+  }
   if (!value || typeof value !== "object") return value;
   const out: Record<string, unknown> = {};
-  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    if (IDENTITY_KEYS.has(key)) continue;
-    out[key] = sanitize(child, secrets);
+  for (const [childKey, child] of Object.entries(value as Record<string, unknown>)) {
+    if (IDENTITY_KEYS.has(childKey)) continue;
+    if (childKey === "patientName") {
+      out[childKey] = CASE_PATIENT_LABEL;
+      continue;
+    }
+    out[childKey] = sanitize(child, secrets, childKey);
   }
   return out;
 }
@@ -121,24 +287,31 @@ function artifact(value: unknown, secrets: string[]) {
 }
 
 export function buildFinalCombinedAiDocument(materials: CombinedEvaluationMaterial[]) {
+  const cohortNames = cohortPatientNames(materials);
   return {
     kind: "final_combined_evaluation",
     externalSend: false,
     prompt: FINAL_COMBINED_AI_PROMPT,
     resultSchema: finalCombinedAiResultSchema(),
-    students: materials.map((material) => ({
-      anonymousEvalId: material.anonymousEvalId,
-      source: material.source,
-      label: material.source === "unsubmitted_teacher_capture"
-        ? "教員取得・未提出者評価資料"
-        : "提出済み評価資料",
-      form2: artifact(material.form2, material.redact),
-      form3: artifact(material.form3, material.redact),
-      informationCards: artifact(material.informationCards, material.redact),
-      evidence: artifact(material.evidenceLinks, material.redact),
-      patientUnderstanding: artifact(material.patientUnderstanding, material.redact),
-      relatedDiagram: artifact(material.relatedDiagram, material.redact),
-    })),
+    students: materials.map((material) => {
+      const secrets = [...material.redact, ...cohortNames];
+      return {
+        anonymousEvalId: material.anonymousEvalId,
+        source: material.source,
+        label: material.source === "unsubmitted_teacher_capture"
+          ? "教員取得・未提出者評価資料"
+          : "提出済み評価資料",
+        form2: artifact(material.form2, secrets),
+        form3: artifact(material.form3, secrets),
+        form3EvaluationMaterials: material.form3 == null
+          ? { status: "not_saved" as const, body: null }
+          : { status: "saved" as const, body: sanitize(projectForm3EvaluationMaterials(material.form3), secrets) },
+        informationCards: artifact(material.informationCards, secrets),
+        evidence: artifact(material.evidenceLinks, secrets),
+        patientUnderstanding: artifact(material.patientUnderstanding, secrets),
+        relatedDiagram: artifact(material.relatedDiagram, secrets),
+      };
+    }),
   };
 }
 
@@ -164,6 +337,34 @@ export function scanAnonymizedText(text: string, secrets: string[]): {
     workplace: text.match(workplacePattern())?.length ?? 0,
     familyName: text.match(familyNamePattern())?.length ?? 0,
   };
+}
+
+export function collectFreeText(value: unknown, key = "", out: string[] = []): string[] {
+  if (STRUCTURED_ID_KEYS.has(key)) return out;
+  if (typeof value === "string") {
+    if (FREE_TEXT_KEYS.has(key) || key === "patientName") out.push(value);
+    return out;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectFreeText(item, key, out);
+    return out;
+  }
+  if (!value || typeof value !== "object") return out;
+  for (const [childKey, child] of Object.entries(value as Record<string, unknown>)) {
+    collectFreeText(child, childKey, out);
+  }
+  return out;
+}
+
+export function scanAnonymizedDocument(document: unknown, secrets: string[]): ReturnType<typeof scanAnonymizedText> & {
+  shortPatientNameHits: number;
+} {
+  const text = collectFreeText(document).join("\n");
+  const scan = scanAnonymizedText(text, secrets.filter((secret) => secret.trim().length >= 2));
+  const shortPatientNameHits = secrets
+    .filter((secret) => secret.trim().length === 1)
+    .reduce((count, secret) => count + (text.split(secret.trim()).length - 1), 0);
+  return { ...scan, shortPatientNameHits };
 }
 
 export function splitFinalCombinedAiDocument<T extends { students: unknown[] }>(
@@ -338,6 +539,7 @@ export function validateFinalCombinedAiResults(input: {
   results: unknown;
   expectedIds: string[];
   coverage: "complete" | "partial";
+  form3ByAnonymousId?: Record<string, unknown>;
 }): { ok: true; results: Array<Record<string, unknown>> } | { ok: false; issues: CombinedAiIssue[] } {
   const issues: CombinedAiIssue[] = [];
   if (!Array.isArray(input.results)) {
@@ -362,6 +564,14 @@ export function validateFinalCombinedAiResults(input: {
     }
     seen.add(id);
     readStudentResult(item, issues);
+    const form3 = input.form3ByAnonymousId?.[id];
+    if (
+      form3HasEvaluableStudentWriting(form3) &&
+      isRecord(item.form3) &&
+      item.form3.status === "unevaluable"
+    ) {
+      push(issues, "form3_materials", "様式3に学生記述があるため、Final欄が空でも評価不能にはできません。");
+    }
     accepted.push({ ...item, autoFinalize: false, autoReturn: false, unsubmittedPenalty: false });
   }
   if (input.coverage === "complete") {

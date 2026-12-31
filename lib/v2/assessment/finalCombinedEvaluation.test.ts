@@ -8,10 +8,12 @@ import {
   anonymousEvalId,
   buildFinalCombinedAiDocument,
   readFinalCombinedAiImport,
+  scanAnonymizedDocument,
   scanAnonymizedText,
   splitFinalCombinedAiDocument,
   validateFinalCombinedAiResults,
 } from "@/lib/v2/assessment/finalCombinedEvaluation";
+import { inspectCombinedEvaluationDocument } from "@/lib/v2/assessment/finalCombinedAiIntegrity";
 import { redisplayCombinedAiCandidate } from "@/lib/v2/assessment/finalCombinedAiRedisplay";
 import { exampleFinalCombinedAiImport, exampleFinalCombinedMaterials } from "@/lib/v2/assessment/finalCombinedEvaluationExamples";
 
@@ -34,14 +36,25 @@ const document = buildFinalCombinedAiDocument([
     informationCards: [{ content: `学籍番号 ${number}` }],
     evidenceLinks: [],
     patientUnderstanding: { overviewText: "全体像" },
-    relatedDiagram: { graph: { cards: [{ text: "睡眠" }] } },
-    redact: [name, "架空花子", number, "患者A"],
+    relatedDiagram: {
+      savedAt: "2026-09-24T07:11:44.779091+00:00",
+      graph: {
+        cards: [{ id: "01234567-89ab-4cde-8012-3456789abcde", text: "睡眠" }],
+        connections: [{
+          id: "0a1b2c3d-4e5f-6789-abcd-ef0123456789",
+          sourceCardId: "01234567-89ab-4cde-8012-3456789abcde",
+          targetCardId: "form3-payload:mig-info-v1:sleep_rest",
+        }],
+      },
+    },
+    redact: [name, "架空花子", number],
+    patientName: "患者A",
   },
   {
     anonymousEvalId: unsubmitted,
     source: "unsubmitted_teacher_capture",
     form2: {
-      basicInformation: { diagnosis: "保存済み" },
+      basicInformation: { patientName: "架空患者", diagnosis: "保存済み" },
       history: { schoolHistory: "山田高校に通っていた", familyBackground: "母：花子", employmentHistory: "株式会社南で働いていた" },
     },
     form3: null,
@@ -50,12 +63,15 @@ const document = buildFinalCombinedAiDocument([
     patientUnderstanding: null,
     relatedDiagram: null,
     redact: [name, number],
+    patientName: "架空患者",
   },
 ]);
 
 const body = JSON.stringify(document);
-const scan = scanAnonymizedText(body, [name, "架空花子", number, "患者A"]);
+const scan = scanAnonymizedText(body, [name, "架空花子", number]);
+const freeScan = scanAnonymizedDocument(document, [name, "架空花子", number, "架空患者"]);
 assert.equal(scan.knownIdentity, 0);
+assert.equal(freeScan.knownIdentity, 0);
 assert.equal(scan.email, 0);
 assert.equal(scan.phone, 0);
 assert.equal(scan.school, 0);
@@ -66,15 +82,94 @@ assert.equal(body.includes("[WORKPLACE]"), true);
 assert.equal(body.includes("[FAMILY_NAME]"), true);
 assert.equal(body.includes(name), false);
 assert.equal(body.includes(number), false);
-assert.equal(body.includes("患者A"), false);
+assert.equal(body.includes("架空患者"), false);
+assert.equal((document.students[0].form2.body as { basicInformation: { patientName: string } }).basicInformation.patientName, "患者A");
+assert.equal((document.students[1].form2.body as { basicInformation: { patientName: string } }).basicInformation.patientName, "患者A");
 assert.equal(body.includes("統合失調症"), true);
+assert.equal(body.includes("01234567-89ab-4cde-8012-3456789abcde"), true);
+assert.equal(body.includes("0a1b2c3d-4e5f-6789-abcd-ef0123456789"), true);
+assert.equal(body.includes("form3-payload:mig-info-v1:sleep_rest"), true);
+assert.equal(body.includes("2026-09-24T07:11:44.779091+00:00"), true);
+assert.equal(body.includes("[PHONE]"), false);
+
+const shortName = buildFinalCombinedAiDocument([{
+  anonymousEvalId: submitted,
+  source: "submitted",
+  form2: { basicInformation: { patientName: "X", diagnosis: "X症候群と記載" } },
+  form3: null,
+  informationCards: [],
+  evidenceLinks: [],
+  patientUnderstanding: null,
+  relatedDiagram: null,
+  redact: [],
+  patientName: "X",
+}]);
+assert.equal((shortName.students[0].form2.body as { basicInformation: { diagnosis: string } }).basicInformation.diagnosis, "X症候群と記載");
+assert.equal(scanAnonymizedDocument(shortName, ["X"]).shortPatientNameHits > 0, true);
+const shortHonorific = buildFinalCombinedAiDocument([{
+  anonymousEvalId: submitted,
+  source: "submitted",
+  form2: { basicInformation: { patientName: "X", diagnosis: "Xさんの経過とX症候群" } },
+  form3: null,
+  informationCards: [],
+  evidenceLinks: [],
+  patientUnderstanding: null,
+  relatedDiagram: null,
+  redact: [],
+  patientName: "X",
+}]);
+assert.equal((shortHonorific.students[0].form2.body as { basicInformation: { diagnosis: string } }).basicInformation.diagnosis.includes("Xさん"), false);
+assert.equal((shortHonorific.students[0].form2.body as { basicInformation: { diagnosis: string } }).basicInformation.diagnosis.includes("X症候群"), true);
+const caseLabel = buildFinalCombinedAiDocument([{
+  anonymousEvalId: submitted,
+  source: "submitted",
+  form2: { basicInformation: { patientName: "Ａ", diagnosis: "患者ＡとＡさんの経過" } },
+  form3: null,
+  informationCards: [],
+  evidenceLinks: [],
+  patientUnderstanding: null,
+  relatedDiagram: null,
+  redact: [],
+  patientName: "Ａ",
+}]);
+assert.equal((caseLabel.students[0].form2.body as { basicInformation: { diagnosis: string } }).basicInformation.diagnosis, "患者Aと患者Aさんの経過");
+
+const honorific = buildFinalCombinedAiDocument([{
+  anonymousEvalId: submitted,
+  source: "submitted",
+  form2: { basicInformation: { patientName: "架空花子", diagnosis: "架空花子さんの経過" } },
+  form3: { informationCards: [{ id: "info-1", content: "架空花子様は眠れた" }], assessmentCards: [{ id: "assess-1", evidenceInformationIds: ["info-1"], interpretation: "解釈" }] },
+  informationCards: [],
+  evidenceLinks: [],
+  patientUnderstanding: { overviewText: "全体像" },
+  relatedDiagram: { graph: { cards: [{ id: "info-1", text: "睡眠" }], connections: [] } },
+  redact: [],
+  patientName: "架空花子",
+}]);
+assert.equal(JSON.stringify(honorific).includes("架空花子"), false);
+const integrity = inspectCombinedEvaluationDocument([{
+  anonymousEvalId: submitted,
+  source: "submitted",
+  form2: honorific.students[0].form2,
+  form3: { informationCards: [{ id: "info-1", content: "架空花子様は眠れた" }], assessmentCards: [{ id: "assess-1", evidenceInformationIds: ["info-1"], interpretation: "解釈" }] },
+  relatedDiagram: { graph: { cards: [{ id: "info-1", text: "睡眠" }], connections: [] } },
+  informationCards: [],
+  evidenceLinks: [],
+}], honorific);
+assert.equal(integrity.exportChangedIds, 0);
+assert.equal(integrity.phoneDamagedIds, 0);
+assert.equal(integrity.exportLostCardRefs, 0);
+assert.equal(integrity.originalMissingCardRefs, 0);
 assert.equal(document.students[1].form3.status, "not_saved");
 assert.equal(document.students[1].relatedDiagram.status, "not_saved");
 assert.equal(document.students[1].label, "教員取得・未提出者評価資料");
 assert.equal(document.externalSend, false);
 assert.match(document.prompt, /未提出であること自体では減点しない/);
 assert.match(document.prompt, /2026\.4/);
-assert.match(document.prompt, /2026\.5/);
+assert.match(document.prompt, /2026\.6/);
+assert.match(document.prompt, /informationCards と assessmentCards/);
+assert.match(document.prompt, /Final が空でもカードを読んでください/);
+assert.equal(document.students[0].form3EvaluationMaterials.status, "saved");
 assert.match(document.prompt, /rd\.2026\.1/);
 assert.equal("totalScore" in document.resultSchema, false);
 
@@ -150,6 +245,26 @@ assert.equal(penalized.ok, false);
 if (!penalized.ok) {
   assert.equal(penalized.issues.some((issue) => issue.code === "forbidden_decision"), true);
   assert.equal(penalized.issues.some((issue) => issue.code === "not_saved_score" || issue.code === "score"), true);
+}
+
+const emptyFinalWithCards = validateFinalCombinedAiResults({
+  coverage: "partial",
+  expectedIds: [submitted],
+  form3ByAnonymousId: {
+    [submitted]: {
+      informationCards: [{ id: "info-1", content: "夜間に目が覚める", status: "active" }],
+      assessmentCards: [{ id: "assess-1", interpretation: "休息が足りない可能性がある", evidenceInformationIds: ["info-1"], status: "draft" }],
+      finalForm: { sleep_rest: { informationSO: "", interpretationAnalysisCareNeed: "" } },
+    },
+  },
+  results: [{
+    ...envelope.results[0],
+    form3: { status: "unevaluable", unevaluableReason: "Final欄が空" },
+  }],
+});
+assert.equal(emptyFinalWithCards.ok, false);
+if (!emptyFinalWithCards.ok) {
+  assert.equal(emptyFinalWithCards.issues.some((issue) => issue.code === "form3_materials"), true);
 }
 
 const foreign = readFinalCombinedAiImport({ results: envelope.results });

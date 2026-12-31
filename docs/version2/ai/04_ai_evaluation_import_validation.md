@@ -226,3 +226,14 @@ adopt 前にサーバーが検証:
 ## 12. エラーメッセージ方針
 
 教員向け日本語。invalid は採用不可、warning は確認後に採用可を明示。TTL 超過は「評価リクエストの有効期限切れ」を明示。
+
+---
+
+## 13. Form3 評価資料（policy 2026.6）
+
+取込結果の schema は変えない。検証時の読み方だけを現行入力に合わせる。
+
+- 様式3の主評価資料は `informationCards` と `assessmentCards`（`evidenceInformationIds` / `interpretation`）
+- `finalForm` / `classification` / `needMoreInformation` が空でも、カードに記述があれば様式3を `unevaluable` にしてはならない
+- 旧形式でカードが無く Final に記述がある提出は互換として評価できる
+- 関連図の参照欠損だけでは減点しない。教員確認事項に残す

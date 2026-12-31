@@ -199,9 +199,9 @@ test("T3 Form3 に Form2 の看護評価対象外文言が無い", () => {
   }
 });
 
-test("T4 Form3 excluded は Cards を補助証拠として許容する", () => {
+test("T4 Form3 excluded は Form3 内 Cards を主評価資料として残す", () => {
   const excl = excluded(buildPkg("form3_progress", scopeAll())).join("\n");
-  assert.ok(excl.includes("補助証拠"));
+  assert.ok(excl.includes("主評価資料"));
   assert.ok(excl.includes("informationCards"));
   assert.equal(excl.includes("様式2段階の評価対象外"), false);
 });

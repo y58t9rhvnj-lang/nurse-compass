@@ -1,7 +1,7 @@
 /**
  * Form3 専用 AiEvaluationPackage 固定ブロック（policy / rubric focus / instructions）。
  * 正本: docs/version2/ai/07_form3_ai_evaluation_policy.md
- * compass_policy_version: 2026.5
+ * compass_policy_version: 2026.6
  *
  * Form2 用 aiEvaluationPackageStaticContent.ts の文言は変更・再エクスポートしない。
  * Gold 宣言のみ Form2 モジュールから共有参照する。
@@ -33,7 +33,7 @@ const FORM3_RUBRIC_FOCUS: Record<AssessmentRubricKey, string> = {
   interpretation_analysis:
     "②解釈・予測: 患者に現在起きていること、その意味・可能性（および今後起こり得る可能性への言及）を、断定に固定せず考えているか。",
   clarity_of_evidence:
-    "②根拠: 解釈・判断が提出された患者情報（主に Final、補助として Cards）に基づいているか。",
+    "②根拠: 解釈・判断が提出された患者情報（情報カードと、assessmentCards.evidenceInformationIds で選ばれた根拠）に基づいているか。根拠を選んでいるだけで高評価にしない。",
   awareness_of_gaps:
     "②および深化: 不足情報・別可能性・不確実性・確認すべき情報（判断に追加情報が必要であることの適切な認識を含む）に気づいているか。",
   patient_understanding:
@@ -97,7 +97,7 @@ export function buildForm3AiEvaluationCompassPolicy(): Record<string, unknown> {
       "全学生へ同じ定型フィードバックやGold不足項目の一斉転記をすること",
     ],
     evaluation_target:
-      "Form3のFinal（主評価対象）とCards（補助証拠）を、上位三軸①情報整理→②関連づけ・解釈・予測→③必要な看護への展開に照らして読む。7項目はその確認観点。看護行為の羅列やカード枚数そのものは加点しない。",
+      "Form3の情報カードとアセスメントカードを主評価資料として、情報カード→根拠選択→解釈・分析・予測・必要な看護の思考過程を読む。finalForm・classification・needMoreInformation の空欄では減点せず、評価不能にもしない。旧形式でカードが無く Final に記述がある場合は互換として Final を読む。7項目はその確認観点。看護行為の羅列やカード枚数そのものは加点しない。",
     authority:
       "AI結果は教員の確定評価ではない。staging経由で教員が採用・修正・却下する。",
     gold_declaration: AI_EVAL_GOLD_DECLARATION,
@@ -131,7 +131,7 @@ function form3ProgressStage(): Record<string, unknown> {
     focus:
       "様式3・形成評価（form3_progress）。上位評価軸は①情報整理／②関連づけ・解釈・予測／③必要な看護への展開。未完成であること自体を過度に減点しない。現在確認できる思考を評価し、次に考えるべき『一つ先』の問いを返す。③は芽が出ていれば認め、看護計画の完成を強制しない。",
     primary:
-      "現到達を7項目で確認する: Finalを主、Cardsを補助として、情報整理と関連づけ・解釈の芽を読む。記載の完成度やカード数で減点・加点しない。",
+      "現到達を7項目で確認する: 情報カードとアセスメントカードを主資料として、情報整理と関連づけ・解釈の芽を読む。記載の完成度やカード数で減点・加点しない。finalForm が空でも評価する。",
     secondary:
       "形成的フィードバック: strengths＝現在できている思考、supporting_information＝いま読み取れる患者の状態、gaps_or_alternatives＝不足・別可能性、next_questions＝一つ先を考える問い（看護計画・援助・観察の正解一覧は書かない）。",
     empty_thinking: AI_EVAL_FORM3_EMPTY_THINKING_STATEMENT,
@@ -158,7 +158,7 @@ function form3CompleteStage(): Record<string, unknown> {
     focus:
       "様式3・総括寄り評価（form3_complete）。到達像は①情報整理→②関連づけ・解釈・予測→③必要な看護への展開→深化。7項目はその観察レンズ。看護行為数・文章量・専門用語数では評価しない。",
     primary:
-      "①②を7項目で確認する: Finalを主、Cardsを補助として、必要情報の整理と、関連づけ・現在/今後の解釈・根拠の質を読む。11パターンすべてに同一深度を要求しない。",
+      "①②を7項目で確認する: 情報カードとアセスメントカードを主資料として、必要情報の整理と、関連づけ・現在/今後の解釈・根拠の質を読む。11パターンすべてに同一深度を要求しない。finalForm が空でも評価する。",
     secondary:
       "③と深化を7項目で確認する: 患者理解から必要な看護へ論理的に展開しているか。別可能性・不足・不確実性を認識し理解を更新できているか。学生フィードバックは strengths＝整理と関連づけ、supporting_information＝患者の状態、gaps_or_alternatives＝不足・別可能性・未更新、next_questions＝理解と看護を深める問い（計画・援助一覧の正解は禁止）。",
     empty_thinking: AI_EVAL_FORM3_EMPTY_THINKING_STATEMENT,

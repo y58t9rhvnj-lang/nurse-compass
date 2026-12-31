@@ -107,9 +107,9 @@ function stringifyStatic(pkg: ReturnType<typeof buildPkg>): string {
 // Version helpers
 // ---------------------------------------------------------------------------
 
-test("定数: Form2=2026.4 / Form3=2026.5 / 互換エイリアス一致", () => {
+test("定数: Form2=2026.4 / Form3=2026.6 / 互換エイリアス一致", () => {
   assert.equal(AI_EVAL_FORM2_COMPASS_POLICY_VERSION, "2026.4");
-  assert.equal(AI_EVAL_FORM3_COMPASS_POLICY_VERSION, "2026.5");
+  assert.equal(AI_EVAL_FORM3_COMPASS_POLICY_VERSION, "2026.6");
   assert.equal(AI_EVAL_COMPASS_POLICY_VERSION, "2026.4");
   assert.equal(AI_EVAL_COMPASS_POLICY_VERSION, AI_EVAL_FORM2_COMPASS_POLICY_VERSION);
 });
@@ -145,10 +145,10 @@ test("B: form2_complete / form2 → 2026.4 + Form2 StaticContent", () => {
   }
 });
 
-test("C: form3_progress → 2026.5 + Form3 StaticContent + progress instructions", () => {
+test("C: form3_progress → 2026.6 + Form3 StaticContent + progress instructions", () => {
   const pkg = buildPkg("form3_progress");
-  assert.equal(pkg.metadata.compass_policy_version, "2026.5");
-  assert.equal(pkg.compass_policy.version, "2026.5");
+  assert.equal(pkg.metadata.compass_policy_version, "2026.6");
+  assert.equal(pkg.compass_policy.version, "2026.6");
   assert.deepEqual(pkg.compass_policy, buildForm3AiEvaluationCompassPolicy());
   const stage = pkg.evaluation_instructions.evaluation_stage as {
     milestone_type: string;
@@ -166,10 +166,10 @@ test("C: form3_progress → 2026.5 + Form3 StaticContent + progress instructions
   );
 });
 
-test("D: form3_complete → 2026.5 + Form3 StaticContent + complete instructions", () => {
+test("D: form3_complete → 2026.6 + Form3 StaticContent + complete instructions", () => {
   const pkg = buildPkg("form3_complete");
-  assert.equal(pkg.metadata.compass_policy_version, "2026.5");
-  assert.equal(pkg.compass_policy.version, "2026.5");
+  assert.equal(pkg.metadata.compass_policy_version, "2026.6");
+  assert.equal(pkg.compass_policy.version, "2026.6");
   const stage = pkg.evaluation_instructions.evaluation_stage as {
     milestone_type: string;
     evaluation_mode: string;
@@ -303,11 +303,11 @@ test("J: package shape / schema version 互換", () => {
   }
 });
 
-test("progress/complete は同じ 2026.5 で instructions のみ差", () => {
+test("progress/complete は同じ 2026.6 で instructions のみ差", () => {
   const p = buildPkg("form3_progress");
   const c = buildPkg("form3_complete");
-  assert.equal(p.metadata.compass_policy_version, "2026.5");
-  assert.equal(c.metadata.compass_policy_version, "2026.5");
+  assert.equal(p.metadata.compass_policy_version, "2026.6");
+  assert.equal(c.metadata.compass_policy_version, "2026.6");
   assert.deepEqual(p.compass_policy, c.compass_policy);
   assert.deepEqual(p.rubric, c.rubric);
   assert.notDeepEqual(p.evaluation_instructions, c.evaluation_instructions);

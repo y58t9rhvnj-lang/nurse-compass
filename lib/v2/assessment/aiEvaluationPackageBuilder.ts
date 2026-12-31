@@ -45,8 +45,8 @@ export const FORM2_AI_EVAL_EXCLUDED_FROM_EVALUATION: readonly string[] = [
 ];
 
 /**
- * Form3（2026.5）case_context.excluded_from_evaluation。
- * Form3内 Cards は補助証拠として評価に使える。学生の看護への展開は評価対象。
+ * Form3（2026.6）case_context.excluded_from_evaluation。
+ * Form3内 Cards は主評価資料。学生の看護への展開は評価対象。
  * （AIが看護計画・援助一覧を完成させる禁止は evaluation_instructions / prohibitions 側）
  */
 export const FORM3_AI_EVAL_EXCLUDED_FROM_EVALUATION: readonly string[] = [
@@ -56,7 +56,7 @@ export const FORM3_AI_EVAL_EXCLUDED_FROM_EVALUATION: readonly string[] = [
   "private_note",
   "student_notes",
   "本評価scopeに含まれていない様式2・フィールド振り返り・患者理解",
-  "ノートブック横断の情報カード（Form3内のinformationCards・assessmentCardsはFinalの補助証拠として用いてよい）",
+  "ノートブック横断の情報カード（Form3内のinformationCards・assessmentCardsは主評価資料として用いる）",
   "evidence_links（評価根拠に用いない）",
   "文章量・専門用語数・カード枚数・看護行為数そのもの",
   "保存回数・入力回数・編集履歴・autosave・作業時間",

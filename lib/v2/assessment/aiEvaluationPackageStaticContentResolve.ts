@@ -45,7 +45,7 @@ function selectedPatternIdsFromScope(
 
 /**
  * Package Builder / Export 共通の StaticContent 解決点。
- * form3_progress / form3_complete → Form3 + 2026.5
+ * form3_progress / form3_complete → Form3 + 2026.6
  * それ以外 → Form2 + 2026.4（既存と同一）
  *
  * packageScope は Form3 selected_patterns の限定評価指示（W2）にのみ使用。

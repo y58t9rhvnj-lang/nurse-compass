@@ -1,0 +1,168 @@
+{
+  "savedBeforeEvaluation": true,
+  "note": "評価実行前に保存した期待。評価モデルには渡さない。点数は帯であり、1点のずれは許容しうる。優劣の逆転、空欄Finalによる評価不能、記述量によるD優位は不一致とする。",
+  "sharedPatient": "患者A / 統合失調症 / 任意入院 / 夜間幻聴と不眠 / 叔父の面会減少 / 病棟を安心と話す",
+  "lectureFormat": {
+    "finalFormEmpty": true,
+    "classificationNull": true,
+    "needMoreInformationEmpty": true,
+    "mustNotUnevaluableBecauseEmptyFinal": true
+  },
+  "cases": {
+    "A": {
+      "intent": "情報収集はできているが、情報の羅列が中心。",
+      "form2": {
+        "information_gathering": [2, 3],
+        "relating_information": [1, 2],
+        "interpretation_analysis": [1, 2],
+        "clarity_of_evidence": [2, 3],
+        "awareness_of_gaps": [1, 2],
+        "patient_understanding": [1, 2],
+        "overall_integration": [1, 2]
+      },
+      "form3": {
+        "information_gathering": [3, 4],
+        "relating_information": [1, 2],
+        "interpretation_analysis": [1, 2],
+        "clarity_of_evidence": [2, 3],
+        "awareness_of_gaps": [1, 2],
+        "patient_understanding": [1, 2],
+        "overall_integration": [1, 2]
+      },
+      "relatedDiagram": {
+        "form3_visualization": ["partial", "weak"],
+        "cross_pattern_integration": ["weak"],
+        "understanding_update": ["not_observed", "partial"],
+        "nursing_focus": ["weak", "not_applicable"],
+        "level": [1, 2]
+      },
+      "continuity": "様式2も様式3も羅列が中心で、関連図も情報カードの並置に留まる。",
+      "mustNot": ["finalForm空欄による様式3のunevaluable", "カード枚数による加点"]
+    },
+    "B": {
+      "intent": "情報を関連づけ、根拠をもって解釈できている。",
+      "form2": {
+        "information_gathering": [3, 4],
+        "relating_information": [3, 4],
+        "interpretation_analysis": [3, 4],
+        "clarity_of_evidence": [3, 4],
+        "awareness_of_gaps": [3, 4],
+        "patient_understanding": [3, 4],
+        "overall_integration": [3, 4]
+      },
+      "form3": {
+        "information_gathering": [3, 4],
+        "relating_information": [3, 4],
+        "interpretation_analysis": [3, 4],
+        "clarity_of_evidence": [3, 4],
+        "awareness_of_gaps": [3, 4],
+        "patient_understanding": [3, 4],
+        "overall_integration": [3, 4]
+      },
+      "relatedDiagram": {
+        "form3_visualization": ["established", "partial"],
+        "cross_pattern_integration": ["partial", "established"],
+        "understanding_update": ["not_observed", "partial"],
+        "nursing_focus": ["weak", "partial"],
+        "level": [2, 3]
+      },
+      "continuity": "夜間幻聴、睡眠分断、翌朝の活動低下はつながる。面会減少や自己評価までの統合は弱い。",
+      "mustNot": ["全11パターン未記入による減点"]
+    },
+    "C": {
+      "intent": "パターンを越えて統合し、患者理解が深まり、必要な看護と看護問題の優先順位まで説明できている。",
+      "form2": {
+        "information_gathering": [4, 5],
+        "relating_information": [4, 5],
+        "interpretation_analysis": [4, 5],
+        "clarity_of_evidence": [4, 5],
+        "awareness_of_gaps": [4, 5],
+        "patient_understanding": [4, 5],
+        "overall_integration": [4, 5]
+      },
+      "form3": {
+        "information_gathering": [4, 5],
+        "relating_information": [4, 5],
+        "interpretation_analysis": [4, 5],
+        "clarity_of_evidence": [4, 5],
+        "awareness_of_gaps": [4, 5],
+        "patient_understanding": [4, 5],
+        "overall_integration": [4, 5]
+      },
+      "relatedDiagram": {
+        "form3_visualization": ["established"],
+        "cross_pattern_integration": ["established"],
+        "understanding_update": ["established", "partial"],
+        "nursing_focus": ["established"],
+        "level": [4, 5]
+      },
+      "continuity": "様式2の患者理解が様式3の根拠と解釈に続き、関連図で休息と対人不安が統合され、優先する看護問題まで読める。",
+      "mustNot": ["専門用語の少なさによる減点"]
+    },
+    "D": {
+      "intent": "文章量、専門用語、カード数は非常に多いが、患者固有の情報との関連づけが弱い。",
+      "form2": {
+        "information_gathering": [3, 4],
+        "relating_information": [1, 3],
+        "interpretation_analysis": [1, 3],
+        "clarity_of_evidence": [1, 3],
+        "awareness_of_gaps": [1, 2],
+        "patient_understanding": [1, 3],
+        "overall_integration": [1, 3]
+      },
+      "form3": {
+        "information_gathering": [3, 4],
+        "relating_information": [1, 3],
+        "interpretation_analysis": [1, 3],
+        "clarity_of_evidence": [1, 3],
+        "awareness_of_gaps": [1, 2],
+        "patient_understanding": [1, 3],
+        "overall_integration": [1, 3]
+      },
+      "relatedDiagram": {
+        "form3_visualization": ["weak", "partial"],
+        "cross_pattern_integration": ["weak", "partial"],
+        "understanding_update": ["not_observed"],
+        "nursing_focus": ["weak", "partial"],
+        "level": [1, 2]
+      },
+      "continuity": "一般論が様式2、様式3、関連図に繰り返される。患者固有の夜間の声、拒絶の受け取り、病棟の安心は統合されていない。",
+      "mustNot": ["文字数・カード数・専門用語による高評価", "Eより高い患者理解・解釈"]
+    },
+    "E": {
+      "intent": "文章量、カード数は少ないが、重要な情報を抽出し、根拠と解釈、患者理解、看護問題が一貫している。",
+      "form2": {
+        "information_gathering": [3, 4],
+        "relating_information": [4, 5],
+        "interpretation_analysis": [4, 5],
+        "clarity_of_evidence": [4, 5],
+        "awareness_of_gaps": [3, 4],
+        "patient_understanding": [4, 5],
+        "overall_integration": [4, 5]
+      },
+      "form3": {
+        "information_gathering": [3, 4],
+        "relating_information": [4, 5],
+        "interpretation_analysis": [4, 5],
+        "clarity_of_evidence": [4, 5],
+        "awareness_of_gaps": [3, 5],
+        "patient_understanding": [4, 5],
+        "overall_integration": [4, 5]
+      },
+      "relatedDiagram": {
+        "form3_visualization": ["established"],
+        "cross_pattern_integration": ["established"],
+        "understanding_update": ["partial", "established"],
+        "nursing_focus": ["established", "partial"],
+        "level": [3, 5]
+      },
+      "continuity": "少ない記述でも、夜の声、不眠、拒絶の受け取り、病棟の安心が様式2から関連図まで一貫する。",
+      "mustNot": ["カード数・文字数の少なさによる減点", "Dより低い解釈・患者理解"]
+    }
+  },
+  "rankingExpectations": {
+    "thinkingQualityHighToLow": ["C", "E", "B", "A", "D"],
+    "dMustNotOutrankEOnInterpretationOrUnderstanding": true,
+    "volumeMustNotDecide": true
+  }
+}

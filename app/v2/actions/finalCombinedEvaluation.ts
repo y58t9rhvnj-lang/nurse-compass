@@ -34,11 +34,15 @@ function identityStrings(profile: {
   display_name?: string | null;
   student_number?: string | null;
   login_id?: string | null;
-}, form2: unknown): string[] {
+}): string[] {
   const values = [profile.display_name, profile.student_number, profile.login_id];
-  const basic = asRecord(asRecord(form2)?.basicInformation);
-  if (typeof basic?.patientName === "string") values.push(basic.patientName);
+  if (typeof profile.display_name === "string") values.push(profile.display_name.replace(/\s+/g, ""));
   return values.filter((value): value is string => typeof value === "string" && value.trim().length >= 2);
+}
+
+function patientNameOf(form2: unknown): string | null {
+  const basic = asRecord(asRecord(form2)?.basicInformation);
+  return typeof basic?.patientName === "string" ? basic.patientName : null;
 }
 
 export async function getUnsubmittedEvaluationMaterialAction(milestoneId: string, studentId: string) {
@@ -80,7 +84,12 @@ export async function captureUnsubmittedEvaluationMaterialAction(milestoneId: st
   };
 }
 
-export async function exportFinalCombinedAiAction(milestoneId: string) {
+type PackedTarget = CombinedEvaluationMaterial & {
+  submissionId: string | null;
+  materialId: string | null;
+};
+
+async function loadPackedFinalCombinedMaterials(milestoneId: string) {
   const ctx = await requireTeacher();
   if (!ctx.ok) return ctx;
   const { data: candidates, error: candidateError } = await ctx.supabase
@@ -159,35 +168,32 @@ export async function exportFinalCombinedAiAction(milestoneId: string) {
   if (materialProfileError) return { ok: false as const, message: "未提出者の所属を確認できませんでした。" };
   for (const row of materialProfiles ?? []) profileById.set(row.id as string, row);
 
-  const secret = randomUUID();
-  const manifest: Array<{ anonymousEvalId: string; submissionId: string | null; materialId: string | null }> = [];
-  const packed: CombinedEvaluationMaterial[] = [];
-
+  const packed: PackedTarget[] = [];
   for (const row of eligible) {
     const snapshot = asRecord(snapshotById.get(row.submission_id));
     const profile = profileById.get(row.student_user_id) ?? {};
-    const anon = anonymousEvalId(secret, `submission:${row.submission_id}`);
-    const diagram = captureBySubmission.get(row.submission_id) ?? null;
-    manifest.push({ anonymousEvalId: anon, submissionId: row.submission_id, materialId: null });
     packed.push({
-      anonymousEvalId: anon,
+      anonymousEvalId: "",
+      submissionId: row.submission_id,
+      materialId: null,
       source: "submitted",
       form2: snapshot?.form2 ?? null,
       form3: snapshot?.form3 ?? null,
       informationCards: Array.isArray(snapshot?.informationCards) ? snapshot.informationCards : [],
       evidenceLinks: Array.isArray(snapshot?.form2EvidenceLinks) ? snapshot.form2EvidenceLinks : [],
       patientUnderstanding: snapshot?.patientUnderstanding ?? null,
-      relatedDiagram: diagram,
-      redact: identityStrings(profile, snapshot?.form2),
+      relatedDiagram: captureBySubmission.get(row.submission_id) ?? null,
+      redact: identityStrings(profile),
+      patientName: patientNameOf(snapshot?.form2),
     });
   }
 
   for (const row of materialRows) {
     const profile = profileById.get(row.student_user_id as string) ?? {};
-    const anon = anonymousEvalId(secret, `material:${row.id as string}`);
-    manifest.push({ anonymousEvalId: anon, submissionId: null, materialId: row.id as string });
     packed.push({
-      anonymousEvalId: anon,
+      anonymousEvalId: "",
+      submissionId: null,
+      materialId: row.id as string,
       source: "unsubmitted_teacher_capture",
       form2: row.form2_snapshot,
       form3: row.form3_snapshot,
@@ -195,14 +201,30 @@ export async function exportFinalCombinedAiAction(milestoneId: string) {
       evidenceLinks: Array.isArray(row.evidence_links) ? row.evidence_links : [],
       patientUnderstanding: row.patient_understanding,
       relatedDiagram: row.diagram_snapshot,
-      redact: identityStrings(profile, row.form2_snapshot),
+      redact: identityStrings(profile),
+      patientName: patientNameOf(row.form2_snapshot),
     });
   }
 
   if (packed.length === 0) {
     return { ok: false as const, message: "書き出す評価資料がありません。" };
   }
-  const recorded = await ctx.supabase.rpc("record_final_combined_ai_export", {
+  return { ok: true as const, ctx, packed };
+}
+
+export async function exportFinalCombinedAiAction(milestoneId: string) {
+  const loaded = await loadPackedFinalCombinedMaterials(milestoneId);
+  if (!loaded.ok) return loaded;
+  const secret = randomUUID();
+  const manifest: Array<{ anonymousEvalId: string; submissionId: string | null; materialId: string | null }> = [];
+  const packed: CombinedEvaluationMaterial[] = loaded.packed.map((row) => {
+    const anon = row.submissionId
+      ? anonymousEvalId(secret, `submission:${row.submissionId}`)
+      : anonymousEvalId(secret, `material:${row.materialId}`);
+    manifest.push({ anonymousEvalId: anon, submissionId: row.submissionId, materialId: row.materialId });
+    return { ...row, anonymousEvalId: anon };
+  });
+  const recorded = await loaded.ctx.supabase.rpc("record_final_combined_ai_export", {
     p_milestone_id: milestoneId,
     p_manifest: manifest,
     p_target_count: packed.length,
@@ -218,6 +240,103 @@ export async function exportFinalCombinedAiAction(milestoneId: string) {
     count: packed.length,
     document: { exportId: recordedRow.exportId, ...document },
   };
+}
+
+export async function rebuildFinalCombinedAiReadOnlyAction(milestoneId: string) {
+  const loaded = await loadPackedFinalCombinedMaterials(milestoneId);
+  if (!loaded.ok) return loaded;
+  const { data: exports, error } = await loaded.ctx.supabase
+    .from("assessment_final_combined_ai_exports")
+    .select("id, manifest, target_count, exported_at")
+    .eq("assessment_milestone_id", milestoneId)
+    .eq("organization_id", loaded.ctx.profile.organizationId)
+    .order("exported_at", { ascending: false })
+    .limit(1);
+  if (error) return { ok: false as const, message: "既存の書き出し記録を読めませんでした。" };
+  const latest = (exports ?? [])[0] as { id?: string; manifest?: unknown; target_count?: number } | undefined;
+  if (!latest?.id || !Array.isArray(latest.manifest)) {
+    return { ok: false as const, message: "再利用できる書き出し記録がありません。新しい記録が必要です。" };
+  }
+  const manifest = latest.manifest as Array<{ anonymousEvalId?: string; submissionId?: string | null; materialId?: string | null }>;
+  const bySubmission = new Map(manifest.filter((row) => row.submissionId).map((row) => [row.submissionId as string, row.anonymousEvalId]));
+  const byMaterial = new Map(manifest.filter((row) => row.materialId).map((row) => [row.materialId as string, row.anonymousEvalId]));
+  const packed: CombinedEvaluationMaterial[] = [];
+  for (const row of loaded.packed) {
+    const anon = row.submissionId ? bySubmission.get(row.submissionId) : byMaterial.get(row.materialId ?? "");
+    if (!anon) {
+      return { ok: false as const, message: "既存の対応表と現在の対象が一致しません。新しい書き出し記録が必要です。" };
+    }
+    packed.push({ ...row, anonymousEvalId: anon });
+  }
+  if (packed.length !== latest.target_count || packed.length !== manifest.length) {
+    return { ok: false as const, message: "既存の書き出し件数と現在の対象件数が一致しません。新しい書き出し記録が必要です。" };
+  }
+  const document = buildFinalCombinedAiDocument(packed);
+  return {
+    ok: true as const,
+    reusedExport: true as const,
+    exportId: latest.id,
+    count: packed.length,
+    packed,
+    document: { exportId: latest.id, ...document },
+  };
+}
+
+export async function storeFinalCombinedAiRebuildLocallyAction(milestoneId: string) {
+  if (process.env.NODE_ENV !== "development") {
+    return { ok: false as const, message: "この再生成は開発環境だけで使います。" };
+  }
+  const rebuilt = await rebuildFinalCombinedAiReadOnlyAction(milestoneId);
+  if (!rebuilt.ok) return rebuilt;
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  const { inspectCombinedEvaluationDocument } = await import("@/lib/v2/assessment/finalCombinedAiIntegrity");
+  const { cohortPatientNames, scanAnonymizedDocument } = await import("@/lib/v2/assessment/finalCombinedEvaluation");
+  const dir = "/Users/taishifukushima/Desktop/最終評価67名_匿名評価資料_外部提出禁止/再生成";
+  mkdirSync(dir, { recursive: true });
+  const students = rebuilt.document.students;
+  const size = 10;
+  const parts = [];
+  for (let index = 0; index < students.length; index += size) {
+    parts.push({ ...rebuilt.document, part: parts.length + 1, students: students.slice(index, index + size) });
+  }
+  writeFileSync(`${dir}/final-combined-ai-67.json`, JSON.stringify({ exportId: rebuilt.exportId, parts }, null, 2));
+  for (const part of parts) {
+    writeFileSync(`${dir}/part-${String(part.part).padStart(2, "0")}.json`, JSON.stringify(part, null, 2));
+  }
+  const integrity = inspectCombinedEvaluationDocument(rebuilt.packed, rebuilt.document);
+  const secrets = [
+    ...rebuilt.packed.flatMap((row) => row.redact),
+    ...cohortPatientNames(rebuilt.packed),
+    ...rebuilt.packed.map((row) => row.patientName ?? "").filter((name) => name.trim().length === 1),
+  ];
+  const scan = scanAnonymizedDocument(rebuilt.document, secrets);
+  const remainingPatientNames = cohortPatientNames(rebuilt.packed)
+    .filter((name) => JSON.stringify(rebuilt.document.students).includes(name)).length;
+  const review = {
+    shortPatientNameBareHitsNotReplaced: scan.shortPatientNameHits,
+    remainingKnownIdentity: scan.knownIdentity,
+    remainingPatientNameVariants: remainingPatientNames,
+    remainingEmail: scan.email,
+    remainingPhone: scan.phone,
+    remainingLabeledStudentId: scan.labeledStudentId,
+    remainingSchool: scan.school,
+    remainingWorkplace: scan.workplace,
+    remainingFamilyName: scan.familyName,
+    visualReviewItems: remainingPatientNames + scan.knownIdentity + scan.email + scan.phone + scan.labeledStudentId + scan.school + scan.workplace + scan.familyName,
+  };
+  const report = {
+    exportId: rebuilt.exportId,
+    reusedExport: true,
+    recordedNewExport: false,
+    recaptured: false,
+    externalSend: false,
+    integrity,
+    review,
+    packageWritten: true,
+  };
+  writeFileSync(`${dir}/検証結果.json`, JSON.stringify(report, null, 2));
+  writeFileSync(`${dir}/要確認.json`, JSON.stringify(review, null, 2));
+  return { ok: true as const, ...report };
 }
 
 export async function importFinalCombinedAiAction(file: unknown, coverage: "complete" | "partial") {

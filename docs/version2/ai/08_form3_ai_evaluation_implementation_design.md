@@ -184,11 +184,12 @@ Form2 側の focus 文字列は **一字も変更しない。**
 ### 5.1 原則（07 §5 + artifact registry）
 
 - snapshot 保存は破壊しない。制御は **AI package 投影時**  
-- Final = 主評価対象  
-- Cards = 補助証拠  
+- Cards = 主評価対象（policy 2026.6）  
+- `finalForm` / `classification` / `needMoreInformation` は講義版の必須資料ではない  
 - Form2 情報を **無条件に**評価対象へ混ぜない  
-- 11 横断評価に必要な Final（対象パターン）を保持  
+- 11 横断評価に必要な Cards（対象パターン）を保持  
 - 不必要データを送らない  
+- 旧形式でカードが無く Final に記述がある場合は互換として Final を残す  
 
 ### 5.2 `AssessmentSubmissionScope` で表現できるもの / できないもの
 
@@ -207,13 +208,13 @@ Form2 側の focus 文字列は **一字も変更しない。**
 | Gold | （scope 外） | package 常時。教員比較。送信「学生提出」ではない |
 
 **設計方針:**  
-公開 scope は既存型のまま。Final=主 / Cards=補助は  
+公開 scope は既存型のまま。Cards=主 / Final=互換は  
 
 1. StaticContent で評価上の優先順位を指示し、  
-2. 投影時は `includeForm3=true` のとき **finalForm + cards を両方残す**（Cards を落とさない＝補助証拠を保持）、  
-3. Form3 内部の「主/補助」は政策文で固定する。  
+2. 投影時は `includeForm3=true` のとき **cards + finalForm を両方残す**（互換のため Final を落とさない）、  
+3. Form3 内部の主資料は政策文で固定する。  
 
-Cards を物理削除するモードは **作らない**（07 の補助証拠と矛盾しやすい）。  
+Cards を物理削除するモードは **作らない**。  
 将来サブフラグが必要なら schema 拡張が要る → 当面 **不要（カテゴリ 2: 内部実装のみ）**。
 
 ### 5.3 推奨 FORM3 required scope
@@ -447,4 +448,5 @@ Builder、新規 Form3 StaticContent、`submissionScope`、`aiEvaluationPackageS
 - **DB 変更：なし**  
 - **production data 変更：なし**  
 
-改訂: `form3-impl-design-1` / 2026-09-02
+改訂: `form3-impl-design-1` / 2026-09-02  
+改訂: `form3-impl-design-2` / 2026-12-31 — 主評価資料を Cards に変更。適用 policy `2026.6`。7観点・schema・DB は維持。
