@@ -122,7 +122,8 @@ export default function FinalCombinedAiPanel({ milestoneId }: { milestoneId: str
             <p>様式2：{view.form2.join(" / ") || "—"}</p>
             <p>様式3：{view.form3.join(" / ") || "—"}</p>
             <p>関連図：{view.diagram.join(" / ") || "—"}</p>
-            <p>根拠の強調：カード {view.emphasis.cardIds.join(", ") || "なし"} ・ 関連線 {view.emphasis.connectionIds.join(", ") || "なし"}</p>
+            <p>根拠の強調：カード {view.emphasis.cardIds.join(", ") || "なし"} ・ 関連線 {view.emphasis.connectionIds.join(", ") || "なし"} ・ 様式3 {view.emphasis.form3Refs.join(", ") || "なし"}</p>
+            {view.reviewNotes.length > 0 ? <p>教員確認メモ：{view.reviewNotes.join(" / ")}</p> : null}
             <p>連続性：{view.continuity || "—"}</p>
             <p>総括案：{view.summative.join(" / ") || "—"}</p>
             <textarea

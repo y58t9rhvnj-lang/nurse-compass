@@ -524,8 +524,10 @@ test("all_patterns via prepare は全体を保つ", () => {
     allScope(),
   );
   const form3 = prepared.form3 as Record<string, unknown>;
-  assert.equal((form3.informationCards as unknown[]).length, 5);
-  assert.equal((form3.assessmentCards as unknown[]).length, 3);
+  assert.equal((form3.informationCards as unknown[]).length, 4);
+  assert.equal((form3.assessmentCards as unknown[]).length, 2);
+  assert.equal(form3.evaluationProvenance, "lecture_cards");
+  assert.equal(form3.evaluationSourceRevision, "lecture-cards.1");
   assert.equal(Object.keys(form3.finalForm as object).length, 4);
 });
 

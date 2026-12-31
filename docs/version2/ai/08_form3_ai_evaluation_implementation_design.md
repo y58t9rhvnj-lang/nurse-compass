@@ -175,7 +175,7 @@ Form2 側の focus 文字列は **一字も変更しない。**
 - instructions 内に `evaluation_stage: "form3_progress" | "form3_complete"`  
 - policy 内に `form3_policy_doc: "07"`  
 
-**実装記録（S1）:** Form2 は `compass_policy_version` **2026.4**、Form3（`form3_progress` / `form3_complete`）は **2026.5**。package metadata・request・`compass_policy.version` は同一 helper で揃える。JSON Schema は変更しない。
+**実装記録（S1）:** Form2 は `compass_policy_version` **2026.4**、Form3（`form3_progress` / `form3_complete`）は **2026.6**。資料選択版は `lecture-cards.1`。package metadata・request・`compass_policy.version` は同一 helper で揃える。JSON Schema は変更しない。講義版の評価投影は印刷対象と同じカードを使い、`lectureEvidence` で根拠IDを照合する。
 
 ---
 

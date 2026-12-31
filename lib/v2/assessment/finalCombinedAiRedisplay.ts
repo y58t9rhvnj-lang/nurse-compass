@@ -1,4 +1,5 @@
 import { ASSESSMENT_RUBRIC_LABELS } from "@/lib/v2/assessment/assessmentRubric";
+import { reviewCombinedAiCandidate } from "@/lib/v2/assessment/lectureReviewAdapter";
 import { finalRelatedDiagramEvidenceEmphasis } from "@/lib/v2/assessment/finalRelatedDiagramCapture";
 
 export type CombinedAiRedisplay = {
@@ -7,7 +8,8 @@ export type CombinedAiRedisplay = {
   diagram: string[];
   continuity: string;
   summative: string[];
-  emphasis: { cardIds: string[]; connectionIds: string[] };
+  emphasis: { cardIds: string[]; connectionIds: string[]; form3Refs: string[] };
+  reviewNotes: string[];
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -29,9 +31,31 @@ function linesForItems(section: unknown): string[] {
   });
 }
 
-export function redisplayCombinedAiCandidate(result: unknown): CombinedAiRedisplay {
+function form3RefsFromDiagram(diagram: Record<string, unknown>): string[] {
+  const refs: string[] = [];
+  const seen = new Set<string>();
+  const groups = [diagram.dimensionFindings, diagram.teacherCheckItems];
+  for (const group of groups) {
+    if (!Array.isArray(group)) continue;
+    for (const item of group) {
+      if (!isRecord(item) || !Array.isArray(item.form3Refs)) continue;
+      for (const id of item.form3Refs) {
+        if (typeof id !== "string" || !id || seen.has(id)) continue;
+        seen.add(id);
+        refs.push(id);
+      }
+    }
+  }
+  return refs;
+}
+
+export function redisplayCombinedAiCandidate(
+  result: unknown,
+  materials?: { form3?: unknown; relatedDiagram?: unknown },
+): CombinedAiRedisplay {
   const row = isRecord(result) ? result : {};
   const diagram = isRecord(row.relatedDiagram) ? row.relatedDiagram : {};
+  const emphasis = finalRelatedDiagramEvidenceEmphasis(diagram);
   return {
     form2: linesForItems(row.form2),
     form3: linesForItems(row.form3),
@@ -47,6 +71,7 @@ export function redisplayCombinedAiCandidate(result: unknown): CombinedAiRedispl
     ),
     continuity: isRecord(row.continuity) && typeof row.continuity.rationale === "string" ? row.continuity.rationale : "",
     summative: linesForItems({ status: "saved", items: isRecord(row.summativeProposal) ? row.summativeProposal.items : [] }),
-    emphasis: finalRelatedDiagramEvidenceEmphasis(diagram),
+    emphasis: { ...emphasis, form3Refs: form3RefsFromDiagram(diagram) },
+    reviewNotes: materials ? reviewCombinedAiCandidate({ result: row, form3: materials.form3, relatedDiagram: materials.relatedDiagram }) : [],
   };
 }

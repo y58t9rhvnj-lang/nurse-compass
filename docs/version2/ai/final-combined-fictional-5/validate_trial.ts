@@ -22,11 +22,19 @@ if ("ok" in envelope) {
   process.exit(1);
 }
 const form3ByAnonymousId = Object.fromEntries(pack.students.map((student) => [student.anonymousEvalId, student.form3.body]));
+const materialsByAnonymousId = Object.fromEntries(pack.students.map((student) => [
+  student.anonymousEvalId,
+  {
+    form3: student.form3.body,
+    relatedDiagram: (student as { relatedDiagram?: { body?: unknown } }).relatedDiagram?.body,
+  },
+]));
 const checked = validateFinalCombinedAiResults({
   results: envelope.results,
   expectedIds: pack.students.map((student) => student.anonymousEvalId),
   coverage: "complete",
   form3ByAnonymousId,
+  materialsByAnonymousId,
 });
 if (!checked.ok) {
   console.error(checked.issues);

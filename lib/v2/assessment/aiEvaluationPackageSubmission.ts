@@ -10,6 +10,7 @@ import {
   filterForm3ForAiEvaluation,
   resolveForm3AiEvalFilterMode,
 } from "./aiEvaluationForm3PatternFilter";
+import { projectForm3EvaluationMaterials } from "./form3EvaluationMaterials";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -72,6 +73,17 @@ export function prepareAiEvaluationPackageStudentSubmission(
   if (form3 && isRecord(form3)) {
     const filterMode = resolveForm3AiEvalFilterMode(scope?.form3Scope);
     form3 = filterForm3ForAiEvaluation(form3, filterMode);
+    const projected = projectForm3EvaluationMaterials(form3);
+    form3 = {
+      ...form3,
+      informationCards: projected.informationCards,
+      assessmentCards: projected.assessmentCards,
+      lectureEvidence: projected.lectureEvidence,
+      evaluationProvenance: projected.provenance,
+      evaluationPrimarySource: projected.primarySource,
+      evaluationSourceRevision: projected.sourceRevision,
+      evaluationNeedsTeacherReview: projected.needsTeacherReview,
+    };
   }
 
   const information_cards = includeInformationCards

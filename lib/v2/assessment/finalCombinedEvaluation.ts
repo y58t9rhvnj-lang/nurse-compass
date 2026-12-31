@@ -11,12 +11,19 @@ import { AI_EVAL_FORM2_COMPASS_POLICY_VERSION, AI_EVAL_FORM3_COMPASS_POLICY_VERS
 import { DIMENSION_STATUSES, RELATED_DIAGRAM_AI_DIMENSION_KEYS } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiResultValidate";
 import { RELATED_DIAGRAM_AI_POLICY_VERSION, RELATED_DIAGRAM_AI_RUBRIC_VERSION } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiVersions";
 import { RELATED_DIAGRAM_DIAGNOSTIC_KEYS } from "@/lib/v2/relatedDiagram/relatedDiagramRubric";
+import { FORM3_PATTERN_KEYS } from "@/lib/form3/form3Types";
 import {
+  diagramInformationRefsFromUnknown,
   form3HasEvaluableStudentWriting,
   projectForm3EvaluationMaterials,
 } from "@/lib/v2/assessment/form3EvaluationMaterials";
+import { checkLectureReferences, lectureForm3Ids } from "@/lib/v2/assessment/form3LectureEvidence";
+import { reviewCombinedAiCandidate } from "@/lib/v2/assessment/lectureReviewAdapter";
+
+export { reviewCombinedAiCandidate };
 
 export const CASE_PATIENT_LABEL = "患者A";
+const FORM3_PATTERN_REF_KEYS = new Set<string>(FORM3_PATTERN_KEYS);
 
 const IDENTITY_KEYS = new Set([
   "student",
@@ -158,6 +165,10 @@ export const FINAL_COMBINED_AI_PROMPT = [
   "関連図の level は総合到達の1〜5であり、4軸の点数化ではない。根拠が足りなければ level を null、reviewStatus を REQUIRED にする。",
   "関連図には判定理由、cardIds、connectionIds、form3Refs、reviewStatus、teacherCheckItems を残す。",
   "様式3の情報カード参照が欠損していても、欠損自体では減点しないでください。使えない参照は評価根拠にせず、影響を teacherCheckItems に残してください。",
+  "様式3の資料選択版は lecture-cards.1 です。形式は提出時の保存形式で決め、空欄や schemaVersion だけで決めないでください。不明な場合は教員確認へ回してください。",
+  "図全体で看護問題を特定できない場合、問題の記載がないことを確認できれば nursing_focus は not_applicable です。記載があり焦点化の根拠が弱い場合は weak 等を用います。構造欠損で判別できなければ教員確認です。",
+  "Level 5を提案する場合、Level 4の根拠に加えて、以前の理解、更新した理解、変化を示す証拠を記してください。既出の情報をつないだだけで更新を説明できない場合は、Level 5と断定しないでください。",
+  "評価対象の記述が存在し到達していないことを具体的に示せる場合に限り1を提案してください。単に資料から確認できない場合は該当観点を null とし理由を示してください。",
   "最終総括も同じ7観点を使う。根拠がある観点だけ score を置く。足りない観点は null と理由にする。",
   "観点を合計しない。重みを新しく作らない。総合点を出さない。",
   "保存されていない資料は status を unevaluable にし、点数も推測も書かない。",
@@ -305,7 +316,7 @@ export function buildFinalCombinedAiDocument(materials: CombinedEvaluationMateri
         form3: artifact(material.form3, secrets),
         form3EvaluationMaterials: material.form3 == null
           ? { status: "not_saved" as const, body: null }
-          : { status: "saved" as const, body: sanitize(projectForm3EvaluationMaterials(material.form3), secrets) },
+          : { status: "saved" as const, body: sanitize(projectForm3EvaluationMaterials(material.form3, material.relatedDiagram), secrets) },
         informationCards: artifact(material.informationCards, secrets),
         evidence: artifact(material.evidenceLinks, secrets),
         patientUnderstanding: artifact(material.patientUnderstanding, secrets),
@@ -535,11 +546,64 @@ export function readFinalCombinedAiImport(input: unknown): { exportId: string; r
   return { exportId: input.exportId, results: input.results };
 }
 
+function citationIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!isRecord(item)) return [];
+    const ids: string[] = [];
+    if (typeof item.anonymousObjectId === "string" && item.anonymousObjectId) ids.push(item.anonymousObjectId);
+    return ids;
+  });
+}
+
+function collectForm3CitationIds(section: unknown): string[] {
+  if (!isRecord(section) || !Array.isArray(section.items)) return [];
+  return section.items.flatMap((item) => (isRecord(item) ? citationIds(item.citations) : []));
+}
+
+function diagramIds(diagram: unknown): { cards: Set<string>; connections: Set<string> } {
+  const cards = new Set<string>();
+  const connections = new Set<string>();
+  if (!isRecord(diagram)) return { cards, connections };
+  const graph = isRecord(diagram.graph) ? diagram.graph : diagram;
+  if (Array.isArray(graph.cards)) {
+    for (const card of graph.cards) {
+      if (isRecord(card) && typeof card.id === "string") cards.add(card.id);
+    }
+  }
+  if (Array.isArray(graph.connections)) {
+    for (const connection of graph.connections) {
+      if (isRecord(connection) && typeof connection.id === "string") connections.add(connection.id);
+    }
+  }
+  return { cards, connections };
+}
+
+function collectDiagramRefs(result: Record<string, unknown>): { cardIds: string[]; connectionIds: string[]; form3Refs: string[] } {
+  const cardIds: string[] = [];
+  const connectionIds: string[] = [];
+  const form3Refs: string[] = [];
+  const related = isRecord(result.relatedDiagram) ? result.relatedDiagram : null;
+  if (!related) return { cardIds, connectionIds, form3Refs };
+  const groups = [related.dimensionFindings, related.teacherCheckItems];
+  for (const group of groups) {
+    if (!Array.isArray(group)) continue;
+    for (const item of group) {
+      if (!isRecord(item)) continue;
+      if (Array.isArray(item.cardIds)) cardIds.push(...item.cardIds.filter((id): id is string => typeof id === "string"));
+      if (Array.isArray(item.connectionIds)) connectionIds.push(...item.connectionIds.filter((id): id is string => typeof id === "string"));
+      if (Array.isArray(item.form3Refs)) form3Refs.push(...item.form3Refs.filter((id): id is string => typeof id === "string"));
+    }
+  }
+  return { cardIds, connectionIds, form3Refs };
+}
+
 export function validateFinalCombinedAiResults(input: {
   results: unknown;
   expectedIds: string[];
   coverage: "complete" | "partial";
   form3ByAnonymousId?: Record<string, unknown>;
+  materialsByAnonymousId?: Record<string, { form3?: unknown; relatedDiagram?: unknown }>;
 }): { ok: true; results: Array<Record<string, unknown>> } | { ok: false; issues: CombinedAiIssue[] } {
   const issues: CombinedAiIssue[] = [];
   if (!Array.isArray(input.results)) {
@@ -564,13 +628,82 @@ export function validateFinalCombinedAiResults(input: {
     }
     seen.add(id);
     readStudentResult(item, issues);
-    const form3 = input.form3ByAnonymousId?.[id];
+    const material = input.materialsByAnonymousId?.[id];
+    const form3 = material?.form3 ?? input.form3ByAnonymousId?.[id];
     if (
       form3HasEvaluableStudentWriting(form3) &&
       isRecord(item.form3) &&
       item.form3.status === "unevaluable"
     ) {
       push(issues, "form3_materials", "様式3に学生記述があるため、Final欄が空でも評価不能にはできません。");
+    }
+    if (form3 != null) {
+      const projected = projectForm3EvaluationMaterials(form3, material?.relatedDiagram);
+      if (projected.policyVersion !== "2026.6" || projected.sourceRevision !== "lecture-cards.1") {
+        push(issues, "version_mismatch", "様式3の評価版が現行の 2026.6 / lecture-cards.1 と一致しません。");
+      }
+      const allowed = projected.lectureEvidence
+        ? lectureForm3Ids(projected.lectureEvidence)
+        : new Set<string>();
+      const missing = new Set((projected.lectureEvidence?.missing ?? []).map((row) => row.sourceId));
+      const diagramRefs = collectDiagramRefs(item);
+      const citedForm3 = [
+        ...collectForm3CitationIds(item.form3),
+        ...diagramRefs.form3Refs.filter((ref) => !FORM3_PATTERN_REF_KEYS.has(ref)),
+      ];
+      for (const ref of citedForm3) {
+        if (missing.has(ref)) {
+          push(issues, "missing_ref", "欠損した様式3参照は評価根拠に使えません。");
+          break;
+        }
+        if (projected.provenance !== "lecture_cards") continue;
+        if (allowed.has(ref)) continue;
+        push(issues, "foreign_ref", "この提出の様式3にない根拠IDがあります。");
+        break;
+      }
+      if (projected.provenance === "lecture_cards" && projected.lectureEvidence) {
+        try {
+          checkLectureReferences(
+            {
+              mode: "lecture",
+              informationCards: projected.lectureEvidence.informationCards,
+              assessmentCards: projected.lectureEvidence.assessmentCards,
+              diagramInformationRefs: diagramInformationRefsFromUnknown(material?.relatedDiagram),
+            },
+            citedForm3.filter((ref) => allowed.has(ref)),
+            (projected.lectureEvidence.missing).map((row) => ({
+              owner: row.owner,
+              sourceId: row.sourceId,
+              impact: "欠損参照は評価根拠に使わず、教員確認へ回す。",
+            })),
+          );
+        } catch (error) {
+          const code = error instanceof Error ? error.message : "evidence_not_in_snapshot";
+          if (code === "evidence_not_in_snapshot") {
+            push(issues, "foreign_ref", "この提出の様式3にない根拠IDがあります。");
+          }
+        }
+      }
+      if (material?.relatedDiagram != null && isRecord(item.relatedDiagram) && item.relatedDiagram.status === "saved") {
+        const ids = diagramIds(material.relatedDiagram);
+        if (diagramRefs.cardIds.some((cardId) => !ids.cards.has(cardId))) {
+          push(issues, "foreign_ref", "この提出の関連図にないカードIDがあります。");
+        }
+        if (diagramRefs.connectionIds.some((connectionId) => !ids.connections.has(connectionId))) {
+          push(issues, "foreign_ref", "この提出の関連図にない関連線IDがあります。");
+        }
+        const allowedSummative = new Set([...allowed, ...ids.cards, ...ids.connections]);
+        for (const ref of collectForm3CitationIds(item.summativeProposal)) {
+          if (missing.has(ref)) {
+            push(issues, "missing_ref", "欠損した様式3参照は評価根拠に使えません。");
+            break;
+          }
+          if (!allowedSummative.has(ref)) {
+            push(issues, "foreign_ref", "この提出の資料にない根拠IDがあります。");
+            break;
+          }
+        }
+      }
     }
     accepted.push({ ...item, autoFinalize: false, autoReturn: false, unsubmittedPenalty: false });
   }

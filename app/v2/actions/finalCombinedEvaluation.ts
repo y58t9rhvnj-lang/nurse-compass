@@ -355,7 +355,23 @@ export async function importFinalCombinedAiAction(file: unknown, coverage: "comp
   if (error || !exportRow) return { ok: false as const, message: "書き出しの対応表が見つかりません。" };
   const manifest = Array.isArray(exportRow.manifest) ? exportRow.manifest as Array<{ anonymousEvalId?: string }> : [];
   const expectedIds = manifest.map((item) => item.anonymousEvalId).filter((id): id is string => typeof id === "string");
-  const validated = validateFinalCombinedAiResults({ results, expectedIds, coverage });
+  const loaded = await loadPackedFinalCombinedMaterials(exportRow.assessment_milestone_id as string);
+  if (!loaded.ok) return loaded;
+  const manifestRows = Array.isArray(exportRow.manifest)
+    ? exportRow.manifest as Array<{ anonymousEvalId?: string; submissionId?: string | null; materialId?: string | null }>
+    : [];
+  const materialsByAnonymousId: Record<string, { form3?: unknown; relatedDiagram?: unknown }> = {};
+  for (const row of loaded.packed) {
+    const mapped = manifestRows.find((item) =>
+      (row.submissionId && item.submissionId === row.submissionId) ||
+      (row.materialId && item.materialId === row.materialId),
+    );
+    if (!mapped?.anonymousEvalId) {
+      return { ok: false as const, message: "書き出しの対応表と現在の資料が一致しません。" };
+    }
+    materialsByAnonymousId[mapped.anonymousEvalId] = { form3: row.form3, relatedDiagram: row.relatedDiagram };
+  }
+  const validated = validateFinalCombinedAiResults({ results, expectedIds, coverage, materialsByAnonymousId });
   if (!validated.ok) {
     return { ok: false as const, message: validated.issues[0]?.message ?? "結果を確認してください。", issues: validated.issues };
   }
