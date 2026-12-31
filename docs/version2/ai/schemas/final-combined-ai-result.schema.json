@@ -19,6 +19,7 @@
       "type": "object",
       "additionalProperties": false,
       "minProperties": 1,
+      "description": "本人資料の citationCatalog にある fieldPath と anonymousObjectId をそのまま使う。excerpt は本人資料の原文。考察の項目キーを anonymousObjectId にしない。欠損参照は評価根拠にせず teacherCheckItems.reason に残す。",
       "properties": {
         "fieldPath": { "type": "string", "minLength": 1 },
         "anonymousObjectId": { "type": "string", "minLength": 1 },

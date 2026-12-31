@@ -18,6 +18,11 @@ import {
   reflectionTextOf,
   type CombinedFieldReflections,
 } from "@/lib/v2/assessment/finalCombinedFieldReflections";
+import {
+  buildCombinedCitationCatalog,
+  catalogCitationIssue,
+  reflectionKeyFromCitation,
+} from "@/lib/v2/assessment/finalCombinedCitationCatalog";
 import { DIMENSION_STATUSES, RELATED_DIAGRAM_AI_DIMENSION_KEYS } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiResultValidate";
 import { RELATED_DIAGRAM_DIAGNOSTIC_KEYS } from "@/lib/v2/relatedDiagram/relatedDiagramRubric";
 import { FORM3_PATTERN_KEYS } from "@/lib/form3/form3Types";
@@ -364,6 +369,13 @@ export function buildFinalCombinedAiDocument(materials: CombinedEvaluationMateri
         fieldReflections: fieldReflectionArtifact(fieldReflectionsFromUnknown(material.fieldReflections), secrets),
         patientUnderstanding: patientUnderstandingArtifact(material.patientUnderstanding, secrets),
         relatedDiagram: artifact(material.relatedDiagram, secrets),
+        citationCatalog: buildCombinedCitationCatalog({
+          form2: material.form2,
+          form3: material.form3,
+          relatedDiagram: material.relatedDiagram,
+          fieldReflections: material.fieldReflections,
+          patientUnderstanding: material.patientUnderstanding,
+        }),
       };
     }),
   };
@@ -593,8 +605,12 @@ function citationIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
     if (!isRecord(item)) return [];
+    const path = typeof item.fieldPath === "string" ? item.fieldPath : "";
+    if (/^(form2\.|fieldReflections|patientUnderstanding)/.test(path)) return [];
     const ids: string[] = [];
-    if (typeof item.anonymousObjectId === "string" && item.anonymousObjectId) ids.push(item.anonymousObjectId);
+    if (typeof item.anonymousObjectId === "string" && item.anonymousObjectId && !item.anonymousObjectId.startsWith("reflection:")) {
+      ids.push(item.anonymousObjectId);
+    }
     return ids;
   });
 }
@@ -654,12 +670,18 @@ function reflectionCitationIssue(
   const texts = reflections.body.map(reflectionTextOf);
   if (objectId) {
     const bare = objectId.replace(/^reflection:/, "");
-    if (!ids.has(bare) && !keys.has(bare) && !pathIncludesKnownKey(path, keys)) {
+    if (keys.has(objectId) && !ids.has(objectId)) {
+      return { code: "foreign_ref", message: "考察の項目キーは anonymousObjectId に使えません。" };
+    }
+    if (!ids.has(bare) && !pathIncludesKnownKey(path, keys)) {
       return { code: "foreign_ref", message: "この提出の考察にない根拠IDがあります。" };
     }
   }
-  const keyMatch = path.match(/fieldReflections(?:\.|\[.*?\]\.)?([A-Za-z0-9_.]+)/);
-  if (keyMatch && keyMatch[1] && !["reflection_text", "reflectionText", "form2_field_key", "body"].includes(keyMatch[1]) && !keys.has(keyMatch[1]) && !/^\d+$/.test(keyMatch[1])) {
+  const citedKey = reflectionKeyFromCitation(path, objectId);
+  if (citedKey && !keys.has(citedKey) && !ids.has(citedKey)) {
+    return { code: "foreign_ref", message: "この提出の考察にない項目キーがあります。" };
+  }
+  if (!citedKey && path && !["fieldReflections", "field_reflections"].includes(path) && !pathIncludesKnownKey(path, keys) && !(objectId && (ids.has(objectId.replace(/^reflection:/, "")) || keys.has(objectId.replace(/^reflection:/, ""))))) {
     return { code: "foreign_ref", message: "この提出の考察にない項目キーがあります。" };
   }
   const excerpt = typeof citation.excerpt === "string" ? citation.excerpt : "";
@@ -755,6 +777,7 @@ export function validateFinalCombinedAiResults(input: {
     const form3 = material?.form3 ?? input.form3ByAnonymousId?.[id];
     if (material) {
       const reflections = fieldReflectionsFromUnknown(material.fieldReflections);
+      const catalog = buildCombinedCitationCatalog(material);
       const ownBlob = flattenMaterialText({
         form2: material.form2,
         form3: material.form3,
@@ -770,13 +793,22 @@ export function validateFinalCombinedAiResults(input: {
       ];
       const foreignIds = new Set(input.otherStudentReflectionIds?.[id] ?? []);
       for (const citation of citations) {
+        const catalogIssue = catalogCitationIssue(catalog, citation);
+        if (catalogIssue) {
+          push(issues, catalogIssue.code, catalogIssue.message);
+          break;
+        }
         const reflectionIssue = reflectionCitationIssue(citation, reflections);
         if (reflectionIssue) {
           push(issues, reflectionIssue.code, reflectionIssue.message);
           break;
         }
         const objectId = typeof citation.anonymousObjectId === "string" ? citation.anonymousObjectId : "";
-        if (objectId && foreignIds.has(objectId.replace(/^reflection:/, ""))) {
+        const ownReflectionIds = new Set(
+          Array.isArray(reflections.body) ? reflections.body.map(reflectionIdOf).filter(Boolean) : [],
+        );
+        const bareObjectId = objectId.replace(/^reflection:/, "");
+        if (objectId && foreignIds.has(bareObjectId) && !ownReflectionIds.has(bareObjectId)) {
           push(issues, "foreign_ref", "別学生の考察IDは評価根拠に使えません。");
           break;
         }

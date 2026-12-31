@@ -15,8 +15,8 @@ import {
   RELATED_DIAGRAM_AI_RUBRIC_VERSION,
 } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiVersions";
 
-export const FINAL_COMBINED_AI_PROMPT_VERSION = "final-combined.2026.12.31" as const;
-export const FINAL_COMBINED_AI_PROMPT_PREVIOUS_VERSION = "final-combined.2026.12.24" as const;
+export const FINAL_COMBINED_AI_PROMPT_VERSION = "final-combined.2026.12.31.2" as const;
+export const FINAL_COMBINED_AI_PROMPT_PREVIOUS_VERSION = "final-combined.2026.12.31" as const;
 
 export const FINAL_COMBINED_AI_PROMPT = [
   `評価プロンプト版は ${FINAL_COMBINED_AI_PROMPT_VERSION} です。`,
@@ -53,6 +53,12 @@ export const FINAL_COMBINED_AI_PROMPT = [
   "学生が記述した事実と、学生自身が行った解釈を区別してください。様式2の事実欄や情報カードの転記を、学生の解釈として扱わないでください。",
   "学生が書いていない内容を補完しないでください。共通事例の知識、他学生の記述、Gold、模範解答を、本人の学習成果として扱わないでください。",
   "引用の excerpt は、その学生の資料にある原文にしてください。要約や言い換えを excerpt にしないでください。要約が必要な場合は rationale に書き、原文引用と区別してください。伏字がある場合は資料上の表記に合わせてください。",
+  "引用は、その学生の citationCatalog にある fieldPath と anonymousObjectId をそのまま使ってください。catalog にない path や ID を作らないでください。推測で ID を補わないでください。",
+  "様式2は fieldPath を form2.<項目パス> とします。患者理解は patientUnderstanding.overviewText です。",
+  "考察は fieldPath を fieldReflections.<form2_field_key> とします。例: fieldReflections.history.currentLife。anonymousObjectId は catalog にある reflection:<固有ID> だけを使い、項目キーを anonymousObjectId にしないでください。固有IDが無い考察は fieldPath と excerpt だけを書いてください。",
+  "様式3の情報カードは fieldPath を form3.informationCards.<カードID>、anonymousObjectId をそのカードIDとします。アセスメントカードは fieldPath を form3.assessmentCards.<カードID>、anonymousObjectId をそのカードIDとします。",
+  "関連図のカードは relatedDiagram.cards.<カードID>、関連線は relatedDiagram.connections.<関連線ID> です。cardIds と connectionIds には、その図に実在する ID だけを書いてください。",
+  "様式3の参照が欠損している場合、その ID を citations や form3Refs の評価根拠にしないでください。欠損の事実と影響は teacherCheckItems.reason に書き、form3Refs には提出 snapshot で解決できる ID だけを残してください。",
   "情報量、文字数、カード枚数、専門用語の多さでは評価しないでください。全11パターンに同じ深度を要求しないでください。医学知識の豊富さだけで評価しないでください。",
   "患者固有の情報に基づく解釈を重視してください。根拠を選択しているだけで高評価にしないでください。根拠と解釈の意味的な整合性を確認してください。",
   "専門用語が少なくても思考が成立していれば評価してください。評価資料から確認できないことと能力不足を区別してください。",

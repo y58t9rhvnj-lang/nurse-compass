@@ -399,8 +399,8 @@ export async function importFinalCombinedAiAction(file: unknown, coverage: "comp
     reflectionIdsByAnonymousId[mapped.anonymousEvalId] = Array.isArray(body)
       ? body.flatMap((item) => {
         if (!item || typeof item !== "object") return [];
-        const record = item as { id?: unknown; form2_field_key?: unknown };
-        return [record.id, record.form2_field_key].filter((value): value is string => typeof value === "string" && value.length > 0);
+        const record = item as { id?: unknown };
+        return typeof record.id === "string" && record.id.length > 0 ? [record.id] : [];
       })
       : [];
   }

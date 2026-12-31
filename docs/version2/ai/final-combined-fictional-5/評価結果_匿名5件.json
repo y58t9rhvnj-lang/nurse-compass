@@ -15,11 +15,11 @@
             "rationale": "症状、睡眠、面会の減少、病棟での発言、日中の過ごし方を、本人の言葉とともに集めている。叔父との関係の変化は、本人の受け取りをまだ十分に確かめられていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "本人は「嫌われたのかな」と話す"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "日中は自室が多く、作業療法を断ることがある"
               }
             ]
@@ -30,7 +30,7 @@
             "rationale": "幻聴、不眠、活動低下、面会減少を別々の項目とせず、夜間の体験と支えの減少が安心を揺らすという一つの関係として捉えている。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "別々の項目ではなく、夜間の体験と支えの減少が本人の安心を揺らしている可能性がある"
               }
             ]
@@ -41,7 +41,7 @@
             "rationale": "「ここにいる方が安心」を、回復の手がかりとも退院への不安とも読めると、二つの意味で解釈している。どちらに近いかを考える材料までは書かれていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "回復の手がかりにも、退院への不安にも読める"
               }
             ]
@@ -52,11 +52,11 @@
             "rationale": "解釈の前に本人の発言と観察した事実が置かれ、推測は「可能性がある」と区別されている。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "夜間の幻聴と不眠が同時期に増えている"
               },
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "外出の話になると黙る"
               }
             ]
@@ -67,7 +67,7 @@
             "rationale": "叔父との関係の変化が本人の言葉で確かめられていないことを、自分で明示している。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "まだ本人の言葉で十分に確かめられていない"
               }
             ]
@@ -78,11 +78,11 @@
             "rationale": "症状の説明にとどまらず、支えが減るなかで安心が揺らいでいる人として捉えている。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "支えの減少が本人の安心を揺らしている"
               },
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "「嫌われたのかな」"
               }
             ]
@@ -93,11 +93,11 @@
             "rationale": "症状、関係、病棟での安心を一人の状況としてまとめている。様式2の時点では、看護の優先順位までは示していない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "夜間の体験と支えの減少が本人の安心を揺らしている可能性がある"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "退院への不安にも読める"
               }
             ]
@@ -113,22 +113,22 @@
             "rationale": "声の内容、覚醒、翌朝の様子、面会への受け取り、外出の話での沈黙など、解釈に使う情報を選んで集めている。未確認の事項も情報として残している。",
             "citations": [
               {
-                "fieldPath": "form3.body.informationCards[0].content",
+                "fieldPath": "form3.informationCards.c859640d-506f-4f2c-8cc1-9bcf7eb90106",
                 "anonymousObjectId": "c859640d-506f-4f2c-8cc1-9bcf7eb90106",
                 "excerpt": "夜間に「だめな人間だ」と聞こえ、そのあと眠れないと話す。"
               },
               {
-                "fieldPath": "form3.body.informationCards[3].content",
+                "fieldPath": "form3.informationCards.d5e1ca3e-a042-41a0-8a38-1d073a388f4a",
                 "anonymousObjectId": "d5e1ca3e-a042-41a0-8a38-1d073a388f4a",
                 "excerpt": "キーパーソンの叔父の面会が減り、「嫌われたのかな」と話す。"
               },
               {
-                "fieldPath": "form3.body.informationCards[4].content",
+                "fieldPath": "form3.informationCards.707da084-e59a-4179-8efb-cdff12949e49",
                 "anonymousObjectId": "707da084-e59a-4179-8efb-cdff12949e49",
                 "excerpt": "病棟では「ここにいる方が安心」と話し、外出の話になると黙る。"
               },
               {
-                "fieldPath": "form3.body.informationCards[8].content",
+                "fieldPath": "form3.informationCards.0f103202-85d0-4361-82e1-61781a1f596a",
                 "anonymousObjectId": "0f103202-85d0-4361-82e1-61781a1f596a",
                 "excerpt": "日中に幻聴があるかどうかは、本人からはまだ聞けていない。"
               }
@@ -140,12 +140,12 @@
             "rationale": "夜間の幻聴と覚醒を翌朝の眠気と作業療法の辞退へ、面会減少を声の内容と自己評価へと、意味の通る形で関連づけている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.9cdf4f5d-0639-44ba-8b57-e371a77e76fd",
                 "anonymousObjectId": "9cdf4f5d-0639-44ba-8b57-e371a77e76fd",
                 "excerpt": "翌朝の眠気と作業療法の辞退は、この睡眠の崩れとつながっている"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
                 "anonymousObjectId": "f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
                 "excerpt": "夜間の「だめな人間だ」という声とも重なり"
               }
@@ -157,12 +157,12 @@
             "rationale": "活動を促す量を増やすと「できない自分」を強めるおそれがあると、関わりの影響まで予測している。症状を患者にとっての意味から分析している。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.3ecf7f58-fa5a-4353-8339-636a145624c7",
                 "anonymousObjectId": "3ecf7f58-fa5a-4353-8339-636a145624c7",
                 "excerpt": "さらに「できない自分」を強めるおそれがある"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
                 "anonymousObjectId": "f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
                 "excerpt": "自分には価値がないという受け取りが強まっている可能性がある"
               }
@@ -174,17 +174,17 @@
             "rationale": "選んだ根拠と解釈はおおむね意味が合っている。外出を避ける背景の「失敗への不安」は、選ばれた情報だけでは直接の裏づけが薄い。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.3ecf7f58-fa5a-4353-8339-636a145624c7",
                 "anonymousObjectId": "3ecf7f58-fa5a-4353-8339-636a145624c7",
                 "excerpt": "失敗や拒絶への不安が残っている可能性がある"
               },
               {
-                "fieldPath": "form3.body.informationCards[4].content",
+                "fieldPath": "form3.informationCards.707da084-e59a-4179-8efb-cdff12949e49",
                 "anonymousObjectId": "707da084-e59a-4179-8efb-cdff12949e49",
                 "excerpt": "病棟では「ここにいる方が安心」と話し、外出の話になると黙る。"
               },
               {
-                "fieldPath": "form3.body.informationCards[3].content",
+                "fieldPath": "form3.informationCards.d5e1ca3e-a042-41a0-8a38-1d073a388f4a",
                 "anonymousObjectId": "d5e1ca3e-a042-41a0-8a38-1d073a388f4a",
                 "excerpt": "キーパーソンの叔父の面会が減り、「嫌われたのかな」と話す。"
               }
@@ -196,12 +196,12 @@
             "rationale": "日中の幻聴が未確認なので夜間だけの体験かどうかを保留し、面会の意味も本人に確かめるとしている。不足情報が判断の保留と次の関わりに結びついている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.9cdf4f5d-0639-44ba-8b57-e371a77e76fd",
                 "anonymousObjectId": "9cdf4f5d-0639-44ba-8b57-e371a77e76fd",
                 "excerpt": "夜間だけの体験かどうかは保留する"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
                 "anonymousObjectId": "f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
                 "excerpt": "面会の意味を本人の言葉で確かめる必要がある"
               }
@@ -213,12 +213,12 @@
             "rationale": "声の内容と面会減少を、本人の「価値がない」という受け取りに重ね、病棟に安心を求める姿まで捉えている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
                 "anonymousObjectId": "f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
                 "excerpt": "支えの減少が自己評価の低下と重なっている"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.3ecf7f58-fa5a-4353-8339-636a145624c7",
                 "anonymousObjectId": "3ecf7f58-fa5a-4353-8339-636a145624c7",
                 "excerpt": "病棟を安心な場所と話す一方で外出の話を避ける"
               }
@@ -230,7 +230,7 @@
             "rationale": "消耗を減らすことと安心して話せる関係を優先し、活動や清潔の促しを後に置く理由まで示している。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.3ecf7f58-fa5a-4353-8339-636a145624c7",
                 "anonymousObjectId": "3ecf7f58-fa5a-4353-8339-636a145624c7",
                 "excerpt": "今優先するのは、夜間の幻聴と不眠による消耗を減らし、安心して話せる関係を保つことである"
               }
@@ -359,16 +359,16 @@
             "rationale": "本人の言葉と観察を、理解に必要な範囲で集めている。叔父の面会が減った事情など、確認途中の情報が残る。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "本人は「嫌われたのかな」と話す"
               },
               {
-                "fieldPath": "form3.body.informationCards[2].content",
+                "fieldPath": "form3.informationCards.e71416b8-7232-4ad9-85c4-4c39eb932410",
                 "anonymousObjectId": "e71416b8-7232-4ad9-85c4-4c39eb932410",
                 "excerpt": "翌朝は眠気が残り、作業療法を「気が向かない」と断ることがある。"
               },
               {
-                "fieldPath": "form3.body.informationCards[4].content",
+                "fieldPath": "form3.informationCards.707da084-e59a-4179-8efb-cdff12949e49",
                 "anonymousObjectId": "707da084-e59a-4179-8efb-cdff12949e49",
                 "excerpt": "病棟では「ここにいる方が安心」と話し、外出の話になると黙る。"
               }
@@ -380,16 +380,16 @@
             "rationale": "様式2、様式3、関連図を通して、夜間の体験、休息、対人関係、活動の関連が一貫している。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "別々の項目ではなく"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.9cdf4f5d-0639-44ba-8b57-e371a77e76fd",
                 "anonymousObjectId": "9cdf4f5d-0639-44ba-8b57-e371a77e76fd",
                 "excerpt": "この睡眠の崩れとつながっている"
               },
               {
-                "fieldPath": "relatedDiagram.body.graph.cards[4].text",
+                "fieldPath": "relatedDiagram.cards.3b5b1aa5-90c9-4e53-8b86-7cd5f6a7276c",
                 "anonymousObjectId": "3b5b1aa5-90c9-4e53-8b86-7cd5f6a7276c",
                 "excerpt": "活動低下は意欲だけでなく休息と拒絶不安の影響かもしれない"
               }
@@ -401,12 +401,12 @@
             "rationale": "活動の少なさを意欲だけで説明せず、促しが与える影響まで考えている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.3ecf7f58-fa5a-4353-8339-636a145624c7",
                 "anonymousObjectId": "3ecf7f58-fa5a-4353-8339-636a145624c7",
                 "excerpt": "さらに「できない自分」を強めるおそれがある"
               },
               {
-                "fieldPath": "relatedDiagram.body.graph.cards[4].text",
+                "fieldPath": "relatedDiagram.cards.3b5b1aa5-90c9-4e53-8b86-7cd5f6a7276c",
                 "anonymousObjectId": "3b5b1aa5-90c9-4e53-8b86-7cd5f6a7276c",
                 "excerpt": "活動低下は意欲だけでなく休息と拒絶不安の影響かもしれない"
               }
@@ -418,12 +418,12 @@
             "rationale": "解釈の多くは本人の言葉と観察に戻れる。「失敗への不安」は根拠の補足がほしい。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
                 "anonymousObjectId": "f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
                 "excerpt": "「嫌われたのかな」と受け取っており"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.3ecf7f58-fa5a-4353-8339-636a145624c7",
                 "anonymousObjectId": "3ecf7f58-fa5a-4353-8339-636a145624c7",
                 "excerpt": "失敗や拒絶への不安が残っている可能性がある"
               }
@@ -435,12 +435,12 @@
             "rationale": "確認できていないことを挙げ、判断の保留や本人への確認に結びつけている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.9cdf4f5d-0639-44ba-8b57-e371a77e76fd",
                 "anonymousObjectId": "9cdf4f5d-0639-44ba-8b57-e371a77e76fd",
                 "excerpt": "夜間だけの体験かどうかは保留する"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "まだ本人の言葉で十分に確かめられていない"
               }
             ]
@@ -451,7 +451,7 @@
             "rationale": "拒絶されたと受け取り、病棟の安心に留まろうとしている人として、患者像がはっきりしている。",
             "citations": [
               {
-                "fieldPath": "patientUnderstanding.body.overviewText",
+                "fieldPath": "patientUnderstanding.overviewText",
                 "excerpt": "叔父の面会減少を拒絶として受け取り、病棟の安心に留まろうとしている人"
               }
             ]
@@ -462,11 +462,11 @@
             "rationale": "全体の理解が、休息と安心して話せる関係を先に守るという看護の方向にまとまっている。",
             "citations": [
               {
-                "fieldPath": "patientUnderstanding.body.overviewText",
+                "fieldPath": "patientUnderstanding.overviewText",
                 "excerpt": "優先して守りたいのは休息と、安心して話せる関係である"
               },
               {
-                "fieldPath": "relatedDiagram.body.graph.cards[5].text",
+                "fieldPath": "relatedDiagram.cards.6873e7a4-08b6-4095-8b16-4ab7da7b4d95",
                 "anonymousObjectId": "6873e7a4-08b6-4095-8b16-4ab7da7b4d95",
                 "excerpt": "休息の崩れと対人不安"
               }
@@ -489,11 +489,11 @@
             "rationale": "理解に必要な症状、睡眠、面会への受け取り、病棟での安心を、本人の言葉で押さえている。日中の活動の具体的な様子は少ない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "「嫌われたのかな」と話す"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "病棟では「ここにいる方が安心」と話す"
               }
             ]
@@ -504,7 +504,7 @@
             "rationale": "声と不眠のつながり、眠れなさと関係の不安が重なっていることを示している。二つが互いにどう影響するかまでは書かれていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "眠れないことと、関係の不安が同時にある"
               }
             ]
@@ -515,7 +515,7 @@
             "rationale": "活動の少なさをすぐに問題とせず、夜の消耗と本人の受け止めを先に見ようとしている。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "まず夜の消耗と受け止めを確かめたい"
               }
             ]
@@ -526,11 +526,11 @@
             "rationale": "捉え方のもとになる本人の言葉が示され、どこから考えたかをたどれる。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "夜に「だめな人間だ」と聞こえ、そのあと眠れない"
               },
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "「嫌われたのかな」と話す"
               }
             ]
@@ -541,7 +541,7 @@
             "rationale": "日中の幻聴を聞けていないことと、受け止めを確かめたいことを明示している。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "日中の幻聴はまだ聞けていない"
               }
             ]
@@ -552,7 +552,7 @@
             "rationale": "眠れなさと、嫌われたかもしれないという不安を同時に抱える人として捉えている。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "眠れないことと、関係の不安が同時にある"
               }
             ]
@@ -563,7 +563,7 @@
             "rationale": "短い記述のなかで、症状と関係の不安から、先に確かめたいことへまとまっている。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "日中の活動は少ないが、まず夜の消耗と受け止めを確かめたい"
               }
             ]
@@ -579,22 +579,22 @@
             "rationale": "声、覚醒、翌朝の辞退、面会への受け取り、病棟での安心と、解釈に必要な情報を選べている。",
             "citations": [
               {
-                "fieldPath": "form3.body.informationCards[0].content",
+                "fieldPath": "form3.informationCards.184239dd-1513-4908-8a88-209002c3d7d3",
                 "anonymousObjectId": "184239dd-1513-4908-8a88-209002c3d7d3",
                 "excerpt": "夜間に「だめな人間だ」と聞こえ、そのあと眠れないと話す。"
               },
               {
-                "fieldPath": "form3.body.informationCards[2].content",
+                "fieldPath": "form3.informationCards.c43da7f4-ba35-4650-85f7-5213edb98eb6",
                 "anonymousObjectId": "c43da7f4-ba35-4650-85f7-5213edb98eb6",
                 "excerpt": "叔父の面会が減り、「嫌われたのかな」と話す。"
               },
               {
-                "fieldPath": "form3.body.informationCards[3].content",
+                "fieldPath": "form3.informationCards.a8490465-d18c-41a2-88fe-a0dcb247c019",
                 "anonymousObjectId": "a8490465-d18c-41a2-88fe-a0dcb247c019",
                 "excerpt": "「ここにいる方が安心」と話す。"
               },
               {
-                "fieldPath": "form3.body.informationCards[4].content",
+                "fieldPath": "form3.informationCards.b59d3ade-912e-4940-8126-8076c5234ca6",
                 "anonymousObjectId": "b59d3ade-912e-4940-8126-8076c5234ca6",
                 "excerpt": "翌朝は作業療法を断ることがある。"
               }
@@ -606,12 +606,12 @@
             "rationale": "夜の声から不眠、翌朝の動きへの影響を関連づけ、面会減少の受け取りと病棟の安心も並べて考えている。拒絶感と安心、夜の声との関係は明確に述べられていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "anonymousObjectId": "fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "excerpt": "夜の声で眠れず、翌朝の動きが重くなる"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "anonymousObjectId": "fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "excerpt": "叔父の面会が減ったことを嫌われたと受け取っており"
               }
@@ -623,12 +623,12 @@
             "rationale": "翌朝の動きの重さを夜の眠れなさから解釈し、活動を増やす時期を判断している。病棟を安心と感じる意味の分析には余地がある。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "anonymousObjectId": "fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "excerpt": "夜の声で眠れず、翌朝の動きが重くなる"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "anonymousObjectId": "fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "excerpt": "活動を増やすのはそのあとでよい"
               }
@@ -640,17 +640,17 @@
             "rationale": "選んだ情報と解釈の意味が合っており、すべて文章のなかで使われている。「嫌われた」という受け取りは、本人の「かな」という揺れより強く書かれている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "anonymousObjectId": "fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "excerpt": "嫌われたと受け取っており"
               },
               {
-                "fieldPath": "form3.body.informationCards[2].content",
+                "fieldPath": "form3.informationCards.c43da7f4-ba35-4650-85f7-5213edb98eb6",
                 "anonymousObjectId": "c43da7f4-ba35-4650-85f7-5213edb98eb6",
                 "excerpt": "叔父の面会が減り、「嫌われたのかな」と話す。"
               },
               {
-                "fieldPath": "form3.body.informationCards[0].content",
+                "fieldPath": "form3.informationCards.184239dd-1513-4908-8a88-209002c3d7d3",
                 "anonymousObjectId": "184239dd-1513-4908-8a88-209002c3d7d3",
                 "excerpt": "夜間に「だめな人間だ」と聞こえ、そのあと眠れないと話す。"
               }
@@ -662,12 +662,12 @@
             "rationale": "日中にも声があるかを聞けていないこと、拒絶されたという受け取りを確かめる必要があることに気づいている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "anonymousObjectId": "fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "excerpt": "日中にも声が聞こえるかは、まだ聞けていない"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "anonymousObjectId": "fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "excerpt": "拒絶されたという受け取りを一緒に確かめる"
               }
@@ -679,7 +679,7 @@
             "rationale": "眠れなさと拒絶されたという受け取りを抱え、病棟に安心を求める人として、患者の側から捉えている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "anonymousObjectId": "fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "excerpt": "叔父の面会が減ったことを嫌われたと受け取っており、病棟を安心な場所と話す"
               }
@@ -691,7 +691,7 @@
             "rationale": "全体の情報から、休息と受け取りの確認を先に支え、活動は後にするという優先順位を自分の言葉で示している。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "anonymousObjectId": "fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "excerpt": "今いちばん支えたいのは、夜を少しでも眠れることと、拒絶されたという受け取りを一緒に確かめることだと思う"
               }
@@ -811,16 +811,16 @@
             "rationale": "理解の軸となる情報を、本人の言葉から選べている。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "「嫌われたのかな」と話す"
               },
               {
-                "fieldPath": "form3.body.informationCards[0].content",
+                "fieldPath": "form3.informationCards.184239dd-1513-4908-8a88-209002c3d7d3",
                 "anonymousObjectId": "184239dd-1513-4908-8a88-209002c3d7d3",
                 "excerpt": "夜間に「だめな人間だ」と聞こえ、そのあと眠れないと話す。"
               },
               {
-                "fieldPath": "form3.body.informationCards[3].content",
+                "fieldPath": "form3.informationCards.a8490465-d18c-41a2-88fe-a0dcb247c019",
                 "anonymousObjectId": "a8490465-d18c-41a2-88fe-a0dcb247c019",
                 "excerpt": "「ここにいる方が安心」と話す。"
               }
@@ -832,17 +832,17 @@
             "rationale": "夜の声、不眠、翌朝の動き、拒絶感、病棟の安心を関連づけている。夜の声と拒絶感が互いにどう影響するかは述べられていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "anonymousObjectId": "fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "excerpt": "夜の声で眠れず、翌朝の動きが重くなる"
               },
               {
-                "fieldPath": "relatedDiagram.body.graph.cards[1].text",
+                "fieldPath": "relatedDiagram.cards.de844956-49da-45da-8540-9aab448f6983",
                 "anonymousObjectId": "de844956-49da-45da-8540-9aab448f6983",
                 "excerpt": "面会減少を拒絶と受け取る"
               },
               {
-                "fieldPath": "relatedDiagram.body.graph.cards[2].text",
+                "fieldPath": "relatedDiagram.cards.e49f7634-d793-4245-826f-e82f919fca1c",
                 "anonymousObjectId": "e49f7634-d793-4245-826f-e82f919fca1c",
                 "excerpt": "病棟が安心"
               }
@@ -854,11 +854,11 @@
             "rationale": "活動の少なさを急いで問題にせず、夜の消耗から考えている。安心の意味はさらに分析できる。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "まず夜の消耗と受け止めを確かめたい"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "anonymousObjectId": "fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "excerpt": "活動を増やすのはそのあとでよい"
               }
@@ -870,17 +870,17 @@
             "rationale": "考えのもとになった患者の言葉と観察をたどれる。",
             "citations": [
               {
-                "fieldPath": "form3.body.informationCards[0].content",
+                "fieldPath": "form3.informationCards.184239dd-1513-4908-8a88-209002c3d7d3",
                 "anonymousObjectId": "184239dd-1513-4908-8a88-209002c3d7d3",
                 "excerpt": "夜間に「だめな人間だ」と聞こえ、そのあと眠れないと話す。"
               },
               {
-                "fieldPath": "form3.body.informationCards[2].content",
+                "fieldPath": "form3.informationCards.c43da7f4-ba35-4650-85f7-5213edb98eb6",
                 "anonymousObjectId": "c43da7f4-ba35-4650-85f7-5213edb98eb6",
                 "excerpt": "叔父の面会が減り、「嫌われたのかな」と話す。"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "anonymousObjectId": "fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "excerpt": "夜の声で眠れず"
               }
@@ -892,12 +892,12 @@
             "rationale": "日中の幻聴と本人の受け取りを、これから確かめることとして挙げている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "anonymousObjectId": "fb4315df-642c-4d9d-8172-f893c47c23c4",
                 "excerpt": "日中にも声が聞こえるかは、まだ聞けていない"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "日中の幻聴はまだ聞けていない"
               }
             ]
@@ -908,7 +908,7 @@
             "rationale": "拒絶されたと感じ、病棟の安心に留まっている人という理解が、資料全体で一貫している。",
             "citations": [
               {
-                "fieldPath": "patientUnderstanding.body.overviewText",
+                "fieldPath": "patientUnderstanding.overviewText",
                 "excerpt": "面会減少を拒絶と受け取り、病棟の安心に留まっている人"
               }
             ]
@@ -919,11 +919,11 @@
             "rationale": "患者理解が、休息と受け止めを先に支えるという一つの看護の方向にまとまっている。",
             "citations": [
               {
-                "fieldPath": "patientUnderstanding.body.overviewText",
+                "fieldPath": "patientUnderstanding.overviewText",
                 "excerpt": "先に休息と受け止めを支えたい"
               },
               {
-                "fieldPath": "relatedDiagram.body.graph.cards[3].text",
+                "fieldPath": "relatedDiagram.cards.1e037563-01e9-4bd4-821b-0daaa4da5671",
                 "anonymousObjectId": "1e037563-01e9-4bd4-821b-0daaa4da5671",
                 "excerpt": "休息の崩れと拒絶不安"
               }
@@ -946,11 +946,11 @@
             "rationale": "幻聴、不眠、活動、面会、服薬、清潔、食事の情報を挙げている。声の内容や本人の受け取りなど、患者固有の具体性は少ない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "幻聴がある。不眠がある。自室にいる。"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "入浴は促し。食事は食べる。"
               }
             ]
@@ -961,7 +961,7 @@
             "rationale": "事実が一文ずつ並び、互いの関係を述べた記述がない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "幻聴がある。不眠がある。自室にいる。作業療法を断る。面会が減っている。薬は飲んでいる。"
               }
             ]
@@ -972,11 +972,11 @@
             "rationale": "情報が患者にとって何を意味するかという解釈は書かれていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "作業療法を断る。面会が減っている。"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "朝は起こす必要がある日がある"
               }
             ]
@@ -987,7 +987,7 @@
             "rationale": "事実は簡潔に書かれているが、それを根拠にした考えがなく、何を裏づける情報なのかが分からない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "幻聴がある。不眠がある。"
               }
             ]
@@ -1004,11 +1004,11 @@
             "rationale": "症状と生活の状態は分かるが、その人がどう感じ、どう過ごしているかの理解は表れていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.basicInformation.chiefComplaint",
+                "fieldPath": "form2.basicInformation.chiefComplaint",
                 "excerpt": "眠れない。声が聞こえる。"
               },
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "自室にいる。作業療法を断る。"
               }
             ]
@@ -1019,11 +1019,11 @@
             "rationale": "個々の情報をまとめて、一人の患者の状況として述べた部分がない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "幻聴がある。不眠がある。自室にいる。作業療法を断る。面会が減っている。薬は飲んでいる。"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "入浴は促し。食事は食べる。朝は起こす必要がある日がある。"
               }
             ]
@@ -1039,17 +1039,17 @@
             "rationale": "生活の複数の面から情報を集め、「だめな人間だ」「ここにいる方が安心」という本人の言葉も残している。どの情報が重要かという選択は見えない。",
             "citations": [
               {
-                "fieldPath": "form3.body.informationCards[0].content",
+                "fieldPath": "form3.informationCards.a3d698f5-a9bf-4d84-81c2-306b569d3126",
                 "anonymousObjectId": "a3d698f5-a9bf-4d84-81c2-306b569d3126",
                 "excerpt": "夜間に「だめな人間だ」と聞こえる、と話す。"
               },
               {
-                "fieldPath": "form3.body.informationCards[7].content",
+                "fieldPath": "form3.informationCards.53b5a588-a8ac-4a8e-8909-8e57410b0f43",
                 "anonymousObjectId": "53b5a588-a8ac-4a8e-8909-8e57410b0f43",
                 "excerpt": "「ここにいる方が安心」と話す。"
               },
               {
-                "fieldPath": "form3.body.informationCards[4].content",
+                "fieldPath": "form3.informationCards.2587d917-c63d-43c3-8f2f-2671ad9376d9",
                 "anonymousObjectId": "2587d917-c63d-43c3-8f2f-2671ad9376d9",
                 "excerpt": "叔父の面会が減っている。"
               }
@@ -1061,12 +1061,12 @@
             "rationale": "アセスメントでも情報が列挙され、不眠と活動、面会減少と安心感などの関係は述べられていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.3c6a5d9f-7e3b-4698-8817-afc99ddb0e99",
                 "anonymousObjectId": "3c6a5d9f-7e3b-4698-8817-afc99ddb0e99",
                 "excerpt": "眠れない。夜間に目が覚める。幻聴がある。自室にいる。"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.42097e1d-7058-4b75-81fb-854c9ecd0e17",
                 "anonymousObjectId": "42097e1d-7058-4b75-81fb-854c9ecd0e17",
                 "excerpt": "情報として、幻聴、不眠、活動低下、面会減少、服薬、入浴、安心感、食事、休職がある。"
               }
@@ -1078,12 +1078,12 @@
             "rationale": "解釈の欄は情報の言い換えになっており、理由、意味、予測、必要な看護は書かれていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.42097e1d-7058-4b75-81fb-854c9ecd0e17",
                 "anonymousObjectId": "42097e1d-7058-4b75-81fb-854c9ecd0e17",
                 "excerpt": "情報として、幻聴、不眠、活動低下、面会減少、服薬、入浴、安心感、食事、休職がある。"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.1130bc03-7531-41bd-87f1-7f9d91ff3ab2",
                 "anonymousObjectId": "1130bc03-7531-41bd-87f1-7f9d91ff3ab2",
                 "excerpt": "自室にいる。作業療法を断る。入浴は促し。活動が少ない。"
               }
@@ -1095,17 +1095,17 @@
             "rationale": "選んだ情報とアセスメントの言葉は対応しているが、根拠から導いた解釈がない。根拠を選んだ段階にとどまる。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.1130bc03-7531-41bd-87f1-7f9d91ff3ab2",
                 "anonymousObjectId": "1130bc03-7531-41bd-87f1-7f9d91ff3ab2",
                 "excerpt": "自室にいる。作業療法を断る。入浴は促し。活動が少ない。"
               },
               {
-                "fieldPath": "form3.body.informationCards[2].content",
+                "fieldPath": "form3.informationCards.ca17298c-42d0-4697-8fe4-f6be9a1adbaf",
                 "anonymousObjectId": "ca17298c-42d0-4697-8fe4-f6be9a1adbaf",
                 "excerpt": "日中は自室で過ごす日が多い。"
               },
               {
-                "fieldPath": "form3.body.informationCards[3].content",
+                "fieldPath": "form3.informationCards.190d6eb5-40ad-4a2f-8b57-a54471767ea2",
                 "anonymousObjectId": "190d6eb5-40ad-4a2f-8b57-a54471767ea2",
                 "excerpt": "作業療法を「気が向かない」と断ることがある。"
               }
@@ -1123,12 +1123,12 @@
             "rationale": "本人の言葉は集めているが、アセスメントでは「安心と言っている」にとどまり、その言葉から患者を理解する記述がない。",
             "citations": [
               {
-                "fieldPath": "form3.body.informationCards[0].content",
+                "fieldPath": "form3.informationCards.a3d698f5-a9bf-4d84-81c2-306b569d3126",
                 "anonymousObjectId": "a3d698f5-a9bf-4d84-81c2-306b569d3126",
                 "excerpt": "夜間に「だめな人間だ」と聞こえる、と話す。"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.3c6a5d9f-7e3b-4698-8817-afc99ddb0e99",
                 "anonymousObjectId": "3c6a5d9f-7e3b-4698-8817-afc99ddb0e99",
                 "excerpt": "安心と言っている"
               }
@@ -1140,12 +1140,12 @@
             "rationale": "広い範囲の情報が一つのカードに並ぶが、全体として何が起きているかはまとめられていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.3c6a5d9f-7e3b-4698-8817-afc99ddb0e99",
                 "anonymousObjectId": "3c6a5d9f-7e3b-4698-8817-afc99ddb0e99",
                 "excerpt": "眠れない。夜間に目が覚める。幻聴がある。自室にいる。作業療法を断る。面会が減っている。薬は飲んでいる。入浴は促し。安心と言っている。食事は食べている。休職中である。"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.42097e1d-7058-4b75-81fb-854c9ecd0e17",
                 "anonymousObjectId": "42097e1d-7058-4b75-81fb-854c9ecd0e17",
                 "excerpt": "情報として、幻聴、不眠、活動低下、面会減少、服薬、入浴、安心感、食事、休職がある。"
               }
@@ -1262,17 +1262,17 @@
             "rationale": "生活全体に目を向けて情報を集め、本人の言葉も残している。情報の重みづけは見えない。",
             "citations": [
               {
-                "fieldPath": "form3.body.informationCards[0].content",
+                "fieldPath": "form3.informationCards.a3d698f5-a9bf-4d84-81c2-306b569d3126",
                 "anonymousObjectId": "a3d698f5-a9bf-4d84-81c2-306b569d3126",
                 "excerpt": "夜間に「だめな人間だ」と聞こえる、と話す。"
               },
               {
-                "fieldPath": "form3.body.informationCards[7].content",
+                "fieldPath": "form3.informationCards.53b5a588-a8ac-4a8e-8909-8e57410b0f43",
                 "anonymousObjectId": "53b5a588-a8ac-4a8e-8909-8e57410b0f43",
                 "excerpt": "「ここにいる方が安心」と話す。"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "入浴は促し"
               }
             ]
@@ -1283,17 +1283,17 @@
             "rationale": "関連図に二本の線はあるが、情報同士がなぜつながるのかはどの資料にも述べられていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.3c6a5d9f-7e3b-4698-8817-afc99ddb0e99",
                 "anonymousObjectId": "3c6a5d9f-7e3b-4698-8817-afc99ddb0e99",
                 "excerpt": "幻聴がある。自室にいる。作業療法を断る。"
               },
               {
-                "fieldPath": "relatedDiagram.body.graph.cards[0].text",
+                "fieldPath": "relatedDiagram.cards.13441275-6b48-45de-84bf-15f6372f7b42",
                 "anonymousObjectId": "13441275-6b48-45de-84bf-15f6372f7b42",
                 "excerpt": "幻聴"
               },
               {
-                "fieldPath": "relatedDiagram.body.graph.cards[1].text",
+                "fieldPath": "relatedDiagram.cards.12597562-316d-4fe5-8ff7-94f25be0a89b",
                 "anonymousObjectId": "12597562-316d-4fe5-8ff7-94f25be0a89b",
                 "excerpt": "不眠"
               }
@@ -1305,12 +1305,12 @@
             "rationale": "事実の確認にとどまり、患者にとっての意味や今後の予測が書かれていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.42097e1d-7058-4b75-81fb-854c9ecd0e17",
                 "anonymousObjectId": "42097e1d-7058-4b75-81fb-854c9ecd0e17",
                 "excerpt": "情報として、幻聴、不眠、活動低下、面会減少、服薬、入浴、安心感、食事、休職がある。"
               },
               {
-                "fieldPath": "patientUnderstanding.body.overviewText",
+                "fieldPath": "patientUnderstanding.overviewText",
                 "excerpt": "幻聴と不眠がある患者である。症状がある。"
               }
             ]
@@ -1321,12 +1321,12 @@
             "rationale": "情報の出どころはたどれるが、それを根拠にした判断が示されていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.1130bc03-7531-41bd-87f1-7f9d91ff3ab2",
                 "anonymousObjectId": "1130bc03-7531-41bd-87f1-7f9d91ff3ab2",
                 "excerpt": "自室にいる。作業療法を断る。入浴は促し。活動が少ない。"
               },
               {
-                "fieldPath": "form3.body.informationCards[3].content",
+                "fieldPath": "form3.informationCards.190d6eb5-40ad-4a2f-8b57-a54471767ea2",
                 "anonymousObjectId": "190d6eb5-40ad-4a2f-8b57-a54471767ea2",
                 "excerpt": "作業療法を「気が向かない」と断ることがある。"
               }
@@ -1344,11 +1344,11 @@
             "rationale": "「だめな人間だ」という言葉を拾えているが、患者理解の文章は症状があるという説明にとどまる。",
             "citations": [
               {
-                "fieldPath": "patientUnderstanding.body.overviewText",
+                "fieldPath": "patientUnderstanding.overviewText",
                 "excerpt": "幻聴と不眠がある患者である。症状がある。"
               },
               {
-                "fieldPath": "form3.body.informationCards[0].content",
+                "fieldPath": "form3.informationCards.a3d698f5-a9bf-4d84-81c2-306b569d3126",
                 "anonymousObjectId": "a3d698f5-a9bf-4d84-81c2-306b569d3126",
                 "excerpt": "夜間に「だめな人間だ」と聞こえる、と話す。"
               }
@@ -1360,11 +1360,11 @@
             "rationale": "集めた情報から、一人の患者の全体像や看護の方向へまとめた記述がない。",
             "citations": [
               {
-                "fieldPath": "patientUnderstanding.body.overviewText",
+                "fieldPath": "patientUnderstanding.overviewText",
                 "excerpt": "幻聴と不眠がある患者である。症状がある。"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.42097e1d-7058-4b75-81fb-854c9ecd0e17",
                 "anonymousObjectId": "42097e1d-7058-4b75-81fb-854c9ecd0e17",
                 "excerpt": "情報として、幻聴、不眠、活動低下、面会減少、服薬、入浴、安心感、食事、休職がある。"
               }
@@ -1387,11 +1387,11 @@
             "rationale": "基本情報と経過は記載されているが、現在の状態と生活の欄は疾患の一般論が中心で、この患者の今の様子がほとんど書かれていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.basicInformation.chiefComplaint",
+                "fieldPath": "form2.basicInformation.chiefComplaint",
                 "excerpt": "夜になると「だめな人間だ」と聞こえ、眠れない。"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "病棟生活はセルフケアと社会参加の観点から包括的に支援する必要がある"
               }
             ]
@@ -1402,7 +1402,7 @@
             "rationale": "睡眠と再発、服薬と安定など一般的な関連は述べているが、この患者の情報同士は関連づけていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "睡眠障害は再発リスクと関連し"
               }
             ]
@@ -1413,7 +1413,7 @@
             "rationale": "症状を陽性症状と陰性症状に整理しているが、どの様子をそう解釈したのかが示されていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "入院中の症状は陽性症状と陰性症状の混合として整理できる"
               }
             ]
@@ -1424,7 +1424,7 @@
             "rationale": "判断のもとが疾患の一般論であり、この患者の発言や観察が根拠として示されていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "本事例でもこれらの一般論に沿ってアセスメントを進める"
               }
             ]
@@ -1441,11 +1441,11 @@
             "rationale": "疾患の説明が中心で、この患者が何に困り、どう感じているかの理解が表れていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "統合失調症では陽性症状として幻聴・妄想が出現し"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "セルフケアと社会参加の観点から包括的に支援する"
               }
             ]
@@ -1456,7 +1456,7 @@
             "rationale": "多くの支援を挙げているが、患者の状況からまとめたものではなく、何を大切にするかが見えない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "休息、服薬管理、活動耐性、セルフケア援助、家族支援、退院支援を包括的に実施する必要がある"
               }
             ]
@@ -1472,17 +1472,17 @@
             "rationale": "多くの面に目を向けているが、声の内容、面会減少の受け取り、安心と話した状況などが省かれ、この患者を理解する具体性が乏しい。",
             "citations": [
               {
-                "fieldPath": "form3.body.informationCards[0].content",
+                "fieldPath": "form3.informationCards.5221f5a5-a313-46b6-8aca-7a4495fa9592",
                 "anonymousObjectId": "5221f5a5-a313-46b6-8aca-7a4495fa9592",
                 "excerpt": "夜間に声が聞こえる。"
               },
               {
-                "fieldPath": "form3.body.informationCards[4].content",
+                "fieldPath": "form3.informationCards.2ba67e2e-107f-4d2d-8f62-474db99a53f2",
                 "anonymousObjectId": "2ba67e2e-107f-4d2d-8f62-474db99a53f2",
                 "excerpt": "面会が減っている。"
               },
               {
-                "fieldPath": "form3.body.informationCards[7].content",
+                "fieldPath": "form3.informationCards.db51efb3-64ad-4868-8663-70bfd47d5736",
                 "anonymousObjectId": "db51efb3-64ad-4868-8663-70bfd47d5736",
                 "excerpt": "安心と言っている。"
               }
@@ -1494,12 +1494,12 @@
             "rationale": "自室滞在を陰性症状、日中の臥床を生活リズムの乱れと結びつけているが、各パターンの中での当てはめにとどまる。夜間覚醒と日中の臥床の関係も述べられていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.a947ca80-ae58-40fa-879d-f4c801466e5d",
                 "anonymousObjectId": "a947ca80-ae58-40fa-879d-f4c801466e5d",
                 "excerpt": "自室滞在は陰性症状として理解できる"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.03ebdef1-a065-4aca-8e8d-cfd8fc938c98",
                 "anonymousObjectId": "03ebdef1-a065-4aca-8e8d-cfd8fc938c98",
                 "excerpt": "日中の臥床は生活リズム障害として扱う"
               }
@@ -1511,12 +1511,12 @@
             "rationale": "情報を専門用語に置き換える解釈はある。ほかの理由の検討や、患者にとっての意味の分析は見られない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.a947ca80-ae58-40fa-879d-f4c801466e5d",
                 "anonymousObjectId": "a947ca80-ae58-40fa-879d-f4c801466e5d",
                 "excerpt": "自室滞在は陰性症状として理解できる"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[3].interpretation",
+                "fieldPath": "form3.assessmentCards.cd620753-996f-46d6-8a14-fd9b0448329e",
                 "anonymousObjectId": "cd620753-996f-46d6-8a14-fd9b0448329e",
                 "excerpt": "休職は社会的役割の障害である"
               }
@@ -1528,17 +1528,17 @@
             "rationale": "一部の情報と解釈は対応するが、大半は一般論から述べられている。価値・信念では、排泄の自立や生殖に関する訴えの情報が解釈と合っていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[7].interpretation",
+                "fieldPath": "form3.assessmentCards.5933b840-7cec-4d6f-8983-52db6eb52cf0",
                 "anonymousObjectId": "5933b840-7cec-4d6f-8983-52db6eb52cf0",
                 "excerpt": "スピリチュアルケアの視点を持ち、宗教の話が少ないことも情報として残す"
               },
               {
-                "fieldPath": "form3.body.informationCards[9].content",
+                "fieldPath": "form3.informationCards.9a168101-d45a-436b-87c1-83fde2e6c4b5",
                 "anonymousObjectId": "9a168101-d45a-436b-87c1-83fde2e6c4b5",
                 "excerpt": "排泄は自立。"
               },
               {
-                "fieldPath": "form3.body.informationCards[12].content",
+                "fieldPath": "form3.informationCards.c9780ff9-1642-4b30-89d4-4384ea319a95",
                 "anonymousObjectId": "c9780ff9-1642-4b30-89d4-4384ea319a95",
                 "excerpt": "生殖に関する訴えはない。"
               }
@@ -1556,12 +1556,12 @@
             "rationale": "「安心」という発言も対処資源という分類にとどまり、この患者にとって何が安心なのかを考えた記述がない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[4].interpretation",
+                "fieldPath": "form3.assessmentCards.1fbe6fbd-63e3-4d8e-888a-b1790b10e7b8",
                 "anonymousObjectId": "1fbe6fbd-63e3-4d8e-888a-b1790b10e7b8",
                 "excerpt": "安心という発言は対処資源として記録できる"
               },
               {
-                "fieldPath": "form3.body.informationCards[7].content",
+                "fieldPath": "form3.informationCards.db51efb3-64ad-4868-8663-70bfd47d5736",
                 "anonymousObjectId": "db51efb3-64ad-4868-8663-70bfd47d5736",
                 "excerpt": "安心と言っている。"
               }
@@ -1573,12 +1573,12 @@
             "rationale": "各パターンに看護の方向は書かれているが、互いに独立しており、この患者で優先することへまとまっていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.03ebdef1-a065-4aca-8e8d-cfd8fc938c98",
                 "anonymousObjectId": "03ebdef1-a065-4aca-8e8d-cfd8fc938c98",
                 "excerpt": "睡眠衛生指導と環境調整が基本である"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.a947ca80-ae58-40fa-879d-f4c801466e5d",
                 "anonymousObjectId": "a947ca80-ae58-40fa-879d-f4c801466e5d",
                 "excerpt": "リハビリテーションへの参加促進が求められる"
               }
@@ -1701,17 +1701,17 @@
             "rationale": "広い範囲を確認しているが、患者の言葉や場面の具体性が乏しく、現在の様子が伝わりにくい。",
             "citations": [
               {
-                "fieldPath": "form3.body.informationCards[0].content",
+                "fieldPath": "form3.informationCards.5221f5a5-a313-46b6-8aca-7a4495fa9592",
                 "anonymousObjectId": "5221f5a5-a313-46b6-8aca-7a4495fa9592",
                 "excerpt": "夜間に声が聞こえる。"
               },
               {
-                "fieldPath": "form3.body.informationCards[7].content",
+                "fieldPath": "form3.informationCards.db51efb3-64ad-4868-8663-70bfd47d5736",
                 "anonymousObjectId": "db51efb3-64ad-4868-8663-70bfd47d5736",
                 "excerpt": "安心と言っている。"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "病棟生活はセルフケアと社会参加の観点から"
               }
             ]
@@ -1722,12 +1722,12 @@
             "rationale": "一般的な関連や分類はあるが、この患者の夜間の体験、活動、面会減少はつながっていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.a947ca80-ae58-40fa-879d-f4c801466e5d",
                 "anonymousObjectId": "a947ca80-ae58-40fa-879d-f4c801466e5d",
                 "excerpt": "自室滞在は陰性症状として理解できる"
               },
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "睡眠障害は再発リスクと関連し"
               }
             ]
@@ -1738,12 +1738,12 @@
             "rationale": "知識を情報に当てはめているが、それがこの患者に合うかどうかの検討が見られない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.a947ca80-ae58-40fa-879d-f4c801466e5d",
                 "anonymousObjectId": "a947ca80-ae58-40fa-879d-f4c801466e5d",
                 "excerpt": "自室滞在は陰性症状として理解できる"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[5].interpretation",
+                "fieldPath": "form3.assessmentCards.faef4ab6-7699-49e6-87f7-086f9734679d",
                 "anonymousObjectId": "faef4ab6-7699-49e6-87f7-086f9734679d",
                 "excerpt": "部分的病識は心理教育の適応である"
               }
@@ -1755,11 +1755,11 @@
             "rationale": "資料全体で一般論が判断の中心となり、患者のどの情報からそう考えたかをたどりにくい。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "本事例でもこれらの一般論に沿ってアセスメントを進める"
               },
               {
-                "fieldPath": "relatedDiagram.body.graph.cards[1].text",
+                "fieldPath": "relatedDiagram.cards.7b987f64-f3d2-4611-8e9a-7af1bc14cf38",
                 "anonymousObjectId": "7b987f64-f3d2-4611-8e9a-7af1bc14cf38",
                 "excerpt": "陰性症状"
               }
@@ -1777,7 +1777,7 @@
             "rationale": "患者理解の文章が疾患と標準的な支援の説明になっており、この人ならではの体験や思いが表れていない。",
             "citations": [
               {
-                "fieldPath": "patientUnderstanding.body.overviewText",
+                "fieldPath": "patientUnderstanding.overviewText",
                 "excerpt": "標準的な精神科リハビリテーションと家族支援が必要な患者である"
               }
             ]
@@ -1788,11 +1788,11 @@
             "rationale": "支援は幅広く挙がっているが、患者の全体像や優先順位にまとまっていない。",
             "citations": [
               {
-                "fieldPath": "patientUnderstanding.body.overviewText",
+                "fieldPath": "patientUnderstanding.overviewText",
                 "excerpt": "包括的な看護計画が適応となる"
               },
               {
-                "fieldPath": "relatedDiagram.body.graph.cards[12].text",
+                "fieldPath": "relatedDiagram.cards.ab26de3a-6186-4ca2-8091-ad278223e1c0",
                 "anonymousObjectId": "ab26de3a-6186-4ca2-8091-ad278223e1c0",
                 "excerpt": "包括的精神科看護の必要性"
               }
@@ -1815,11 +1815,11 @@
             "rationale": "夜間から翌朝、日中までの様子を、時間の流れに沿って具体的に集めている。面会減少への本人の思いはまだ得られていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "夜間に2〜3回目が覚め、翌朝の起床が遅い"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "入浴と洗濯は促し"
               }
             ]
@@ -1830,11 +1830,11 @@
             "rationale": "声、覚醒、翌朝の眠気、作業療法の辞退が流れとして並び、つながりをうかがえる。ただし、関係を考えとして述べてはいない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "夜間に「だめな人間だ」と聞こえ、そのあと眠れないと話す"
               },
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "翌朝は眠気が残り、作業療法を断ることがある"
               }
             ]
@@ -1845,7 +1845,7 @@
             "rationale": "確認できた事実の整理が中心で、それらが患者にとって何を意味するかの解釈はほとんど書かれていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "定期薬はおおむね服用しているが、朝は促しが必要な日がある"
               }
             ]
@@ -1856,11 +1856,11 @@
             "rationale": "本人の発言、観察した事実、未確認のことが区別され、記述のもとが分かりやすい。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "聞こえ、そのあと眠れないと話す"
               },
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "今回の記録では十分に確認できていない"
               }
             ]
@@ -1871,11 +1871,11 @@
             "rationale": "日中の幻聴と、面会減少を本人がどう受け取っているかの二点を、まだ分からないこととして具体的に示している。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "日中の幻聴の有無は、今回の記録では十分に確認できていない"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "本人がそれをどう受け取っているかは、様式2の時点ではまだ聞けていない"
               }
             ]
@@ -1886,11 +1886,11 @@
             "rationale": "夜の体験から日中までの生活の様子は見える。本人の思いや、支えが減ったことの意味は、これから確かめる段階にある。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "夜間に「だめな人間だ」と聞こえ"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "日中は自室で過ごす日が多い"
               }
             ]
@@ -1901,11 +1901,11 @@
             "rationale": "夜間から翌朝への流れは整理されているが、対人関係を含めた全体の状況としてはまとめられていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "翌朝は眠気が残り、作業療法を断ることがある"
               },
               {
-                "fieldPath": "form2.body.history.currentLife",
+                "fieldPath": "form2.history.currentLife",
                 "excerpt": "叔父の面会が減っている"
               }
             ]
@@ -1921,22 +1921,22 @@
             "rationale": "睡眠、服薬、活動、清潔について、解釈に必要な情報を具体的に集めている。様式2で挙げた面会減少は情報カードに入っていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.informationCards[0].content",
+                "fieldPath": "form3.informationCards.4859b31c-4b2e-4d16-832c-09b4c6632975",
                 "anonymousObjectId": "4859b31c-4b2e-4d16-832c-09b4c6632975",
                 "excerpt": "夜間に「だめな人間だ」と聞こえ、そのあと眠れないと話す。"
               },
               {
-                "fieldPath": "form3.body.informationCards[1].content",
+                "fieldPath": "form3.informationCards.b20ba48a-4d8d-44a5-882f-4cf8b0ccc452",
                 "anonymousObjectId": "b20ba48a-4d8d-44a5-882f-4cf8b0ccc452",
                 "excerpt": "夜間に2〜3回目が覚め、翌朝の起床が遅い。"
               },
               {
-                "fieldPath": "form3.body.informationCards[3].content",
+                "fieldPath": "form3.informationCards.293695a3-a49e-4f7b-8f2a-8ba7f524be7c",
                 "anonymousObjectId": "293695a3-a49e-4f7b-8f2a-8ba7f524be7c",
                 "excerpt": "定期薬はおおむね服用しているが、朝は促しが必要な日がある。"
               },
               {
-                "fieldPath": "form3.body.informationCards[7].content",
+                "fieldPath": "form3.informationCards.d939965b-c33a-4e56-84b8-cd958afe22ec",
                 "anonymousObjectId": "d939965b-c33a-4e56-84b8-cd958afe22ec",
                 "excerpt": "入浴と洗濯は促しで実施している。"
               }
@@ -1948,12 +1948,12 @@
             "rationale": "夜間の幻聴、睡眠の分断、翌朝の眠気、作業療法の辞退、服薬時刻を、睡眠を中心に関連づけている。対人関係との関連は扱われていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.6de4f99a-b95c-4f08-84ec-a412ed2245c2",
                 "anonymousObjectId": "6de4f99a-b95c-4f08-84ec-a412ed2245c2",
                 "excerpt": "翌朝の眠気と作業療法の辞退は、この睡眠不足とつながっている可能性がある"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.b6547c29-772f-42e0-80c9-53a80f5c8a67",
                 "anonymousObjectId": "b6547c29-772f-42e0-80c9-53a80f5c8a67",
                 "excerpt": "睡眠の崩れが服薬時刻にも影響している可能性がある"
               }
@@ -1965,7 +1965,7 @@
             "rationale": "自室で過ごすことを意欲の低下だけで説明せず、夜に眠れなかった負担という別の見方を示している。「だめな人間だ」という声の意味には触れていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.acb98c3e-cd80-4959-8e63-61e104bd5d27",
                 "anonymousObjectId": "acb98c3e-cd80-4959-8e63-61e104bd5d27",
                 "excerpt": "意欲の低下だけでなく、夜間に眠れなかった翌朝の負担としても考えられる"
               }
@@ -1977,17 +1977,17 @@
             "rationale": "選んだ情報と解釈の意味がよく合い、言えることと言えないことを根拠に応じて分けている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.b6547c29-772f-42e0-80c9-53a80f5c8a67",
                 "anonymousObjectId": "b6547c29-772f-42e0-80c9-53a80f5c8a67",
                 "excerpt": "定期薬はおおむね飲めているので、服薬拒否が今の中心問題とは考えにくい"
               },
               {
-                "fieldPath": "form3.body.informationCards[3].content",
+                "fieldPath": "form3.informationCards.293695a3-a49e-4f7b-8f2a-8ba7f524be7c",
                 "anonymousObjectId": "293695a3-a49e-4f7b-8f2a-8ba7f524be7c",
                 "excerpt": "定期薬はおおむね服用しているが、朝は促しが必要な日がある。"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.acb98c3e-cd80-4959-8e63-61e104bd5d27",
                 "anonymousObjectId": "acb98c3e-cd80-4959-8e63-61e104bd5d27",
                 "excerpt": "まだ入浴前後の様子は聞けていない"
               }
@@ -1999,17 +1999,17 @@
             "rationale": "日中の幻聴、入浴前後の様子、薬の受け止めと、各解釈に必要な不足情報を具体的に挙げている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.6de4f99a-b95c-4f08-84ec-a412ed2245c2",
                 "anonymousObjectId": "6de4f99a-b95c-4f08-84ec-a412ed2245c2",
                 "excerpt": "まだ日中の幻聴の有無は十分に聞けていない"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.acb98c3e-cd80-4959-8e63-61e104bd5d27",
                 "anonymousObjectId": "acb98c3e-cd80-4959-8e63-61e104bd5d27",
                 "excerpt": "まだ入浴前後の様子は聞けていない"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.b6547c29-772f-42e0-80c9-53a80f5c8a67",
                 "anonymousObjectId": "b6547c29-772f-42e0-80c9-53a80f5c8a67",
                 "excerpt": "本人が薬をどう受け止めているかは、まだ聞けていない"
               }
@@ -2021,7 +2021,7 @@
             "rationale": "辞退を意欲の問題と決めつけず、眠れない夜を過ごした人の負担として理解している。本人の気持ちや対人面の理解はまだ少ない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.acb98c3e-cd80-4959-8e63-61e104bd5d27",
                 "anonymousObjectId": "acb98c3e-cd80-4959-8e63-61e104bd5d27",
                 "excerpt": "作業療法の辞退を、すぐに活動意欲の問題と決めつけない方がよい"
               }
@@ -2033,7 +2033,7 @@
             "rationale": "三つのアセスメントが睡眠の崩れを軸につながり、夜間の休息を先に守るという方向を示している。心理面や対人面は含まれていない。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.6de4f99a-b95c-4f08-84ec-a412ed2245c2",
                 "anonymousObjectId": "6de4f99a-b95c-4f08-84ec-a412ed2245c2",
                 "excerpt": "夜間の休息を守ることが、翌朝の活動を支えるうえで先になると思う"
               }
@@ -2158,16 +2158,16 @@
             "rationale": "夜間から日中までの様子を具体的に集めている。面会減少への受け取りはまだ得られていない。",
             "citations": [
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "夜間に2〜3回目が覚め、翌朝の起床が遅い"
               },
               {
-                "fieldPath": "form3.body.informationCards[2].content",
+                "fieldPath": "form3.informationCards.216645c8-2d21-4580-82d8-80bc6a78d760",
                 "anonymousObjectId": "216645c8-2d21-4580-82d8-80bc6a78d760",
                 "excerpt": "翌朝は眠気が残り、作業療法を「気が向かない」と断ることがある。"
               },
               {
-                "fieldPath": "form3.body.informationCards[3].content",
+                "fieldPath": "form3.informationCards.293695a3-a49e-4f7b-8f2a-8ba7f524be7c",
                 "anonymousObjectId": "293695a3-a49e-4f7b-8f2a-8ba7f524be7c",
                 "excerpt": "定期薬はおおむね服用しているが、朝は促しが必要な日がある。"
               }
@@ -2179,17 +2179,17 @@
             "rationale": "睡眠を中心に、幻聴、翌朝の活動、服薬を関連づけている。対人関係は未確認として分けている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.6de4f99a-b95c-4f08-84ec-a412ed2245c2",
                 "anonymousObjectId": "6de4f99a-b95c-4f08-84ec-a412ed2245c2",
                 "excerpt": "この睡眠不足とつながっている可能性がある"
               },
               {
-                "fieldPath": "relatedDiagram.body.graph.cards[1].text",
+                "fieldPath": "relatedDiagram.cards.b834f0a1-4bac-4dc5-8a33-646c6611b56a",
                 "anonymousObjectId": "b834f0a1-4bac-4dc5-8a33-646c6611b56a",
                 "excerpt": "睡眠の分断と朝の眠気"
               },
               {
-                "fieldPath": "relatedDiagram.body.graph.cards[2].text",
+                "fieldPath": "relatedDiagram.cards.91d6b1ae-5b80-4d80-8820-81acd362d18a",
                 "anonymousObjectId": "91d6b1ae-5b80-4d80-8820-81acd362d18a",
                 "excerpt": "翌朝の作業療法辞退"
               }
@@ -2201,12 +2201,12 @@
             "rationale": "活動の少なさについて、意欲以外の理由を患者の情報から考えている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[1].interpretation",
+                "fieldPath": "form3.assessmentCards.acb98c3e-cd80-4959-8e63-61e104bd5d27",
                 "anonymousObjectId": "acb98c3e-cd80-4959-8e63-61e104bd5d27",
                 "excerpt": "夜間に眠れなかった翌朝の負担としても考えられる"
               },
               {
-                "fieldPath": "patientUnderstanding.body.overviewText",
+                "fieldPath": "patientUnderstanding.overviewText",
                 "excerpt": "日中の過ごし方を意欲だけで説明しない方がよい"
               }
             ]
@@ -2217,12 +2217,12 @@
             "rationale": "根拠から言える範囲を守り、推測と確認済みのことを分けて書いている。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.b6547c29-772f-42e0-80c9-53a80f5c8a67",
                 "anonymousObjectId": "b6547c29-772f-42e0-80c9-53a80f5c8a67",
                 "excerpt": "服薬拒否が今の中心問題とは考えにくい"
               },
               {
-                "fieldPath": "form2.body.history.currentCondition",
+                "fieldPath": "form2.history.currentCondition",
                 "excerpt": "今回の記録では十分に確認できていない"
               }
             ]
@@ -2233,12 +2233,12 @@
             "rationale": "各資料を通して、不足情報を具体的に示し、結論を保留している。",
             "citations": [
               {
-                "fieldPath": "form3.body.assessmentCards[2].interpretation",
+                "fieldPath": "form3.assessmentCards.b6547c29-772f-42e0-80c9-53a80f5c8a67",
                 "anonymousObjectId": "b6547c29-772f-42e0-80c9-53a80f5c8a67",
                 "excerpt": "本人が薬をどう受け止めているかは、まだ聞けていない"
               },
               {
-                "fieldPath": "patientUnderstanding.body.overviewText",
+                "fieldPath": "patientUnderstanding.overviewText",
                 "excerpt": "面会減少の意味は、まだ材料が少ない"
               }
             ]
@@ -2249,7 +2249,7 @@
             "rationale": "夜の眠れなさが翌朝の活動を重くしている人として理解している。声の内容や面会減少が本人にとってもつ意味は、これからの課題である。",
             "citations": [
               {
-                "fieldPath": "patientUnderstanding.body.overviewText",
+                "fieldPath": "patientUnderstanding.overviewText",
                 "excerpt": "夜間の幻聴と覚醒が続き、翌朝の活動が重くなっている人"
               }
             ]
@@ -2260,16 +2260,16 @@
             "rationale": "睡眠を軸にした理解はまとまっている。心理面や対人面を含む全体像と、関連図での看護の焦点はまだ十分に示されていない。",
             "citations": [
               {
-                "fieldPath": "patientUnderstanding.body.overviewText",
+                "fieldPath": "patientUnderstanding.overviewText",
                 "excerpt": "夜間の幻聴と覚醒が続き、翌朝の活動が重くなっている人。日中の過ごし方を意欲だけで説明しない方がよい。面会減少の意味は、まだ材料が少ない。"
               },
               {
-                "fieldPath": "form3.body.assessmentCards[0].interpretation",
+                "fieldPath": "form3.assessmentCards.6de4f99a-b95c-4f08-84ec-a412ed2245c2",
                 "anonymousObjectId": "6de4f99a-b95c-4f08-84ec-a412ed2245c2",
                 "excerpt": "夜間の休息を守ることが、翌朝の活動を支えるうえで先になると思う"
               },
               {
-                "fieldPath": "relatedDiagram.body.graph.cards[2].text",
+                "fieldPath": "relatedDiagram.cards.91d6b1ae-5b80-4d80-8820-81acd362d18a",
                 "anonymousObjectId": "91d6b1ae-5b80-4d80-8820-81acd362d18a",
                 "excerpt": "翌朝の作業療法辞退"
               }
