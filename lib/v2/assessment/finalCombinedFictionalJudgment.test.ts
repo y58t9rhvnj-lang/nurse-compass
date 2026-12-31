@@ -7,8 +7,14 @@ import { readFileSync } from "node:fs";
 import { FINAL_COMBINED_AI_PROMPT, FINAL_COMBINED_AI_PROMPT_VERSION } from "@/lib/v2/assessment/finalCombinedAiPrompt";
 import {
   readFinalCombinedAiImport,
+  scanAnonymizedDocument,
   validateFinalCombinedAiResults,
 } from "@/lib/v2/assessment/finalCombinedEvaluation";
+import {
+  caseReferenceCatalogIssues,
+  caseReferenceContainsForbiddenKeys,
+  type PatientACaseReference,
+} from "@/lib/v2/assessment/patientACaseReference";
 
 const fixture = JSON.parse(readFileSync("docs/version2/ai/final-combined-fictional-judgment/判定境界_架空事例.json", "utf8")) as {
   promptVersion: string;
@@ -18,6 +24,10 @@ const fixture = JSON.parse(readFileSync("docs/version2/ai/final-combined-fiction
 assert.equal(fixture.promptVersion, FINAL_COMBINED_AI_PROMPT_VERSION);
 assert.equal(fixture.cases.length >= 12, true);
 assert.equal(fixture.cases.some((item) => item.id === "form2-transcription-not-interpretation"), true);
+assert.equal(fixture.cases.some((item) => item.id === "form2-transcription-counts-as-gathering"), true);
+assert.equal(fixture.cases.some((item) => item.id === "form2-original-interpretation-not-student-thinking"), true);
+assert.equal(fixture.cases.some((item) => item.id === "form2-same-conclusion-with-student-process"), true);
+assert.equal(fixture.cases.some((item) => item.id === "form2-no-match-rate-penalty"), true);
 assert.equal(fixture.cases.some((item) => item.id === "form2-null-when-thinking-unseen"), true);
 assert.equal(fixture.cases.some((item) => item.id === "diagram-level-2"), true);
 assert.equal(fixture.cases.some((item) => item.id === "diagram-level-3"), true);
@@ -27,6 +37,10 @@ assert.equal(fixture.cases.some((item) => item.id === "diagram-level-5"), true);
 assert.match(FINAL_COMBINED_AI_PROMPT, /「かもしれない」という表現だけでは加点しない/);
 assert.match(FINAL_COMBINED_AI_PROMPT, /別可能性の単純な列挙だけで 3 点としない/);
 assert.match(FINAL_COMBINED_AI_PROMPT, /事例情報の転記を、学生自身の解釈として扱わない/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /事例原文を転記した場合も、適切な情報収集として評価してください/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /原文に含まれる解釈を、学生自身の思考として加点しないでください/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /原文と同じ結論でも、学生自身が根拠を示し、思考過程を説明していれば評価してください/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /文章一致率による自動減点は禁止します/);
 assert.match(FINAL_COMBINED_AI_PROMPT, /思考過程を確認できない場合は null/);
 assert.match(FINAL_COMBINED_AI_PROMPT, /到達不足を確認できる場合のみ 1〜2 点/);
 assert.match(FINAL_COMBINED_AI_PROMPT, /未解釈のパターンがあるだけで、一律に基本到達未満としない/);
@@ -37,6 +51,8 @@ assert.match(FINAL_COMBINED_AI_PROMPT, /Level 5 は、関連図を使って患�
 
 const pack = JSON.parse(readFileSync("docs/version2/ai/final-combined-fictional-5/評価用_匿名5件.json", "utf8")) as {
   promptVersion: string;
+  caseReferenceVersion?: string;
+  caseReference?: PatientACaseReference;
   students: Array<{
     anonymousEvalId: string;
     citationCatalog?: unknown[];
@@ -48,8 +64,23 @@ const pack = JSON.parse(readFileSync("docs/version2/ai/final-combined-fictional-
     informationCards?: { body?: unknown };
   }>;
 };
-assert.equal(pack.promptVersion, "final-combined.2026.12.31.3");
+assert.equal(pack.promptVersion, "final-combined.2026.12.31.4");
+assert.equal(pack.caseReferenceVersion, "patient-a.sp-001.in-app.2026.07.15");
+assert.equal(pack.caseReference?.caseId, "SP-001");
 assert.equal(pack.students.every((student) => Array.isArray(student.citationCatalog) && student.citationCatalog.length > 0), true);
+assert.equal(pack.caseReference != null, true);
+if (!pack.caseReference) throw new Error("caseReference");
+assert.deepEqual(caseReferenceContainsForbiddenKeys(pack.caseReference), []);
+assert.deepEqual(caseReferenceCatalogIssues(pack.caseReference), []);
+const catalogIds = pack.caseReference.catalog.map((entry) => entry.referenceId);
+assert.equal(new Set(catalogIds).size, catalogIds.length);
+const scan = scanAnonymizedDocument(pack, ["架空花子", "00000001"]);
+assert.equal(scan.knownIdentity, 0);
+assert.equal(scan.labeledStudentId, 0);
+assert.equal("expected" in pack, false);
+assert.equal(JSON.stringify(pack).includes("期待評価_事前保存"), false);
+assert.equal(JSON.stringify(pack.students).includes("normal_submit"), false);
+assert.equal(JSON.stringify(pack).includes("selectionBasis"), false);
 
 const raw = JSON.parse(readFileSync("docs/version2/ai/final-combined-fictional-5/評価結果_匿名5件.json", "utf8"));
 const imported = readFinalCombinedAiImport(raw);

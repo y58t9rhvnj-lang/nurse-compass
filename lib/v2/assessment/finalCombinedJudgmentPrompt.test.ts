@@ -11,9 +11,9 @@ import {
 } from "@/lib/v2/assessment/finalCombinedAiPrompt";
 import { ASSESSMENT_RUBRIC_KEYS, ASSESSMENT_RUBRIC_LEVELS } from "@/lib/v2/assessment/assessmentRubric";
 
-assert.equal(FINAL_COMBINED_AI_PROMPT_VERSION, "final-combined.2026.12.31.3");
-assert.equal(FINAL_COMBINED_AI_PROMPT_PREVIOUS_VERSION, "final-combined.2026.12.31.2");
-assert.equal(FINAL_COMBINED_AI_MATERIAL_VERSION, "final-combined.material.2026.12.31.3");
+assert.equal(FINAL_COMBINED_AI_PROMPT_VERSION, "final-combined.2026.12.31.4");
+assert.equal(FINAL_COMBINED_AI_PROMPT_PREVIOUS_VERSION, "final-combined.2026.12.31.3");
+assert.equal(FINAL_COMBINED_AI_MATERIAL_VERSION, "final-combined.material.2026.12.31.4");
 assert.equal(ASSESSMENT_RUBRIC_KEYS.length, 7);
 assert.equal(ASSESSMENT_RUBRIC_LEVELS.find((level) => level.value === 3)?.label, "概ね到達");
 
@@ -50,7 +50,18 @@ assert.match(FINAL_COMBINED_AI_PROMPT, /integrations や nursingProblemSupports 
 assert.match(FINAL_COMBINED_AI_PROMPT, /実際のカード本文と関連線から、思考過程が説明できるか確認してください/);
 assert.match(FINAL_COMBINED_AI_PROMPT, /参照欠損自体による減点は禁止します/);
 assert.match(FINAL_COMBINED_AI_PROMPT, /複数の学生で文章が一致していることだけでは、事例原文の転記と断定しないでください/);
-assert.match(FINAL_COMBINED_AI_PROMPT, /文章一致率による自動減点はしません/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /文章一致率による自動減点は禁止します/);
 assert.match(FINAL_COMBINED_AI_PROMPT, /citationCatalog/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /事例原文を転記した場合も、適切な情報収集として評価してください/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /原文に含まれる解釈を、学生自身の思考として加点しないでください/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /原文と同じ結論でも、学生自身が根拠を示し、思考過程を説明していれば評価してください/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /提供された情報の収集/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /必要な情報の選択と整理/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /学生自身による意味づけ/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /複数情報の関連づけ/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /解釈、分析、予測/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /患者理解の深化と更新/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /必要な看護と看護問題への展開/);
+assert.match(FINAL_COMBINED_AI_PROMPT, /patient-a\.sp-001\.in-app\.2026\.07\.15/);
 
 console.log("judgment prompt: ok");

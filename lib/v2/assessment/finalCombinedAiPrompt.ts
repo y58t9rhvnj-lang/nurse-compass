@@ -15,14 +15,16 @@ import {
   RELATED_DIAGRAM_AI_RUBRIC_VERSION,
 } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiVersions";
 
-export const FINAL_COMBINED_AI_PROMPT_VERSION = "final-combined.2026.12.31.3" as const;
-export const FINAL_COMBINED_AI_PROMPT_PREVIOUS_VERSION = "final-combined.2026.12.31.2" as const;
-export const FINAL_COMBINED_AI_MATERIAL_VERSION = "final-combined.material.2026.12.31.3" as const;
-export const FINAL_COMBINED_AI_MATERIAL_PREVIOUS_VERSION = "final-combined.material.2026.12.31" as const;
+export const FINAL_COMBINED_AI_PROMPT_VERSION = "final-combined.2026.12.31.4" as const;
+export const FINAL_COMBINED_AI_PROMPT_PREVIOUS_VERSION = "final-combined.2026.12.31.3" as const;
+export const FINAL_COMBINED_AI_MATERIAL_VERSION = "final-combined.material.2026.12.31.4" as const;
+export const FINAL_COMBINED_AI_MATERIAL_PREVIOUS_VERSION = "final-combined.material.2026.12.31.3" as const;
+export const FINAL_COMBINED_AI_CASE_REFERENCE_VERSION = "patient-a.sp-001.in-app.2026.07.15" as const;
 
 export const FINAL_COMBINED_AI_PROMPT = [
   `評価プロンプト版は ${FINAL_COMBINED_AI_PROMPT_VERSION} です。`,
   `評価資料版は ${FINAL_COMBINED_AI_MATERIAL_VERSION} です。`,
+  `患者事例の参照版は ${FINAL_COMBINED_AI_CASE_REFERENCE_VERSION} です。`,
   "最終提出の学習内容を、既存の基準のまま別々に見てください。様式2、様式3、関連図、最終総括を混ぜて一つの印象点にしないでください。",
   `様式2は compass policy ${AI_EVAL_FORM2_COMPASS_POLICY_VERSION}、rubric ${AI_EVAL_RUBRIC_VERSION}。`,
   `様式3は compass policy ${AI_EVAL_FORM3_COMPASS_POLICY_VERSION}、rubric ${AI_EVAL_RUBRIC_VERSION}、資料選択 lecture-cards.1。`,
@@ -55,8 +57,15 @@ export const FINAL_COMBINED_AI_PROMPT = [
   "関連図は渡された最新保存版を見てください。提出時点の図でないこと、期限後に更新されたことだけを理由に Level を下げたり REQUIRED にしたりしないでください。取得時点と学習到達を区別してください。",
   "関連図の様式3参照は、sourceType が form3_information_card なら情報カードID、form3_assessment ならアセスメントカードIDとして、その提出 snapshot 内だけを照合してください。",
   "学生が記述した事実と、学生自身が行った解釈を区別してください。様式2の事実欄や情報カードの転記を、学生の解釈として扱わないでください。",
+  "評価資料の caseReference は、学生がアプリ内で閲覧できる患者A（SP-001）の提供情報です。教員専用情報、模範解答、Gold は含まれていません。",
+  "caseReference に含まれる職員の記録、看護計画、要約、解釈は提供情報です。学生自身の思考として扱わないでください。",
+  "次を区別してください。提供された情報の収集。必要な情報の選択と整理。学生自身による意味づけ。複数情報の関連づけ。解釈、分析、予測。患者理解の深化と更新。必要な看護と看護問題への展開。",
+  "事例原文を転記した場合も、適切な情報収集として評価してください。転記があること自体を、情報収集の不足にしないでください。",
+  "原文に含まれる解釈を、学生自身の思考として加点しないでください。",
+  "原文と同じ結論でも、学生自身が根拠を示し、思考過程を説明していれば評価してください。",
   "事例情報の転記を、学生自身の解釈として扱わないでください。事実の記載と、その事実をどう意味づけたかを分けて読んでください。",
-  "複数の学生で文章が一致していることだけでは、事例原文の転記と断定しないでください。文章一致率による自動減点はしません。",
+  "複数の学生で文章が一致していることだけでは、事例原文の転記と断定しないでください。文章一致率による自動減点は禁止します。",
+  "引用の excerpt は学生資料の原文にしてください。caseReference の文言を学生記述の引用にしないでください。",
   "学生が書いていない内容を補完しないでください。共通事例の知識、他学生の記述、Gold、模範解答を、本人の学習成果として扱わないでください。",
   "教員評価、正解、模範解答は入力にありません。補わないでください。",
   "引用の excerpt は、その学生の資料にある原文にしてください。要約や言い換えを excerpt にしないでください。要約が必要な場合は rationale に書き、原文引用と区別してください。伏字がある場合は資料上の表記に合わせてください。",
@@ -85,7 +94,7 @@ export const FINAL_COMBINED_AI_PROMPT = [
   "不足情報への気づきが確認できない場合に、患者理解本文があるという理由だけで 2 点または 3 点を提案しないでください。気づきの記述が確認できなければ、その観点の既存基準に従い null または、記述から到達不足が確認できる場合の点数にしてください。",
   "",
   "様式2の7観点:",
-  "情報収集: form2 に、各情報の意味を考える材料があるか。件数・文章量では見ない。",
+  "情報収集: form2 に、各情報の意味を考える材料があるか。件数・文章量では見ない。事例原文の転記も、提供情報の収集として読む。",
   "情報の関連づけ: 意味づけた情報同士をつなげているか。主根拠は fieldReflections。考察が資料に無くても、form2 本文や患者理解に学生自身の関連づけ記述があればそれを読む。事実の転記だけなら、関連づけの到達とはしない。",
   "解釈・分析: 一つの情報から妥当な意味や可能性を考えているか。単一情報で断定していないか。主根拠は fieldReflections。様式2本文に学生自身の解釈があれば読む。",
   "根拠の明確さ: 解釈が提出内の様式2情報・考察に基づいているか。解釈記述が無く対応を確認できない場合は null。",
@@ -108,7 +117,7 @@ export const FINAL_COMBINED_AI_PROMPT = [
   "中心的な患者情報の見落としが患者理解に与える影響は、該当する観点で評価してください。見落としを全観点へ一律に広げないでください。",
   "一部の解釈が成立しているだけで、全観点を 3 点以上にしないでください。",
   "情報収集、関連づけ、解釈、根拠、不足情報への気づき、患者理解、全体統合を独立して評価してください。",
-  "情報収集: 11パターンをレンズとして必要情報を整理しているか。解釈カードが無いことを、情報収集の不足にしない。",
+  "情報収集: 11パターンをレンズとして必要情報を整理しているか。解釈カードが無いことを、情報収集の不足にしない。事例原文の転記も、提供情報の収集として読む。",
   "情報の関連づけ: 複数情報を関連づけているか。同じ文章に並んでいるだけでは不足。存在するアセスメントで見る。",
   "解釈・分析: 現在起きていること、意味、可能性を考えているか。",
   "根拠の明確さ: 解釈が提出された患者情報に基づいているか。根拠を選んでいるだけでは高評価にしない。",

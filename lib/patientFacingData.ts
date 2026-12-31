@@ -985,6 +985,30 @@ function getConvo(patientId: string): PatientConvo {
   return CONVO[patientId] ?? FALLBACK_CONVO;
 }
 
+/** Student-hearable conversation disclosures. Coach directions are omitted. */
+export function getConversationReference(patientId: string): {
+  observation: FacingObservation;
+  greetings: Record<string, string>;
+  topics: Array<{ topic: string; replies: Array<{ reply: string; fact: string | null }> }>;
+  unknownReplies: string[];
+  alreadyReplies: string[];
+} {
+  const convo = getConvo(patientId);
+  return {
+    observation: getObservation(patientId),
+    greetings: { ...convo.greetings },
+    topics: Object.entries(convo.topics).map(([topic, def]) => ({
+      topic,
+      replies: def.levels.map((level) => ({
+        reply: level.reply,
+        fact: typeof level.fact === "string" ? level.fact : null,
+      })),
+    })),
+    unknownReplies: [...convo.unknownReplies],
+    alreadyReplies: [...convo.alreadyReplies],
+  };
+}
+
 // ===== 会話状態 =====
 // 判別共用体に対して各メンバーへ分配して Omit する（共通プロパティのみへ潰さない）。
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown

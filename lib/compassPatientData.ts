@@ -78,6 +78,16 @@ const FALLBACK: CompassExtra = {
   },
 };
 
+export function getCompassPatientFacts(patientId: string): Omit<CompassExtra, "coachPrompt"> {
+  const extra = DATA[patientId] ?? FALLBACK;
+  return {
+    caregivingDays: extra.caregivingDays,
+    favoriteFood: extra.favoriteFood,
+    likes: extra.likes,
+    today: extra.today,
+  };
+}
+
 export function getCompassExtra(patientId: string): CompassExtra {
   return DATA[patientId] ?? FALLBACK;
 }

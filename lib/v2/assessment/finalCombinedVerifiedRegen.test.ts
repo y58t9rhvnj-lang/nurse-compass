@@ -65,13 +65,14 @@ const verified = buildVerifiedLocalRegeneration({
 assert.equal(verified.ok, true);
 if (!verified.ok) throw new Error("verified");
 assert.equal(verified.document.exportId, "export-keep");
-assert.equal(verified.document.promptVersion, "final-combined.2026.12.31.3");
-assert.equal(verified.document.materialVersion, "final-combined.material.2026.12.31.3");
+assert.equal(verified.document.promptVersion, "final-combined.2026.12.31.4");
+assert.equal(verified.document.materialVersion, "final-combined.material.2026.12.31.4");
+assert.equal(verified.document.caseReferenceVersion, "patient-a.sp-001.in-app.2026.07.15");
 assert.equal(verified.document.materialFingerprint, fingerprint);
 assert.equal(verified.document.students.every((student) => Array.isArray(student.citationCatalog)), true);
 assert.equal(verified.verification.productionWrite, false);
 assert.equal(verified.verification.reuseRefusalDisabled, false);
-assert.equal(verified.verification.previousPromptVersion, "final-combined.2026.12.31");
+assert.equal(verified.verification.previousPromptVersion, "final-combined.2026.12.31.3");
 
 const fingerprintMismatch = verifyCombinedPackCorrespondence({
   exportId: "export-keep",

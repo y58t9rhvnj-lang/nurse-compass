@@ -67,10 +67,10 @@ function preservedStudents() {
 async function main() {
   if (!existsSync(PRESERVED)) throw new Error("preserved_pack_missing");
   if (existsSync(OUT)) throw new Error("output_folder_already_exists");
-  if (FINAL_COMBINED_AI_PROMPT_VERSION !== "final-combined.2026.12.31.3") {
+  if (FINAL_COMBINED_AI_PROMPT_VERSION !== "final-combined.2026.12.31.4") {
     throw new Error("prompt_version_mismatch");
   }
-  if (FINAL_COMBINED_AI_MATERIAL_VERSION !== "final-combined.material.2026.12.31.3") {
+  if (FINAL_COMBINED_AI_MATERIAL_VERSION !== "final-combined.material.2026.12.31.4") {
     throw new Error("material_version_mismatch");
   }
 

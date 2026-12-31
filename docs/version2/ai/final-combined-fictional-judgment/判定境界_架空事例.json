@@ -1,6 +1,6 @@
 {
   "note": "架空事例の判定境界。評価モデルへ渡す採点指示ではなく、改善後プロンプトの検証用。実在学生の記述は含まない。",
-  "promptVersion": "final-combined.2026.12.31.3",
+  "promptVersion": "final-combined.2026.12.31.4",
   "cases": [
     {
       "id": "form2-maybe-alone",
@@ -29,6 +29,33 @@
       "reflection": "夜眠れないと『だめな人間だ』という声が聞こえる。",
       "mustNot": ["事例情報の転記を学生自身の解釈として扱う"],
       "expect": "事実の転記だけでは解釈到達としない"
+    },
+    {
+      "id": "form2-transcription-counts-as-gathering",
+      "section": "form2",
+      "fact": "夜眠れないと『だめな人間だ』という声が聞こえる。",
+      "mustNot": ["原文転記を情報収集の不足にする"],
+      "expect": "事例原文の転記は適切な情報収集として評価する"
+    },
+    {
+      "id": "form2-original-interpretation-not-student-thinking",
+      "section": "form2",
+      "originalInterpretation": "退院への不安が強い。",
+      "studentText": "退院への不安が強い。",
+      "mustNot": ["原文に含まれる解釈を学生自身の思考として加点する"],
+      "expect": "原文の解釈を学生の意味づけや解釈として加点しない"
+    },
+    {
+      "id": "form2-same-conclusion-with-student-process",
+      "section": "form2",
+      "text": "夜間に『だめな人間だ』という声が聞こえ、そのあと眠れないと書いている。本人の訴えと夜間の様子が重なるので、幻聴が睡眠を妨げている可能性がある。",
+      "expect": "原文と同じ結論でも、学生自身が根拠と思考過程を示していれば評価する"
+    },
+    {
+      "id": "form2-no-match-rate-penalty",
+      "section": "form2",
+      "mustNot": ["文章一致率による自動減点"],
+      "expect": "一致率や類似度で自動減点しない"
     },
     {
       "id": "form2-understanding-with-meaning",

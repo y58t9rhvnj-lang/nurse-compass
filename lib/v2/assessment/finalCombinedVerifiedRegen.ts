@@ -168,7 +168,7 @@ export function buildVerifiedLocalRegeneration(input: {
       exportId: input.exportId,
       promptVersion: document.promptVersion,
       materialVersion: document.materialVersion,
-      previousPromptVersion: "final-combined.2026.12.31",
+      previousPromptVersion: "final-combined.2026.12.31.3",
       materialFingerprint: correspondence.fingerprint,
       studentCount: document.students.length,
       citationCatalogPresent,

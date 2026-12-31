@@ -8,10 +8,12 @@ import { createHash } from "crypto";
 import resultSchema from "@/docs/version2/ai/schemas/final-combined-ai-result.schema.json";
 import { ASSESSMENT_RUBRIC_KEYS, ASSESSMENT_RUBRIC_LABELS } from "@/lib/v2/assessment/assessmentRubric";
 import {
+  FINAL_COMBINED_AI_CASE_REFERENCE_VERSION,
   FINAL_COMBINED_AI_MATERIAL_VERSION,
   FINAL_COMBINED_AI_PROMPT,
   FINAL_COMBINED_AI_PROMPT_VERSION,
 } from "@/lib/v2/assessment/finalCombinedAiPrompt";
+import { buildPatientACaseReference } from "@/lib/v2/assessment/patientACaseReference";
 import {
   fieldReflectionsFromUnknown,
   reflectionIdOf,
@@ -159,6 +161,7 @@ export type CombinedEvaluationMaterial = {
 };
 
 export {
+  FINAL_COMBINED_AI_CASE_REFERENCE_VERSION,
   FINAL_COMBINED_AI_MATERIAL_VERSION,
   FINAL_COMBINED_AI_PROMPT,
   FINAL_COMBINED_AI_PROMPT_VERSION,
@@ -354,8 +357,10 @@ export function buildFinalCombinedAiDocument(materials: CombinedEvaluationMateri
     externalSend: false,
     promptVersion: FINAL_COMBINED_AI_PROMPT_VERSION,
     materialVersion: FINAL_COMBINED_AI_MATERIAL_VERSION,
+    caseReferenceVersion: FINAL_COMBINED_AI_CASE_REFERENCE_VERSION,
     materialFingerprint: combinedMaterialFingerprint(materials),
     prompt: FINAL_COMBINED_AI_PROMPT,
+    caseReference: buildPatientACaseReference(),
     resultSchema: finalCombinedAiResultSchema(),
     students: materials.map((material) => {
       const secrets = [...material.redact, ...cohortNames];
