@@ -107,10 +107,22 @@ export function resolveAiEvaluationCitation(input: {
   }
 
   if (localPath.startsWith("field_reflections")) {
+    if (snapshot.fieldReflectionsAvailability === "snapshot_key_absent") {
+      return {
+        resolveStatus: "missing",
+        resolveMessage: "提出 snapshot に fieldReflections キーがありません。",
+      };
+    }
+    if (snapshot.fieldReflectionsAvailability === "unavailable") {
+      return {
+        resolveStatus: "missing",
+        resolveMessage: snapshot.fieldReflectionsReason ?? "各項目の考察を取得できませんでした。",
+      };
+    }
     if (snapshot.fieldReflections.length === 0) {
       return {
         resolveStatus: "missing",
-        resolveMessage: "提出 snapshot にフィールド振り返りがありません。",
+        resolveMessage: "提出 snapshot に考察本文はありません。",
       };
     }
     return { resolveStatus: "ok", resolveMessage: null };

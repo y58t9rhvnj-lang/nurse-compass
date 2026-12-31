@@ -274,13 +274,24 @@ export function SnapshotEvidenceLinksReadonly({
 
 export function SnapshotFieldReflectionsReadonly({
   items,
+  availability,
+  reason,
 }: {
   items: Array<Record<string, unknown>>;
+  availability?: SnapshotReadModelOk["fieldReflectionsAvailability"];
+  reason?: string | null;
 }) {
+  if (availability === "snapshot_key_absent" || availability === "unavailable") {
+    return (
+      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-sm text-amber-950">
+        {reason ?? "各項目の考察を取得できませんでした。学生の未入力としては扱いません。"}
+      </div>
+    );
+  }
   return (
     <SnapshotSimpleList
       title="フィールド振り返り"
-      empty="フィールド振り返りはありません。"
+      empty="考察の記述はありません。"
       items={items}
       render={(item) => (
         <div className="space-y-1">

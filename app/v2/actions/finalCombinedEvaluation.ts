@@ -11,6 +11,10 @@ import {
   validateFinalCombinedAiResults,
   type CombinedEvaluationMaterial,
 } from "@/lib/v2/assessment/finalCombinedEvaluation";
+import {
+  classifySubmittedSnapshotReflections,
+  classifyUnsubmittedCapturedReflections,
+} from "@/lib/v2/assessment/finalCombinedFieldReflections";
 
 async function requireTeacher() {
   if (!isSupabaseConfigured()) {
@@ -84,6 +88,33 @@ export async function captureUnsubmittedEvaluationMaterialAction(milestoneId: st
   };
 }
 
+export async function captureUnsubmittedFieldReflectionAddonAction(materialId: string) {
+  const ctx = await requireTeacher();
+  if (!ctx.ok) return ctx;
+  const { data, error } = await ctx.supabase.rpc("capture_unsubmitted_field_reflection_addon", {
+    p_material_id: materialId,
+  });
+  if (error) return { ok: false as const, message: "考察の追加取得ができませんでした。既存の取得資料は変更していません。" };
+  const row = data as {
+    ok?: boolean;
+    error?: string;
+    alreadyCaptured?: boolean;
+    capturedAt?: string;
+    sourceSavedAt?: string | null;
+    source?: string;
+  } | null;
+  if (!row?.ok) {
+    return { ok: false as const, message: "考察の追加取得ができませんでした。既存の取得資料は変更していません。" };
+  }
+  return {
+    ok: true as const,
+    alreadyCaptured: row.alreadyCaptured === true,
+    capturedAt: row.capturedAt ?? null,
+    sourceSavedAt: row.sourceSavedAt ?? null,
+    source: row.source ?? "form2_field_reflections",
+  };
+}
+
 type PackedTarget = CombinedEvaluationMaterial & {
   submissionId: string | null;
   materialId: string | null;
@@ -132,6 +163,9 @@ async function loadPackedFinalCombinedMaterials(milestoneId: string) {
       .in("id", submissionIds);
   if (submissionError) return { ok: false as const, message: "提出資料を読み込めませんでした。" };
   const snapshotById = new Map((submissions ?? []).map((row) => [row.id as string, row.snapshot]));
+  if (eligible.some((row) => !snapshotById.has(row.submission_id))) {
+    return { ok: false as const, message: "提出snapshotを取得できませんでした。現在の下書きでは代わりにしません。" };
+  }
 
   const captureResult = submissionIds.length === 0
     ? { data: [], error: null }
@@ -147,13 +181,39 @@ async function loadPackedFinalCombinedMaterials(milestoneId: string) {
     captureBySubmission.set(row.assessment_submission_id as string, row.diagram_snapshot);
   }
 
-  const { data: materials, error: materialError } = await ctx.supabase
+  const materialSelectWithReflections = "id, student_user_id, form2_snapshot, form3_snapshot, information_cards, evidence_links, patient_understanding, diagram_snapshot, field_reflections, field_reflections_saved_at, academic_year, case_id";
+  const materialSelectLegacy = "id, student_user_id, form2_snapshot, form3_snapshot, information_cards, evidence_links, patient_understanding, diagram_snapshot, academic_year, case_id";
+  const withReflectionsQuery = await ctx.supabase
     .from("assessment_unsubmitted_evaluation_materials")
-    .select("id, student_user_id, form2_snapshot, form3_snapshot, information_cards, evidence_links, patient_understanding, diagram_snapshot")
+    .select(materialSelectWithReflections)
     .eq("assessment_milestone_id", milestoneId)
     .eq("organization_id", ctx.profile.organizationId);
-  if (materialError) return { ok: false as const, message: "未提出者の評価資料を読み込めませんでした。" };
-  const materialRows = (materials ?? []) as Array<Record<string, unknown>>;
+  let captureHasReflectionColumn = true;
+  let materialRows: Array<Record<string, unknown>> = [];
+  if (withReflectionsQuery.error) {
+    captureHasReflectionColumn = false;
+    const legacyQuery = await ctx.supabase
+      .from("assessment_unsubmitted_evaluation_materials")
+      .select(materialSelectLegacy)
+      .eq("assessment_milestone_id", milestoneId)
+      .eq("organization_id", ctx.profile.organizationId);
+    if (legacyQuery.error) return { ok: false as const, message: "未提出者の評価資料を読み込めませんでした。" };
+    materialRows = (legacyQuery.data ?? []) as Array<Record<string, unknown>>;
+  } else {
+    materialRows = (withReflectionsQuery.data ?? []) as Array<Record<string, unknown>>;
+  }
+  const addonByMaterial = new Map<string, unknown>();
+  if (materialRows.length > 0) {
+    const addonQuery = await ctx.supabase
+      .from("assessment_unsubmitted_field_reflection_addons")
+      .select("material_id, field_reflections")
+      .in("material_id", materialRows.map((row) => row.id as string));
+    if (!addonQuery.error) {
+      for (const addon of addonQuery.data ?? []) {
+        addonByMaterial.set(addon.material_id as string, addon.field_reflections);
+      }
+    }
+  }
   const candidateStudentIds = new Set(eligible.map((row) => row.student_user_id));
   if (materialRows.some((row) => candidateStudentIds.has(row.student_user_id as string))) {
     return { ok: false as const, message: "提出済みの学生と未提出者の資料が重複しています。書き出しを止めました。" };
@@ -181,6 +241,7 @@ async function loadPackedFinalCombinedMaterials(milestoneId: string) {
       form3: snapshot?.form3 ?? null,
       informationCards: Array.isArray(snapshot?.informationCards) ? snapshot.informationCards : [],
       evidenceLinks: Array.isArray(snapshot?.form2EvidenceLinks) ? snapshot.form2EvidenceLinks : [],
+      fieldReflections: classifySubmittedSnapshotReflections(snapshot),
       patientUnderstanding: snapshot?.patientUnderstanding ?? null,
       relatedDiagram: captureBySubmission.get(row.submission_id) ?? null,
       redact: identityStrings(profile),
@@ -199,6 +260,11 @@ async function loadPackedFinalCombinedMaterials(milestoneId: string) {
       form3: row.form3_snapshot,
       informationCards: Array.isArray(row.information_cards) ? row.information_cards : [],
       evidenceLinks: Array.isArray(row.evidence_links) ? row.evidence_links : [],
+      fieldReflections: classifyUnsubmittedCapturedReflections({
+        capturedRows: row.field_reflections,
+        addonRows: addonByMaterial.get(row.id as string),
+        captureHasColumn: captureHasReflectionColumn,
+      }),
       patientUnderstanding: row.patient_understanding,
       relatedDiagram: row.diagram_snapshot,
       redact: identityStrings(profile),
@@ -257,28 +323,9 @@ export async function rebuildFinalCombinedAiReadOnlyAction(milestoneId: string) 
   if (!latest?.id || !Array.isArray(latest.manifest)) {
     return { ok: false as const, message: "再利用できる書き出し記録がありません。新しい記録が必要です。" };
   }
-  const manifest = latest.manifest as Array<{ anonymousEvalId?: string; submissionId?: string | null; materialId?: string | null }>;
-  const bySubmission = new Map(manifest.filter((row) => row.submissionId).map((row) => [row.submissionId as string, row.anonymousEvalId]));
-  const byMaterial = new Map(manifest.filter((row) => row.materialId).map((row) => [row.materialId as string, row.anonymousEvalId]));
-  const packed: CombinedEvaluationMaterial[] = [];
-  for (const row of loaded.packed) {
-    const anon = row.submissionId ? bySubmission.get(row.submissionId) : byMaterial.get(row.materialId ?? "");
-    if (!anon) {
-      return { ok: false as const, message: "既存の対応表と現在の対象が一致しません。新しい書き出し記録が必要です。" };
-    }
-    packed.push({ ...row, anonymousEvalId: anon });
-  }
-  if (packed.length !== latest.target_count || packed.length !== manifest.length) {
-    return { ok: false as const, message: "既存の書き出し件数と現在の対象件数が一致しません。新しい書き出し記録が必要です。" };
-  }
-  const document = buildFinalCombinedAiDocument(packed);
   return {
-    ok: true as const,
-    reusedExport: true as const,
-    exportId: latest.id,
-    count: packed.length,
-    packed,
-    document: { exportId: latest.id, ...document },
+    ok: false as const,
+    message: "評価資料に各項目の考察を含めるため、既存の書き出し記録と旧評価結果を区別できません。新しい書き出し記録が必要です。",
   };
 }
 
@@ -286,57 +333,7 @@ export async function storeFinalCombinedAiRebuildLocallyAction(milestoneId: stri
   if (process.env.NODE_ENV !== "development") {
     return { ok: false as const, message: "この再生成は開発環境だけで使います。" };
   }
-  const rebuilt = await rebuildFinalCombinedAiReadOnlyAction(milestoneId);
-  if (!rebuilt.ok) return rebuilt;
-  const { mkdirSync, writeFileSync } = await import("node:fs");
-  const { inspectCombinedEvaluationDocument } = await import("@/lib/v2/assessment/finalCombinedAiIntegrity");
-  const { cohortPatientNames, scanAnonymizedDocument } = await import("@/lib/v2/assessment/finalCombinedEvaluation");
-  const dir = "/Users/taishifukushima/Desktop/最終評価67名_匿名評価資料_外部提出禁止/再生成";
-  mkdirSync(dir, { recursive: true });
-  const students = rebuilt.document.students;
-  const size = 10;
-  const parts = [];
-  for (let index = 0; index < students.length; index += size) {
-    parts.push({ ...rebuilt.document, part: parts.length + 1, students: students.slice(index, index + size) });
-  }
-  writeFileSync(`${dir}/final-combined-ai-67.json`, JSON.stringify({ exportId: rebuilt.exportId, parts }, null, 2));
-  for (const part of parts) {
-    writeFileSync(`${dir}/part-${String(part.part).padStart(2, "0")}.json`, JSON.stringify(part, null, 2));
-  }
-  const integrity = inspectCombinedEvaluationDocument(rebuilt.packed, rebuilt.document);
-  const secrets = [
-    ...rebuilt.packed.flatMap((row) => row.redact),
-    ...cohortPatientNames(rebuilt.packed),
-    ...rebuilt.packed.map((row) => row.patientName ?? "").filter((name) => name.trim().length === 1),
-  ];
-  const scan = scanAnonymizedDocument(rebuilt.document, secrets);
-  const remainingPatientNames = cohortPatientNames(rebuilt.packed)
-    .filter((name) => JSON.stringify(rebuilt.document.students).includes(name)).length;
-  const review = {
-    shortPatientNameBareHitsNotReplaced: scan.shortPatientNameHits,
-    remainingKnownIdentity: scan.knownIdentity,
-    remainingPatientNameVariants: remainingPatientNames,
-    remainingEmail: scan.email,
-    remainingPhone: scan.phone,
-    remainingLabeledStudentId: scan.labeledStudentId,
-    remainingSchool: scan.school,
-    remainingWorkplace: scan.workplace,
-    remainingFamilyName: scan.familyName,
-    visualReviewItems: remainingPatientNames + scan.knownIdentity + scan.email + scan.phone + scan.labeledStudentId + scan.school + scan.workplace + scan.familyName,
-  };
-  const report = {
-    exportId: rebuilt.exportId,
-    reusedExport: true,
-    recordedNewExport: false,
-    recaptured: false,
-    externalSend: false,
-    integrity,
-    review,
-    packageWritten: true,
-  };
-  writeFileSync(`${dir}/検証結果.json`, JSON.stringify(report, null, 2));
-  writeFileSync(`${dir}/要確認.json`, JSON.stringify(review, null, 2));
-  return { ok: true as const, ...report };
+  return rebuildFinalCombinedAiReadOnlyAction(milestoneId);
 }
 
 export async function importFinalCombinedAiAction(file: unknown, coverage: "complete" | "partial") {
@@ -360,7 +357,15 @@ export async function importFinalCombinedAiAction(file: unknown, coverage: "comp
   const manifestRows = Array.isArray(exportRow.manifest)
     ? exportRow.manifest as Array<{ anonymousEvalId?: string; submissionId?: string | null; materialId?: string | null }>
     : [];
-  const materialsByAnonymousId: Record<string, { form3?: unknown; relatedDiagram?: unknown }> = {};
+  const materialsByAnonymousId: Record<string, {
+    form2?: unknown;
+    form3?: unknown;
+    relatedDiagram?: unknown;
+    fieldReflections?: unknown;
+    patientUnderstanding?: unknown;
+    informationCards?: unknown;
+  }> = {};
+  const reflectionIdsByAnonymousId: Record<string, string[]> = {};
   for (const row of loaded.packed) {
     const mapped = manifestRows.find((item) =>
       (row.submissionId && item.submissionId === row.submissionId) ||
@@ -369,9 +374,39 @@ export async function importFinalCombinedAiAction(file: unknown, coverage: "comp
     if (!mapped?.anonymousEvalId) {
       return { ok: false as const, message: "書き出しの対応表と現在の資料が一致しません。" };
     }
-    materialsByAnonymousId[mapped.anonymousEvalId] = { form3: row.form3, relatedDiagram: row.relatedDiagram };
+    materialsByAnonymousId[mapped.anonymousEvalId] = {
+      form2: row.form2,
+      form3: row.form3,
+      relatedDiagram: row.relatedDiagram,
+      fieldReflections: row.fieldReflections,
+      patientUnderstanding: row.patientUnderstanding,
+      informationCards: row.informationCards,
+    };
+    const reflections = row.fieldReflections;
+    const body = reflections && typeof reflections === "object" && "body" in reflections
+      ? (reflections as { body?: unknown }).body
+      : reflections;
+    reflectionIdsByAnonymousId[mapped.anonymousEvalId] = Array.isArray(body)
+      ? body.flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const record = item as { id?: unknown; form2_field_key?: unknown };
+        return [record.id, record.form2_field_key].filter((value): value is string => typeof value === "string" && value.length > 0);
+      })
+      : [];
   }
-  const validated = validateFinalCombinedAiResults({ results, expectedIds, coverage, materialsByAnonymousId });
+  const otherStudentReflectionIds: Record<string, string[]> = {};
+  for (const id of Object.keys(reflectionIdsByAnonymousId)) {
+    otherStudentReflectionIds[id] = Object.entries(reflectionIdsByAnonymousId)
+      .filter(([otherId]) => otherId !== id)
+      .flatMap(([, ids]) => ids);
+  }
+  const validated = validateFinalCombinedAiResults({
+    results,
+    expectedIds,
+    coverage,
+    materialsByAnonymousId,
+    otherStudentReflectionIds,
+  });
   if (!validated.ok) {
     return { ok: false as const, message: validated.issues[0]?.message ?? "結果を確認してください。", issues: validated.issues };
   }

@@ -692,6 +692,8 @@ export default function TeacherReviewStudentDetailClient({
                 {tab === "reflections" ? (
                   <SnapshotFieldReflectionsReadonly
                     items={readModel.fieldReflections}
+                    availability={readModel.fieldReflectionsAvailability}
+                    reason={readModel.fieldReflectionsReason}
                   />
                 ) : null}
                 {tab === "understanding" ? (

@@ -98,7 +98,7 @@ ok("form2-only scope keeps patient_understanding when enabled", () => {
   assert.ok(out.form2);
   assert.equal(out.form3, null);
   assert.ok(out.patient_understanding);
-  assert.equal(out.field_reflections.length, 1);
+  assert.equal(out.field_reflections?.length, 1);
   assert.ok(out.included_artifacts.includes("患者理解"));
 });
 

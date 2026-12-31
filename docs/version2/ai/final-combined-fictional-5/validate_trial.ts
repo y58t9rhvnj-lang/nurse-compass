@@ -13,7 +13,14 @@ import resultSchema from "@/docs/version2/ai/schemas/final-combined-ai-result.sc
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const pack = JSON.parse(readFileSync(join(dir, "評価用_匿名5件.json"), "utf8")) as {
-  students: Array<{ anonymousEvalId: string; form3: { body: unknown } }>;
+  students: Array<{
+    anonymousEvalId: string;
+    form2?: { body?: unknown };
+    form3: { body: unknown };
+    patientUnderstanding?: { body?: unknown };
+    informationCards?: { body?: unknown };
+    fieldReflections?: unknown;
+  }>;
 };
 const raw = JSON.parse(readFileSync(join(dir, "評価結果_匿名5件.json"), "utf8"));
 const envelope = readFinalCombinedAiImport(raw);
@@ -25,8 +32,12 @@ const form3ByAnonymousId = Object.fromEntries(pack.students.map((student) => [st
 const materialsByAnonymousId = Object.fromEntries(pack.students.map((student) => [
   student.anonymousEvalId,
   {
+    form2: student.form2?.body,
     form3: student.form3.body,
     relatedDiagram: (student as { relatedDiagram?: { body?: unknown } }).relatedDiagram?.body,
+    patientUnderstanding: student.patientUnderstanding?.body,
+    informationCards: student.informationCards?.body,
+    fieldReflections: student.fieldReflections,
   },
 ]));
 const checked = validateFinalCombinedAiResults({

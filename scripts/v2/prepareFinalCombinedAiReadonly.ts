@@ -12,6 +12,10 @@ import {
   scanAnonymizedText,
   type CombinedEvaluationMaterial,
 } from "@/lib/v2/assessment/finalCombinedEvaluation";
+import {
+  classifySubmittedSnapshotReflections,
+  classifyUnsubmittedCapturedReflections,
+} from "@/lib/v2/assessment/finalCombinedFieldReflections";
 
 const MILESTONE = "2b03f0ab-850a-4ff9-a104-4fd57f71e43a";
 const OUT = "/Users/taishifukushima/Desktop/最終評価67名_匿名評価資料_外部提出禁止";
@@ -146,6 +150,7 @@ async function main() {
       form3: snapshot.form3 ?? null,
       informationCards: Array.isArray(snapshot.informationCards) ? snapshot.informationCards : [],
       evidenceLinks: Array.isArray(snapshot.form2EvidenceLinks) ? snapshot.form2EvidenceLinks : [],
+      fieldReflections: classifySubmittedSnapshotReflections(snapshot),
       patientUnderstanding: snapshot.patientUnderstanding ?? null,
       relatedDiagram: captures.get(String(row.submission_id)) ?? null,
       redact: secrets,
@@ -165,6 +170,9 @@ async function main() {
       form3: null,
       informationCards: [],
       evidenceLinks: [],
+      fieldReflections: classifyUnsubmittedCapturedReflections({
+        captureHasColumn: false,
+      }),
       patientUnderstanding: null,
       relatedDiagram: null,
       redact: secrets,

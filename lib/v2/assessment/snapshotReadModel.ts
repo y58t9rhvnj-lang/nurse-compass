@@ -4,6 +4,7 @@ import { sanitizeForm2Payload } from "@/lib/v2/notebook/form2Mapper";
 import { sanitizeForm3PayloadAsV2 } from "@/lib/form3/v2/form3V2Mapper";
 import type { Form2Data } from "@/lib/form2/form2Types";
 import type { Form3DataV2 } from "@/lib/form3/v2/form3V2Types";
+import { classifySubmittedSnapshotReflections } from "./finalCombinedFieldReflections";
 import { parseSubmissionScope } from "./submissionScope";
 import {
   ASSESSMENT_SNAPSHOT_SCHEMA_VERSION,
@@ -28,6 +29,8 @@ export type SnapshotReadModelOk = {
   informationCards: Array<Record<string, unknown>>;
   form2EvidenceLinks: Array<Record<string, unknown>>;
   fieldReflections: Array<Record<string, unknown>>;
+  fieldReflectionsAvailability: "present" | "empty" | "snapshot_key_absent" | "unavailable";
+  fieldReflectionsReason: string | null;
   patientUnderstanding: {
     patientId: string;
     overviewText: string;
@@ -128,9 +131,15 @@ export function parseAssessmentSnapshot(
     const form2EvidenceLinks = Array.isArray(raw.form2EvidenceLinks)
       ? raw.form2EvidenceLinks.filter(isRecord)
       : [];
-    const fieldReflections = Array.isArray(raw.fieldReflections)
-      ? raw.fieldReflections.filter(isRecord)
+    const classifiedReflections = classifySubmittedSnapshotReflections(raw);
+    const fieldReflections = classifiedReflections.availability === "present" || classifiedReflections.availability === "empty"
+      ? (classifiedReflections.body ?? []).filter(isRecord)
       : [];
+    const fieldReflectionsAvailability = classifiedReflections.availability === "present"
+      || classifiedReflections.availability === "empty"
+      || classifiedReflections.availability === "snapshot_key_absent"
+      ? classifiedReflections.availability
+      : "unavailable";
 
     let patientUnderstanding: SnapshotReadModelOk["patientUnderstanding"] =
       null;
@@ -161,7 +170,7 @@ export function parseAssessmentSnapshot(
     if (form3) includedArtifacts.push("様式3");
     if (informationCards.length > 0) includedArtifacts.push("情報カード");
     if (form2EvidenceLinks.length > 0) includedArtifacts.push("Evidenceリンク");
-    if (fieldReflections.length > 0) includedArtifacts.push("フィールド振り返り");
+    if (fieldReflectionsAvailability === "present") includedArtifacts.push("フィールド振り返り");
     if (patientUnderstanding?.overviewText?.trim()) {
       includedArtifacts.push("患者理解");
     }
@@ -192,6 +201,8 @@ export function parseAssessmentSnapshot(
       informationCards,
       form2EvidenceLinks,
       fieldReflections,
+      fieldReflectionsAvailability,
+      fieldReflectionsReason: classifiedReflections.reason,
       patientUnderstanding,
       includedArtifacts,
     };

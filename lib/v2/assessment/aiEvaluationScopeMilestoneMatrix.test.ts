@@ -143,6 +143,8 @@ function assertKnownAiPackageKeysOnly(record: AiAnonymizedAssessmentRecord) {
     "form3",
     "information_cards",
     "field_reflections",
+    "field_reflections_availability",
+    "field_reflections_reason",
     "patient_understanding",
     "evidence_links",
     "source_versions",
@@ -218,7 +220,7 @@ test("A. Form2: AI package 投影で cards/evidence/form3 を載せない", () =
   assert.equal(prepared.form3, null);
   assert.equal(prepared.information_cards.length, 0);
   assert.equal(prepared.evidence_links.length, 0);
-  assert.ok(prepared.field_reflections.length > 0);
+  assert.ok((prepared.field_reflections ?? []).length > 0);
   assert.ok(prepared.patient_understanding?.overview_text);
   assert.ok(!prepared.included_artifacts.includes("情報カード"));
   assert.ok(!prepared.included_artifacts.includes("様式3"));
@@ -332,7 +334,8 @@ test("B. Form3: selected_patterns が package 投影でも保持される", () =
   );
   assert.ok(prepared.form3);
   assert.equal(prepared.form2, null);
-  assert.equal(prepared.field_reflections.length, 0);
+  assert.equal(prepared.field_reflections, null);
+  assert.equal(prepared.field_reflections_availability, "export_omitted");
   assert.equal(prepared.patient_understanding, null);
   assert.equal(prepared.information_cards.length, 0);
   assert.equal(prepared.evidence_links.length, 0);
@@ -525,7 +528,7 @@ test("C. 未知artifactは AI package から strip される", () => {
   assert.equal(prepared.form3, null);
   assert.equal(prepared.information_cards.length, 0);
   assert.equal(prepared.evidence_links.length, 0);
-  assert.ok(prepared.field_reflections.length > 0);
+  assert.ok((prepared.field_reflections ?? []).length > 0);
   assert.ok(prepared.patient_understanding?.overview_text);
 });
 

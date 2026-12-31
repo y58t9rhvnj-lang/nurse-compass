@@ -23,6 +23,7 @@ function rebuildIncludedArtifacts(
     | "form3"
     | "information_cards"
     | "field_reflections"
+    | "field_reflections_availability"
     | "patient_understanding"
   >,
 ): string[] {
@@ -31,7 +32,11 @@ function rebuildIncludedArtifacts(
   if (record.form3) included.push("様式3");
   if (record.information_cards.length > 0) included.push("情報カード");
   // Evidenceリンクは評価 package では載せない（included にも出さない）
-  if (record.field_reflections.length > 0) included.push("フィールド振り返り");
+  if (record.field_reflections_availability === "present" || (
+    record.field_reflections_availability == null
+    && Array.isArray(record.field_reflections)
+    && record.field_reflections.length > 0
+  )) included.push("フィールド振り返り");
   if (record.patient_understanding?.overview_text?.trim()) {
     included.push("患者理解");
   }
@@ -91,7 +96,16 @@ export function prepareAiEvaluationPackageStudentSubmission(
     : [];
   const field_reflections = includeFieldReflections
     ? record.field_reflections
-    : [];
+    : null;
+  const field_reflections_availability = includeFieldReflections
+    ? (record.field_reflections_availability
+      ?? (Array.isArray(record.field_reflections)
+        ? (record.field_reflections.length > 0 ? "present" : "empty")
+        : "unavailable"))
+    : "export_omitted";
+  const field_reflections_reason = includeFieldReflections
+    ? (record.field_reflections_reason ?? null)
+    : "書き出し処理で各項目の考察が資料に含まれていません。";
   const patient_understanding = includePatientUnderstanding
     ? record.patient_understanding
     : null;
@@ -105,6 +119,8 @@ export function prepareAiEvaluationPackageStudentSubmission(
     form3,
     information_cards,
     field_reflections,
+    field_reflections_availability,
+    field_reflections_reason,
     patient_understanding,
     // 評価根拠として使用しない。キーは維持し常に空。
     evidence_links: [],

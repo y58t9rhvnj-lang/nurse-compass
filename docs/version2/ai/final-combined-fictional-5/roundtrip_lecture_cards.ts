@@ -96,7 +96,13 @@ assert.equal("exportId" in envelope, true);
 if (!("exportId" in envelope)) throw new Error("envelope");
 const materialsByAnonymousId = Object.fromEntries(materials.map((row) => [
   row.anonymousEvalId,
-  { form3: row.form3, relatedDiagram: row.relatedDiagram },
+  {
+    form2: row.form2,
+    form3: row.form3,
+    relatedDiagram: row.relatedDiagram,
+    patientUnderstanding: row.patientUnderstanding,
+    informationCards: row.informationCards,
+  },
 ]));
 const checked = validateFinalCombinedAiResults({
   results: envelope.results,

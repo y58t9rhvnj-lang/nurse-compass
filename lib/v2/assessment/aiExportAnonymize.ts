@@ -481,7 +481,9 @@ export type AiAnonymizedAssessmentRecord = {
   form3: Record<string, unknown> | null;
   information_cards: Array<Record<string, unknown>>;
   evidence_links: Array<Record<string, unknown>>;
-  field_reflections: Array<Record<string, unknown>>;
+  field_reflections: Array<Record<string, unknown>> | null;
+  field_reflections_availability?: "present" | "empty" | "snapshot_key_absent" | "export_omitted" | "unavailable";
+  field_reflections_reason?: string | null;
   patient_understanding: {
     case_ref: string;
     overview_text: string;
@@ -551,10 +553,12 @@ export function buildAiAnonymizedAssessmentRecord(
       readModel.form2EvidenceLinks,
       ids,
     ),
-    field_reflections: anonymizeFieldReflections(
-      readModel.fieldReflections,
-      ids,
-    ),
+    field_reflections: readModel.fieldReflectionsAvailability === "present"
+      || readModel.fieldReflectionsAvailability === "empty"
+      ? anonymizeFieldReflections(readModel.fieldReflections, ids)
+      : null,
+    field_reflections_availability: readModel.fieldReflectionsAvailability,
+    field_reflections_reason: readModel.fieldReflectionsReason,
     patient_understanding: readModel.patientUnderstanding
       ? {
           case_ref: anonCase,

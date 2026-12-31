@@ -7,9 +7,18 @@
 import { createHash } from "crypto";
 import resultSchema from "@/docs/version2/ai/schemas/final-combined-ai-result.schema.json";
 import { ASSESSMENT_RUBRIC_KEYS, ASSESSMENT_RUBRIC_LABELS } from "@/lib/v2/assessment/assessmentRubric";
-import { AI_EVAL_FORM2_COMPASS_POLICY_VERSION, AI_EVAL_FORM3_COMPASS_POLICY_VERSION, AI_EVAL_RUBRIC_VERSION } from "@/lib/v2/assessment/aiEvaluationVersions";
+import {
+  FINAL_COMBINED_AI_PROMPT,
+  FINAL_COMBINED_AI_PROMPT_VERSION,
+} from "@/lib/v2/assessment/finalCombinedAiPrompt";
+import {
+  fieldReflectionsFromUnknown,
+  reflectionIdOf,
+  reflectionKeyOf,
+  reflectionTextOf,
+  type CombinedFieldReflections,
+} from "@/lib/v2/assessment/finalCombinedFieldReflections";
 import { DIMENSION_STATUSES, RELATED_DIAGRAM_AI_DIMENSION_KEYS } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiResultValidate";
-import { RELATED_DIAGRAM_AI_POLICY_VERSION, RELATED_DIAGRAM_AI_RUBRIC_VERSION } from "@/lib/v2/relatedDiagram/ai/relatedDiagramAiVersions";
 import { RELATED_DIAGRAM_DIAGNOSTIC_KEYS } from "@/lib/v2/relatedDiagram/relatedDiagramRubric";
 import { FORM3_PATTERN_KEYS } from "@/lib/form3/form3Types";
 import {
@@ -80,6 +89,7 @@ const FREE_TEXT_KEYS = new Set([
   "overviewText",
   "reflection_text",
   "reflectionText",
+  "reason",
   "diagnosis",
   "pastHistory",
   "chiefComplaint",
@@ -135,50 +145,19 @@ export type CombinedEvaluationMaterial = {
   form3: unknown | null;
   informationCards: unknown[];
   evidenceLinks: unknown[];
+  fieldReflections?: CombinedFieldReflections | unknown[] | null;
   patientUnderstanding: unknown | null;
   relatedDiagram: unknown | null;
   redact: string[];
   patientName?: string | null;
 };
 
+export { FINAL_COMBINED_AI_PROMPT, FINAL_COMBINED_AI_PROMPT_VERSION };
+
 export function anonymousEvalId(secret: string, targetKey: string): string {
   return `eval_${createHash("sha256").update(`${secret}|${targetKey}`).digest("hex").slice(0, 16)}`;
 }
 
-export const FINAL_COMBINED_AI_PROMPT = [
-  "最終提出の学習内容を、既存の基準のまま別々に見てください。",
-  `様式2は compass policy ${AI_EVAL_FORM2_COMPASS_POLICY_VERSION}、rubric ${AI_EVAL_RUBRIC_VERSION}。`,
-  `様式3は compass policy ${AI_EVAL_FORM3_COMPASS_POLICY_VERSION}、rubric ${AI_EVAL_RUBRIC_VERSION}。`,
-  `関連図は policy ${RELATED_DIAGRAM_AI_POLICY_VERSION}、rubric ${RELATED_DIAGRAM_AI_RUBRIC_VERSION}。`,
-  `様式2と様式3は、既存の7観点 ${ASSESSMENT_RUBRIC_KEYS.join(", ")} ごとに score（1〜5）と rationale と citations を書く。`,
-  "根拠が足りない観点は score を null にし、rationale にその理由を書く。0は使わない。",
-  "様式3の主評価資料は informationCards と assessmentCards です。evidenceInformationIds で選ばれた根拠と interpretation を読み、情報カードから根拠、解釈、分析、予測、必要な看護への思考過程を確認してください。",
-  "finalForm、classification、needMoreInformation は現行講義版の必須資料ではありません。これらの空欄だけで減点したり、様式3を unevaluable にしたりしないでください。",
-  "旧形式でカードが無く finalForm に学生記述がある場合は、互換として Final を読んでください。カードがある場合は Final が空でもカードを読んでください。",
-  "情報量、文字数、カード枚数、専門用語の多さでは評価しないでください。全11パターンに同じ深度を要求しないでください。医学知識の豊富さだけで評価しないでください。",
-  "患者固有の情報に基づく解釈を重視してください。根拠を選択しているだけで高評価にしないでください。根拠と解釈の意味的な整合性を確認してください。",
-  "専門用語が少なくても思考が成立していれば評価してください。学生が記述していない内容を補完しないでください。評価資料から確認できないことと能力不足を区別してください。",
-  "不足情報への気づきは、専用欄の有無ではなく、実際の記述から確認できる範囲で評価してください。",
-  "思考の連続性は、様式2の患者理解、様式3の情報整理・根拠・解釈、関連図のパターンを越えた統合、患者理解の深化・更新、看護問題の焦点化と優先順位の順で確認してください。連続性に点数は付けません。",
-  "関連図の4軸は form3_visualization, cross_pattern_integration, understanding_update, nursing_focus の状態だけを書く。",
-  "この4軸に点数を付けない。教員のRD-1〜4とは別の軸なので、番号で対応させない。",
-  "関連図の level は総合到達の1〜5であり、4軸の点数化ではない。根拠が足りなければ level を null、reviewStatus を REQUIRED にする。",
-  "関連図には判定理由、cardIds、connectionIds、form3Refs、reviewStatus、teacherCheckItems を残す。",
-  "様式3の情報カード参照が欠損していても、欠損自体では減点しないでください。使えない参照は評価根拠にせず、影響を teacherCheckItems に残してください。",
-  "関連図の様式3参照は、sourceType が form3_information_card なら情報カードID、form3_assessment ならアセスメントカードIDとして、その提出 snapshot 内だけを照合してください。",
-  "アーカイブ済みカードは現行の主評価資料へ戻さないでください。提出 snapshot に残っている場合だけ、過去の思考過程を確認する参考資料として区別してください。",
-  "様式3の資料選択版は lecture-cards.1 です。形式は提出時の保存形式で決め、空欄や schemaVersion だけで決めないでください。不明な場合は教員確認へ回してください。",
-  "図全体で看護問題を特定できない場合、問題の記載がないことを確認できれば nursing_focus は not_applicable です。記載があり焦点化の根拠が弱い場合は weak 等を用います。構造欠損で判別できなければ教員確認です。",
-  "Level 5を提案する場合、Level 4の根拠に加えて、以前の理解、更新した理解、変化を示す証拠を記してください。既出の情報をつないだだけで更新を説明できない場合は、Level 5と断定しないでください。",
-  "評価対象の記述が存在し到達していないことを具体的に示せる場合に限り1を提案してください。単に資料から確認できない場合は該当観点を null とし理由を示してください。",
-  "最終総括も同じ7観点を使う。根拠がある観点だけ score を置く。足りない観点は null と理由にする。",
-  "観点を合計しない。重みを新しく作らない。総合点を出さない。",
-  "保存されていない資料は status を unevaluable にし、点数も推測も書かない。",
-  "未提出であること自体では減点しない。提出の有無と到達度は分けて書く。",
-  "結果ファイルは exportId と results を持つ。教員評価、正解、模範解答は入力にない。補わない。",
-  "autoFinalize、autoReturn、unsubmittedPenalty は false。",
-  "この結果は教員が確認する候補であり、確定や返却はしない。",
-].join("\n");
 
 export function finalCombinedAiResultSchema(): Record<string, unknown> {
   return resultSchema as Record<string, unknown>;
@@ -299,11 +278,72 @@ function artifact(value: unknown, secrets: string[]) {
   return { status: "saved" as const, body: sanitize(value, secrets) };
 }
 
+function patientUnderstandingText(value: unknown): string {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return "";
+  const record = value as Record<string, unknown>;
+  const text = record.overviewText ?? record.overview_text;
+  return typeof text === "string" ? text : "";
+}
+
+function patientUnderstandingArtifact(value: unknown, secrets: string[]) {
+  if (!patientUnderstandingText(value).trim()) {
+    return { status: "not_saved" as const, body: null };
+  }
+  return { status: "saved" as const, body: sanitize(value, secrets) };
+}
+
+export function combinedExportRequiresNewRecord(previousFingerprint: string | null, nextFingerprint: string): boolean {
+  return !previousFingerprint || previousFingerprint !== nextFingerprint;
+}
+
+function fieldReflectionArtifact(value: CombinedFieldReflections, secrets: string[]) {
+  const classified = fieldReflectionsFromUnknown(value);
+  if (classified.availability === "present") {
+    return {
+      availability: classified.availability,
+      status: "saved" as const,
+      body: sanitize(classified.body, secrets),
+      reason: null,
+    };
+  }
+  if (classified.availability === "empty") {
+    return {
+      availability: classified.availability,
+      status: "not_saved" as const,
+      body: [],
+      reason: classified.reason,
+    };
+  }
+  return {
+    availability: classified.availability,
+    status: "unavailable" as const,
+    body: null,
+    reason: classified.reason,
+  };
+}
+
+export function combinedMaterialFingerprint(materials: CombinedEvaluationMaterial[]): string {
+  const payload = materials.map((material) => ({
+    anonymousEvalId: material.anonymousEvalId,
+    source: material.source,
+    form2: material.form2,
+    form3: material.form3,
+    informationCards: material.informationCards,
+    evidenceLinks: material.evidenceLinks,
+    fieldReflections: fieldReflectionsFromUnknown(material.fieldReflections),
+    patientUnderstanding: material.patientUnderstanding,
+    relatedDiagram: material.relatedDiagram,
+  }));
+  return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+}
+
 export function buildFinalCombinedAiDocument(materials: CombinedEvaluationMaterial[]) {
   const cohortNames = cohortPatientNames(materials);
   return {
     kind: "final_combined_evaluation",
     externalSend: false,
+    promptVersion: FINAL_COMBINED_AI_PROMPT_VERSION,
+    materialFingerprint: combinedMaterialFingerprint(materials),
     prompt: FINAL_COMBINED_AI_PROMPT,
     resultSchema: finalCombinedAiResultSchema(),
     students: materials.map((material) => {
@@ -321,7 +361,8 @@ export function buildFinalCombinedAiDocument(materials: CombinedEvaluationMateri
           : { status: "saved" as const, body: sanitize(projectForm3EvaluationMaterials(material.form3, material.relatedDiagram), secrets) },
         informationCards: artifact(material.informationCards, secrets),
         evidence: artifact(material.evidenceLinks, secrets),
-        patientUnderstanding: artifact(material.patientUnderstanding, secrets),
+        fieldReflections: fieldReflectionArtifact(fieldReflectionsFromUnknown(material.fieldReflections), secrets),
+        patientUnderstanding: patientUnderstandingArtifact(material.patientUnderstanding, secrets),
         relatedDiagram: artifact(material.relatedDiagram, secrets),
       };
     }),
@@ -563,6 +604,78 @@ function collectForm3CitationIds(section: unknown): string[] {
   return section.items.flatMap((item) => (isRecord(item) ? citationIds(item.citations) : []));
 }
 
+function collectCitations(section: unknown): Array<Record<string, unknown>> {
+  if (!isRecord(section) || !Array.isArray(section.items)) return [];
+  return section.items.flatMap((item) => {
+    if (!isRecord(item) || !Array.isArray(item.citations)) return [];
+    return item.citations.filter(isRecord);
+  });
+}
+
+function normalizeCitationText(value: string): string {
+  return value.replace(/\s+/g, "").replace(/[「」『』"'“”]/g, "");
+}
+
+function flattenMaterialText(value: unknown, out: string[] = []): string[] {
+  if (typeof value === "string") {
+    out.push(value);
+    return out;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) flattenMaterialText(item, out);
+    return out;
+  }
+  if (!isRecord(value)) return out;
+  for (const child of Object.values(value)) flattenMaterialText(child, out);
+  return out;
+}
+
+function citationExcerptFound(excerpt: string, blob: string): boolean {
+  if (!excerpt.trim()) return true;
+  if (blob.includes(excerpt)) return true;
+  const normalizedExcerpt = normalizeCitationText(excerpt);
+  const normalizedBlob = normalizeCitationText(blob);
+  return Boolean(normalizedExcerpt) && normalizedBlob.includes(normalizedExcerpt);
+}
+
+function reflectionCitationIssue(
+  citation: Record<string, unknown>,
+  reflections: CombinedFieldReflections,
+): CombinedAiIssue | null {
+  const path = typeof citation.fieldPath === "string" ? citation.fieldPath : "";
+  const objectId = typeof citation.anonymousObjectId === "string" ? citation.anonymousObjectId : "";
+  const mentionsReflection = /fieldReflections|field_reflections/.test(path) || objectId.startsWith("reflection:");
+  if (!mentionsReflection) return null;
+  if (reflections.availability !== "present" || !Array.isArray(reflections.body)) {
+    return { code: "missing_ref", message: "取得できていない考察は評価根拠に使えません。" };
+  }
+  const keys = new Set(reflections.body.map(reflectionKeyOf).filter(Boolean));
+  const ids = new Set(reflections.body.map(reflectionIdOf).filter(Boolean));
+  const texts = reflections.body.map(reflectionTextOf);
+  if (objectId) {
+    const bare = objectId.replace(/^reflection:/, "");
+    if (!ids.has(bare) && !keys.has(bare) && !pathIncludesKnownKey(path, keys)) {
+      return { code: "foreign_ref", message: "この提出の考察にない根拠IDがあります。" };
+    }
+  }
+  const keyMatch = path.match(/fieldReflections(?:\.|\[.*?\]\.)?([A-Za-z0-9_.]+)/);
+  if (keyMatch && keyMatch[1] && !["reflection_text", "reflectionText", "form2_field_key", "body"].includes(keyMatch[1]) && !keys.has(keyMatch[1]) && !/^\d+$/.test(keyMatch[1])) {
+    return { code: "foreign_ref", message: "この提出の考察にない項目キーがあります。" };
+  }
+  const excerpt = typeof citation.excerpt === "string" ? citation.excerpt : "";
+  if (excerpt && !texts.some((text) => citationExcerptFound(excerpt, text))) {
+    return { code: "missing_ref", message: "考察の引用が本人の提出資料にありません。" };
+  }
+  return null;
+}
+
+function pathIncludesKnownKey(path: string, keys: Set<string>): boolean {
+  for (const key of keys) {
+    if (path.includes(key)) return true;
+  }
+  return false;
+}
+
 function diagramIds(diagram: unknown): { cards: Set<string>; connections: Set<string> } {
   const cards = new Set<string>();
   const connections = new Set<string>();
@@ -605,7 +718,15 @@ export function validateFinalCombinedAiResults(input: {
   expectedIds: string[];
   coverage: "complete" | "partial";
   form3ByAnonymousId?: Record<string, unknown>;
-  materialsByAnonymousId?: Record<string, { form3?: unknown; relatedDiagram?: unknown }>;
+  materialsByAnonymousId?: Record<string, {
+    form2?: unknown;
+    form3?: unknown;
+    relatedDiagram?: unknown;
+    fieldReflections?: CombinedFieldReflections | unknown;
+    patientUnderstanding?: unknown;
+    informationCards?: unknown;
+  }>;
+  otherStudentReflectionIds?: Record<string, string[]>;
 }): { ok: true; results: Array<Record<string, unknown>> } | { ok: false; issues: CombinedAiIssue[] } {
   const issues: CombinedAiIssue[] = [];
   if (!Array.isArray(input.results)) {
@@ -632,6 +753,40 @@ export function validateFinalCombinedAiResults(input: {
     readStudentResult(item, issues);
     const material = input.materialsByAnonymousId?.[id];
     const form3 = material?.form3 ?? input.form3ByAnonymousId?.[id];
+    if (material) {
+      const reflections = fieldReflectionsFromUnknown(material.fieldReflections);
+      const ownBlob = flattenMaterialText({
+        form2: material.form2,
+        form3: material.form3,
+        fieldReflections: reflections.body,
+        patientUnderstanding: material.patientUnderstanding,
+        informationCards: material.informationCards,
+        relatedDiagram: material.relatedDiagram,
+      }).join("\n");
+      const citations = [
+        ...collectCitations(item.form2),
+        ...collectCitations(item.form3),
+        ...collectCitations(item.summativeProposal),
+      ];
+      const foreignIds = new Set(input.otherStudentReflectionIds?.[id] ?? []);
+      for (const citation of citations) {
+        const reflectionIssue = reflectionCitationIssue(citation, reflections);
+        if (reflectionIssue) {
+          push(issues, reflectionIssue.code, reflectionIssue.message);
+          break;
+        }
+        const objectId = typeof citation.anonymousObjectId === "string" ? citation.anonymousObjectId : "";
+        if (objectId && foreignIds.has(objectId.replace(/^reflection:/, ""))) {
+          push(issues, "foreign_ref", "別学生の考察IDは評価根拠に使えません。");
+          break;
+        }
+        const excerpt = typeof citation.excerpt === "string" ? citation.excerpt : "";
+        if (excerpt && !citationExcerptFound(excerpt, ownBlob)) {
+          push(issues, "missing_ref", "引用が本人の提出資料にありません。");
+          break;
+        }
+      }
+    }
     if (
       form3HasEvaluableStudentWriting(form3) &&
       isRecord(item.form3) &&

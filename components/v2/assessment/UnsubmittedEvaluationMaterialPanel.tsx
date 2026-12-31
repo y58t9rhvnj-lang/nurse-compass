@@ -11,6 +11,7 @@ const STATUS_LABEL: Record<string, string> = {
   form3: "様式3",
   informationCards: "情報カード",
   evidence: "根拠",
+  fieldReflections: "各項目から考えたこと",
   patientUnderstanding: "患者理解",
   relatedDiagram: "関連図",
 };
@@ -62,7 +63,7 @@ export default function UnsubmittedEvaluationMaterialPanel({
         <ul className="text-sm text-slate-700">
           {Object.entries(STATUS_LABEL).map(([key, label]) => (
             <li key={key}>
-              {label}：{status[key] === "saved" ? "保存あり" : status[key] === "cycle_conflict" ? "紐付け要確認" : "未保存"}
+              {label}：{status[key] === "saved" ? "保存あり" : status[key] === "cycle_conflict" ? "紐付け要確認" : status[key] == null && key === "fieldReflections" ? "未取得" : "未保存"}
             </li>
           ))}
           {capturedAt ? <li>取得日時：{capturedAt}</li> : null}
