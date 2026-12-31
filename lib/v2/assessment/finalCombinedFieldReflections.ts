@@ -124,7 +124,7 @@ export function classifyUnsubmittedCapturedReflections(input: {
   if (Array.isArray(input.addonRows)) {
     return classifyFieldReflectionRows(
       input.addonRows,
-      "追加取得した考察に本文はありません。",
+      "追加取得時点で考察の保存行はありません。過去の取得時点や提出時点の情報ではありません。",
     );
   }
   if (input.captureHasColumn && Array.isArray(input.capturedRows)) {
@@ -151,7 +151,12 @@ export function fieldReflectionsFromUnknown(value: unknown): CombinedFieldReflec
         return classifyFieldReflectionRows(record.body);
       }
       if (availability === "empty") {
-        return classifyFieldReflectionRows(Array.isArray(record.body) ? record.body : []);
+        return classifyFieldReflectionRows(
+          Array.isArray(record.body) ? record.body : [],
+          typeof record.reason === "string" && record.reason.trim()
+            ? record.reason
+            : undefined,
+        );
       }
       if (availability === "snapshot_key_absent") return snapshotKeyAbsentFieldReflections();
       if (availability === "export_omitted") return exportOmittedFieldReflections();

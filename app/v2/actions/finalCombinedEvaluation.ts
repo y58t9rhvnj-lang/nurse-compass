@@ -99,9 +99,14 @@ export async function captureUnsubmittedFieldReflectionAddonAction(materialId: s
     ok?: boolean;
     error?: string;
     alreadyCaptured?: boolean;
+    captureSucceeded?: boolean;
+    reflectionCount?: number;
+    emptyMeansNoSavedRows?: boolean;
     capturedAt?: string;
+    originalMaterialCapturedAt?: string;
     sourceSavedAt?: string | null;
     source?: string;
+    timingKind?: string;
   } | null;
   if (!row?.ok) {
     return { ok: false as const, message: "考察の追加取得ができませんでした。既存の取得資料は変更していません。" };
@@ -109,9 +114,14 @@ export async function captureUnsubmittedFieldReflectionAddonAction(materialId: s
   return {
     ok: true as const,
     alreadyCaptured: row.alreadyCaptured === true,
+    captureSucceeded: row.alreadyCaptured === true || row.captureSucceeded === true,
+    reflectionCount: typeof row.reflectionCount === "number" ? row.reflectionCount : null,
+    emptyMeansNoSavedRows: row.emptyMeansNoSavedRows === true,
     capturedAt: row.capturedAt ?? null,
+    originalMaterialCapturedAt: row.originalMaterialCapturedAt ?? null,
     sourceSavedAt: row.sourceSavedAt ?? null,
     source: row.source ?? "form2_field_reflections",
+    timingKind: row.timingKind ?? "addon_after_original_capture",
   };
 }
 

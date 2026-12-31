@@ -21,6 +21,7 @@ const CYCLE = "33333333-3333-4333-8333-333333333333";
 const MILESTONE = "44444444-4444-4444-8444-444444444444";
 const STUDENT = "10000000-0000-4000-8000-000000000001";
 const LATER = "10000000-0000-4000-8000-000000000004";
+const EMPTY = "10000000-0000-4000-8000-000000000005";
 
 async function main() {
   const db = new PGlite();
@@ -110,12 +111,13 @@ async function main() {
   `);
   await db.exec(readFileSync("supabase/migrations/0040_unsubmitted_final_evaluation_material.sql", "utf8"));
   await db.exec(`
-    insert into auth.users (id) values ('${TEACHER}'), ('${STUDENT}'), ('${LATER}');
+    insert into auth.users (id) values ('${TEACHER}'), ('${STUDENT}'), ('${LATER}'), ('${EMPTY}');
     insert into public.organizations (id) values ('${ORG}');
     insert into public.profiles (id, role, organization_id, academic_year, exclude_from_assessment) values
       ('${TEACHER}', 'teacher', '${ORG}', 2026, false),
       ('${STUDENT}', 'student', '${ORG}', 2026, false),
-      ('${LATER}', 'student', '${ORG}', 2026, false);
+      ('${LATER}', 'student', '${ORG}', 2026, false),
+      ('${EMPTY}', 'student', '${ORG}', 2026, false);
     insert into public.assessment_cycles (id, organization_id, case_id) values ('${CYCLE}', '${ORG}', 'SP-001');
     insert into public.assessment_milestones (id, organization_id, assessment_cycle_id, milestone_type)
       values ('${MILESTONE}', '${ORG}', '${CYCLE}', 'final');
@@ -123,7 +125,8 @@ async function main() {
       user_id, organization_id, academic_year, case_id, payload, version, updated_at
     ) values
       ('${STUDENT}', '${ORG}', 2026, 'SP-001', '{"basicInformation":{"diagnosis":"保存"}}'::jsonb, 71, '2026-09-24T07:11:44Z'),
-      ('${LATER}', '${ORG}', 2026, 'SP-001', '{"basicInformation":{"diagnosis":"後から取得"}}'::jsonb, 3, '2026-09-24T07:11:44Z');
+      ('${LATER}', '${ORG}', 2026, 'SP-001', '{"basicInformation":{"diagnosis":"後から取得"}}'::jsonb, 3, '2026-09-24T07:11:44Z'),
+      ('${EMPTY}', '${ORG}', 2026, 'SP-001', '{"basicInformation":{"diagnosis":"考察なし"}}'::jsonb, 2, '2026-09-24T07:11:44Z');
     insert into public.form2_field_reflections (
       user_id, organization_id, academic_year, case_id, patient_id, form2_field_key, reflection_text, updated_at
     ) values
@@ -138,6 +141,11 @@ async function main() {
   );
   const old = oldCapture.result as { ok: boolean; materialId: string };
   assert.equal(old.ok, true);
+  const emptyCapture = await one(
+    `select public.capture_unsubmitted_evaluation_material('${MILESTONE}', '${EMPTY}') as result`,
+  );
+  const emptyOld = emptyCapture.result as { ok: boolean; materialId: string };
+  assert.equal(emptyOld.ok, true);
   const before = await one(`select form2_version, form2_snapshot from public.assessment_unsubmitted_evaluation_materials where id = '${old.materialId}'`);
   assert.equal(before.form2_version, 71);
 
@@ -149,12 +157,54 @@ async function main() {
   assert.equal(unchanged.field_reflections, null);
 
   const addon = await one(`select public.capture_unsubmitted_field_reflection_addon('${old.materialId}') as result`);
-  const addonResult = addon.result as { ok: boolean; alreadyCaptured: boolean; audit: { originalMaterialUnchanged: boolean; reflectionCount: number; mismatchedYearOrCaseCount: number } };
+  const addonResult = addon.result as {
+    ok: boolean;
+    alreadyCaptured: boolean;
+    captureSucceeded: boolean;
+    emptyMeansNoSavedRows: boolean;
+    audit: {
+      originalMaterialUnchanged: boolean;
+      reflectionCount: number;
+      mismatchedYearOrCaseCount: number;
+      captureSucceeded: boolean;
+      captureFailed: boolean;
+      timingKind: string;
+      notOriginalCaptureTime: boolean;
+      notSubmissionTime: boolean;
+    };
+  };
   assert.equal(addonResult.ok, true);
   assert.equal(addonResult.alreadyCaptured, false);
+  assert.equal(addonResult.captureSucceeded, true);
+  assert.equal(addonResult.emptyMeansNoSavedRows, false);
   assert.equal(addonResult.audit.originalMaterialUnchanged, true);
   assert.equal(addonResult.audit.reflectionCount, 1);
   assert.equal(addonResult.audit.mismatchedYearOrCaseCount, 1);
+  assert.equal(addonResult.audit.captureSucceeded, true);
+  assert.equal(addonResult.audit.captureFailed, false);
+  assert.equal(addonResult.audit.timingKind, "addon_after_original_capture");
+  assert.equal(addonResult.audit.notOriginalCaptureTime, true);
+  assert.equal(addonResult.audit.notSubmissionTime, true);
+
+  const emptyAddon = await one(`select public.capture_unsubmitted_field_reflection_addon('${emptyOld.materialId}') as result`);
+  const emptyAddonResult = emptyAddon.result as {
+    ok: boolean;
+    captureSucceeded: boolean;
+    reflectionCount: number;
+    emptyMeansNoSavedRows: boolean;
+    audit: { captureSucceeded: boolean; captureFailed: boolean; emptyMeansNoSavedRows: boolean };
+  };
+  assert.equal(emptyAddonResult.ok, true);
+  assert.equal(emptyAddonResult.captureSucceeded, true);
+  assert.equal(emptyAddonResult.reflectionCount, 0);
+  assert.equal(emptyAddonResult.emptyMeansNoSavedRows, true);
+  assert.equal(emptyAddonResult.audit.captureSucceeded, true);
+  assert.equal(emptyAddonResult.audit.captureFailed, false);
+  assert.equal(emptyAddonResult.audit.emptyMeansNoSavedRows, true);
+  const emptyAddonRow = await one(`select field_reflections from public.assessment_unsubmitted_field_reflection_addons where material_id = '${emptyOld.materialId}'`);
+  assert.equal(JSON.stringify(emptyAddonRow.field_reflections), "[]");
+  const emptyMaterial = await one(`select field_reflections from public.assessment_unsubmitted_evaluation_materials where id = '${emptyOld.materialId}'`);
+  assert.equal(emptyMaterial.field_reflections, null);
 
   const still = await one(`select form2_version, field_reflections from public.assessment_unsubmitted_evaluation_materials where id = '${old.materialId}'`);
   assert.equal(still.form2_version, 71);

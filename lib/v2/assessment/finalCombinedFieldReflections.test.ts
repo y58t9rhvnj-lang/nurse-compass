@@ -46,6 +46,27 @@ assert.equal(classifyUnsubmittedCapturedReflections({
   captureHasColumn: true,
   capturedRows: [],
 }).availability, "empty");
+assert.equal(classifyUnsubmittedCapturedReflections({
+  captureHasColumn: true,
+  capturedRows: null,
+  addonRows: [],
+}).availability, "empty");
+assert.match(
+  classifyUnsubmittedCapturedReflections({
+    captureHasColumn: true,
+    capturedRows: null,
+    addonRows: [],
+  }).reason ?? "",
+  /追加取得時点/,
+);
+assert.equal(classifyUnsubmittedCapturedReflections({
+  captureHasColumn: true,
+  capturedRows: null,
+}).availability, "unavailable");
+assert.equal(classifyUnsubmittedCapturedReflections({
+  captureHasColumn: true,
+  capturedRows: null,
+}).body, null);
 
 const complete = buildFinalCombinedAiDocument([{
   anonymousEvalId: studentA,
@@ -171,6 +192,26 @@ const unsubmittedWithout = buildFinalCombinedAiDocument([{
 }]);
 assert.equal(unsubmittedWithout.students[0].fieldReflections.availability, "unavailable");
 assert.equal(unsubmittedWithout.students[0].fieldReflections.body, null);
+
+const unsubmittedAddonEmpty = buildFinalCombinedAiDocument([{
+  anonymousEvalId: studentB,
+  source: "unsubmitted_teacher_capture",
+  form2: { basicInformation: { diagnosis: "保存済み" } },
+  form3: null,
+  informationCards: [],
+  evidenceLinks: [],
+  fieldReflections: classifyUnsubmittedCapturedReflections({
+    captureHasColumn: true,
+    capturedRows: null,
+    addonRows: [],
+  }),
+  patientUnderstanding: null,
+  relatedDiagram: null,
+  redact: [],
+}]);
+assert.equal(unsubmittedAddonEmpty.students[0].fieldReflections.availability, "empty");
+assert.deepEqual(unsubmittedAddonEmpty.students[0].fieldReflections.body, []);
+assert.match(unsubmittedAddonEmpty.students[0].fieldReflections.reason ?? "", /追加取得時点/);
 
 const named = buildFinalCombinedAiDocument([{
   anonymousEvalId: studentA,

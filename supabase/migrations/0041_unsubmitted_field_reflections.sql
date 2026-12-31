@@ -10,7 +10,7 @@ alter table public.assessment_unsubmitted_evaluation_materials
   add column if not exists field_reflections_saved_at timestamptz null;
 
 comment on column public.assessment_unsubmitted_evaluation_materials.field_reflections is
-  '教員取得時点の form2_field_reflections。NULL は未取得。空配列は取得済みで本文なし。';
+  '新規の教員取得時点の form2_field_reflections。NULL は未取得。空配列は取得成功かつ保存行なし。既存取得行は追加取得まで NULL のままにする。';
 
 create table if not exists public.assessment_unsubmitted_field_reflection_addons (
   id                         uuid primary key default gen_random_uuid(),
@@ -322,10 +322,18 @@ begin
     'source', 'form2_field_reflections',
     'academicYear', v_material.academic_year,
     'caseId', v_material.case_id,
+    'captureSucceeded', true,
+    'captureFailed', false,
     'reflectionCount', jsonb_array_length(v_reflections),
+    'emptyMeansNoSavedRows', jsonb_array_length(v_reflections) = 0,
     'mismatchedYearOrCaseCount', v_mismatch,
     'originalMaterialUnchanged', true,
-    'capturedAt', now()
+    'originalMaterialCapturedAt', v_material.captured_at,
+    'addonCapturedAt', now(),
+    'sourceSavedAt', v_reflections_at,
+    'timingKind', 'addon_after_original_capture',
+    'notOriginalCaptureTime', true,
+    'notSubmissionTime', true
   );
 
   insert into public.assessment_unsubmitted_field_reflection_addons (
@@ -343,9 +351,14 @@ begin
     'alreadyCaptured', false,
     'addonId', v_id,
     'materialId', v_material.id,
+    'captureSucceeded', true,
+    'reflectionCount', jsonb_array_length(v_reflections),
+    'emptyMeansNoSavedRows', jsonb_array_length(v_reflections) = 0,
     'capturedAt', now(),
+    'originalMaterialCapturedAt', v_material.captured_at,
     'sourceSavedAt', v_reflections_at,
     'source', 'form2_field_reflections',
+    'timingKind', 'addon_after_original_capture',
     'audit', v_audit
   );
 end;
