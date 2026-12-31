@@ -93,4 +93,64 @@ assert.equal(missingRef.needsTeacherReview, true);
 assert.equal(missingRef.lectureEvidence?.missing.length, 2);
 assert.deepEqual(missingRef.lectureEvidence?.assessmentCards[0]?.evidenceInformationIds, []);
 
+const assessmentDiagramRef = projectForm3EvaluationMaterials({
+  informationCards: [{ id: "info-1", content: "眠れない", status: "active", patternKeys: ["sleep_rest"] }],
+  assessmentCards: [{
+    id: "assess-1",
+    interpretation: "休息が足りない",
+    evidenceInformationIds: ["info-1"],
+    status: "draft",
+    patternKey: "sleep_rest",
+  }],
+}, {
+  graph: {
+    cardSources: [{ cardId: "rd-1", sourceType: "form3_assessment", sourceId: "assess-1" }],
+  },
+});
+assert.equal(assessmentDiagramRef.lectureEvidence?.missing.length, 0);
+assert.equal(assessmentDiagramRef.lectureEvidence?.diagramInformationRefs[0]?.sourceType, "form3_assessment");
+assert.equal(assessmentDiagramRef.needsTeacherReview, false);
+
+const archivedRef = projectForm3EvaluationMaterials({
+  informationCards: [
+    { id: "info-1", content: "眠れない", status: "active", patternKeys: ["sleep_rest"] },
+    { id: "info-old", content: "以前の記述", status: "archived", patternKeys: ["sleep_rest"] },
+  ],
+  assessmentCards: [{
+    id: "assess-1",
+    interpretation: "休息が足りない",
+    evidenceInformationIds: ["info-old"],
+    status: "draft",
+    patternKey: "sleep_rest",
+  }],
+}, {
+  graph: {
+    cardSources: [{ cardId: "rd-1", sourceType: "form3_information_card", sourceId: "info-old" }],
+  },
+});
+assert.equal(archivedRef.informationCards.length, 1);
+assert.equal((archivedRef.informationCards[0] as { id: string }).id, "info-1");
+assert.equal(archivedRef.lectureEvidence?.archivedInformationCards.length, 1);
+assert.equal(archivedRef.lectureEvidence?.missing.length, 0);
+assert.equal(archivedRef.lectureEvidence?.archivedReferences.length, 2);
+assert.deepEqual(archivedRef.lectureEvidence?.assessmentCards[0]?.evidenceInformationIds, ["info-old"]);
+assert.equal(archivedRef.needsTeacherReview, false);
+
+const typeMismatch = projectForm3EvaluationMaterials({
+  informationCards: [{ id: "info-1", content: "眠れない", status: "active", patternKeys: ["sleep_rest"] }],
+  assessmentCards: [{
+    id: "assess-1",
+    interpretation: "休息が足りない",
+    evidenceInformationIds: ["info-1"],
+    status: "draft",
+    patternKey: "sleep_rest",
+  }],
+}, {
+  graph: {
+    cardSources: [{ cardId: "rd-1", sourceType: "form3_assessment", sourceId: "info-1" }],
+  },
+});
+assert.equal(typeMismatch.lectureEvidence?.missing.length, 1);
+assert.equal(typeMismatch.lectureEvidence?.missing[0]?.expectedType, "assessment");
+
 console.log("form3 evaluation materials: ok");

@@ -164,7 +164,7 @@ export function diagramInformationRefsFromUnknown(diagram: unknown): Form3Lectur
     if (!isRecord(source)) continue;
     if (source.sourceType !== "form3_information_card" && source.sourceType !== "form3_assessment") continue;
     if (typeof source.cardId !== "string" || typeof source.sourceId !== "string") continue;
-    refs.push({ cardId: source.cardId, sourceId: source.sourceId });
+    refs.push({ cardId: source.cardId, sourceId: source.sourceId, sourceType: source.sourceType });
   }
   return refs;
 }
@@ -185,6 +185,8 @@ export function projectForm3EvaluationMaterials(
       assessmentCards: assess.cards,
     })
     : { informationCards: [], assessmentCards: [] };
+  const visibleInfoIds = new Set(visible.informationCards.map((card) => card.id));
+  const visibleAssessIds = new Set(visible.assessmentCards.map((card) => card.id));
   let evidence: ReturnType<typeof lectureEvidence> | null = null;
   let evidenceFailed = info.ambiguous || assess.ambiguous;
   if (provenance === "lecture_cards") {
@@ -205,6 +207,24 @@ export function projectForm3EvaluationMaterials(
           evidenceInformationIds: card.evidenceInformationIds,
           status: card.status,
         })),
+        archivedInformationCards: info.cards
+          .filter((card) => card.status === "archived" && !visibleInfoIds.has(card.id))
+          .map((card) => ({
+            id: card.id,
+            content: card.content,
+            patternKeys: card.patternKeys,
+            soType: card.soType,
+            status: card.status,
+          })),
+        archivedAssessmentCards: assess.cards
+          .filter((card) => card.status === "archived" && !visibleAssessIds.has(card.id))
+          .map((card) => ({
+            id: card.id,
+            patternKey: card.patternKey,
+            interpretation: card.interpretation,
+            evidenceInformationIds: card.evidenceInformationIds,
+            status: card.status,
+          })),
         diagramInformationRefs: diagramInformationRefsFromUnknown(diagram),
       });
     } catch {

@@ -70,6 +70,33 @@ test("provenance uses saved shape, not emptiness or schemaVersion", () => {
   assert.equal(materials.resolveForm3SubmissionProvenance({ schemaVersion: 2 }), "unknown");
 });
 
+test("diagram assessment refs and archived snapshot refs resolve without becoming primary", () => {
+  const withAssessment = lecture.lectureEvidence({
+    ...lectureInput,
+    diagramInformationRefs: [{ cardId: "rd-1", sourceId: "assess-1", sourceType: "form3_assessment" }],
+  });
+  assert.equal(withAssessment.missing.length, 0);
+  assert.equal(withAssessment.diagramInformationRefs[0].sourceId, "assess-1");
+
+  const withArchived = lecture.lectureEvidence({
+    ...lectureInput,
+    archivedInformationCards: [{
+      id: "info-old",
+      content: "以前の記述",
+      patternKeys: ["sleep_rest"],
+      soType: "S",
+      status: "archived",
+    }],
+    assessmentCards: [{ ...lectureInput.assessmentCards[0], evidenceInformationIds: ["info-old"] }],
+    diagramInformationRefs: [{ cardId: "rd-1", sourceId: "info-old", sourceType: "form3_information_card" }],
+  });
+  assert.equal(withArchived.informationCards.length, 1);
+  assert.equal(withArchived.archivedInformationCards[0].id, "info-old");
+  assert.equal(withArchived.missing.length, 0);
+  assert.equal(withArchived.archivedReferences.length, 2);
+  assert.deepEqual([...lecture.lectureForm3Ids(withArchived)].sort(), ["assess-1", "info-1", "info-old"]);
+});
+
 test("RD-4, Level 5, and score 1 stay teacher-facing checks", () => {
   assert.deepEqual(review.lectureReviewChecks({
     problem: "absent",

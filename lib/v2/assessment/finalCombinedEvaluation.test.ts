@@ -170,6 +170,8 @@ assert.match(document.prompt, /2026\.6/);
 assert.match(document.prompt, /informationCards と assessmentCards/);
 assert.match(document.prompt, /Final が空でもカードを読んでください/);
 assert.match(document.prompt, /保存形式で決め、空欄や schemaVersion だけで決めない/);
+assert.match(document.prompt, /form3_assessment ならアセスメントカードID/);
+assert.match(document.prompt, /アーカイブ済みカードは現行の主評価資料へ戻さない/);
 assert.match(document.prompt, /not_applicable/);
 assert.match(document.prompt, /Level 5/);
 assert.equal(document.students[0].form3EvaluationMaterials.status, "saved");
