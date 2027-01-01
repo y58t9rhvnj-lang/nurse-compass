@@ -40,6 +40,7 @@ export type FinalRelatedDiagramReviewRecord = {
   nextStepsComment: string;
   missingInformationComment: string;
   privateNote: string;
+  adoptedComments: import("./adoptionFeedback").Comments;
   adoptedLevel: number | null;
   status: "draft" | "completed";
   returnedAt: string | null;
@@ -86,6 +87,7 @@ export function mapRelatedReview(row: Record<string, unknown>): FinalRelatedDiag
     nextStepsComment: String(row.next_steps_comment ?? ""),
     missingInformationComment: String(row.missing_information_comment ?? ""),
     privateNote: String(row.private_note ?? ""),
+    adoptedComments: parseAdoptedSnapshot(row.adopted_snapshot)?.comments ?? {},
     adoptedLevel: typeof row.adopted_level === "number" ? row.adopted_level : null,
     status: asStatus(row.status),
     returnedAt: typeof row.returned_at === "string" ? row.returned_at : null,
@@ -123,7 +125,7 @@ export async function listFinalRelatedDiagramReviewsForOrg(
   const { data, error } = await supabase
     .from("assessment_final_related_diagram_reviews")
     .select(
-      "id, capture_id, unsubmitted_material_id, rubric_scores, overall_comment, strengths_comment, next_steps_comment, missing_information_comment, private_note, adopted_level, status, returned_at, return_revoked_at",
+      "id, capture_id, unsubmitted_material_id, rubric_scores, overall_comment, strengths_comment, next_steps_comment, missing_information_comment, private_note, adopted_level, adopted_snapshot, status, returned_at, return_revoked_at",
     )
     .eq("organization_id", organizationId);
   if (error) {
@@ -186,7 +188,7 @@ export async function loadStudentFinalCategoryBundle(
     let rdQuery = supabase
       .from("assessment_final_related_diagram_reviews")
       .select(
-        "id, capture_id, unsubmitted_material_id, rubric_scores, overall_comment, strengths_comment, next_steps_comment, missing_information_comment, private_note, adopted_level, status, returned_at, return_revoked_at",
+        "id, capture_id, unsubmitted_material_id, rubric_scores, overall_comment, strengths_comment, next_steps_comment, missing_information_comment, private_note, adopted_level, adopted_snapshot, status, returned_at, return_revoked_at",
       )
       .eq("organization_id", input.organizationId);
     rdQuery = input.captureId

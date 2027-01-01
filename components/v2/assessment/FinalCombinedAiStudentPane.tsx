@@ -289,7 +289,7 @@ export default function FinalCombinedAiStudentPane({
           <section className="space-y-2">
             <h3 className="text-sm font-semibold text-sky-950">学生へのフィードバック案</h3>
             <p className="text-xs text-slate-600">
-              AIの参考案です。教員コメントへは自動では入りません。
+              最終総括の採用前に内容を確認してください。空欄は教員が補ってください。
             </p>
             {view.feedbackDraft.length === 0 ? (
               <p className="text-sm text-slate-600">フィードバック案はありません。</p>

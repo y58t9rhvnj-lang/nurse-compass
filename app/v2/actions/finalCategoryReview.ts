@@ -1,5 +1,6 @@
 "use server";
 
+import { adoptionFeedback } from "@/lib/v2/assessment/adoptionFeedback";
 import { isSupabaseConfigured } from "@/lib/v2/env";
 import { getCurrentProfile, type AppProfile } from "@/lib/v2/auth/currentUser";
 import { createServerSupabaseClient } from "@/lib/v2/supabase/serverClient";
@@ -181,9 +182,14 @@ export async function adoptFinalCombinedAiAction(input: {
   keys?: AssessmentRubricKey[];
   mode?: "fill_empty" | "replace";
   confirmReplace?: boolean;
+  commentsOnly?: boolean;
 }) {
   const ctx = await requireTeacher();
   if (!ctx.ok) return ctx;
+  const source = await ctx.supabase.from("assessment_final_combined_ai_staging")
+    .select("normalized_result").eq("id",input.stagingId).eq("organization_id",ctx.profile.organizationId).single();
+  if(source.error || !source.data) return {ok:false as const,message:"AI候補を取得できません。"};
+  const feedback = adoptionFeedback(source.data.normalized_result);
   const { data, error } = await ctx.supabase.rpc("adopt_final_combined_ai_candidate", {
     p_staging_id: input.stagingId,
     p_scope: input.scope,
@@ -191,8 +197,10 @@ export async function adoptFinalCombinedAiAction(input: {
     p_keys: input.keys ?? [],
     p_mode: input.mode ?? "fill_empty",
     p_confirm_replace: input.confirmReplace === true,
+    p_feedback: {...feedback,commentsOnly: input.commentsOnly === true},
   });
   if (error || rpcError(data, "採用できませんでした。")) {
+    if (data?.error === "no_changes") return {ok:false as const,message:"変更できる空欄がないか、既に同じ内容です。"};
     return { ok: false as const, message: "AI評価を採用できませんでした。" };
   }
   const row = data as { adoptionId?: string; before?: unknown; after?: unknown };

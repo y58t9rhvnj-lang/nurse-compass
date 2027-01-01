@@ -29,7 +29,7 @@ assert.equal(complete.relatedDiagram.findings.length, 4);
 assert.equal(complete.relatedDiagram.findings[0]?.label, "様式3の図式化");
 assert.equal(complete.summative.items.length, 7);
 assert.match(complete.continuity, /つながっています/);
-assert.ok(complete.feedbackDraft.length > 0);
+assert.ok(complete.feedbackDraft.every((line) => !/候補|教員|AI評価|Level/.test(line)));
 assert.ok(complete.form3Correspondence.some((row) => row.form3Refs.includes("sleep_rest")));
 assert.equal(complete.form2MissingInfo?.rubricKey, "awareness_of_gaps");
 

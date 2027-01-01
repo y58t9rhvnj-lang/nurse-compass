@@ -1,3 +1,4 @@
+import { compose, fields, fieldKeys } from "./studentCommentDraft";
 /**
  * Structured read model for one student's combined final AI candidate.
  * Display only. Does not change scores, criteria, or official teacher reviews.
@@ -305,25 +306,6 @@ function form3CorrespondenceOf(
   return rows;
 }
 
-function feedbackDraftOf(
-  summative: CombinedAiSectionView,
-  continuity: string,
-  teacherCheckItems: CombinedAiCheckItemView[],
-): string[] {
-  const lines: string[] = [];
-  if (summative.status === "saved") {
-    for (const item of summative.items) {
-      if (!item.rationale) continue;
-      lines.push(`${item.label}：${item.rationale}`);
-    }
-  }
-  if (continuity) lines.push(`思考過程の連続性：${continuity}`);
-  for (const item of teacherCheckItems) {
-    lines.push(`確認事項：${item.reason}`);
-  }
-  return lines;
-}
-
 export function buildCombinedAiStudentView(result: unknown): CombinedAiStudentView {
   const row = isRecord(result) ? result : {};
   const form2 = sectionOf(row.form2);
@@ -338,6 +320,7 @@ export function buildCombinedAiStudentView(result: unknown): CombinedAiStudentVi
       ? { status: "saved", items: row.summativeProposal.items }
       : null,
   );
+  const draft = compose("summative", summative.items.map(item=>[item.rubricKey,item.rationale]));
   const form2MissingInfo =
     form2.items.find((item) => item.rubricKey === "awareness_of_gaps") ?? null;
   return {
@@ -349,7 +332,7 @@ export function buildCombinedAiStudentView(result: unknown): CombinedAiStudentVi
     form2MissingInfo,
     teacherCheckItems: relatedDiagram.teacherCheckItems,
     form3Correspondence: form3CorrespondenceOf(form3, relatedDiagram),
-    feedbackDraft: feedbackDraftOf(summative, continuity, relatedDiagram.teacherCheckItems),
+    feedbackDraft: fieldKeys.flatMap(k => draft[k] ? [fields[k]+"　"+draft[k]] : []),
     summaries: {
       form2: compactSectionSummary(form2),
       form3: compactSectionSummary(form3),

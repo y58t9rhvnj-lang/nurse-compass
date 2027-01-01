@@ -75,6 +75,7 @@ export type FinalFormCategoryDraft = {
 };
 
 export type FinalFormAdoptedSnapshot = {
+  comments?: import("./adoptionFeedback").Comments;
   rubricScores: AssessmentRubricScores;
   itemRationales: Partial<Record<AssessmentRubricKey, string>>;
 };
@@ -115,6 +116,7 @@ export function parseAdoptedSnapshot(raw: unknown): FinalFormAdoptedSnapshot | n
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
   return {
+    comments: (o.comments ?? {}) as import("./adoptionFeedback").Comments,
     rubricScores: parseRubricScores(o.rubricScores ?? o.rubric_scores),
     itemRationales: parseItemRationales(o.itemRationales ?? o.item_rationales),
   };
