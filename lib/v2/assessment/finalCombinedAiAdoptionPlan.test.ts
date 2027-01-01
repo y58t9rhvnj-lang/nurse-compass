@@ -37,6 +37,9 @@ const emptyRelated = {
   returnedAt: null,
   returnRevokedAt: null,
   adoptedLevel: null,
+  itemRationales: {},
+  studentItemRationales: {},
+  adoptedRdSnapshot: null,
 };
 
 const categoryPlan = planFinalCombinedAiAdoption({
@@ -125,5 +128,54 @@ assert.equal(applied.adoptedSnapshot?.rubricScores.overall_integration, 3);
 const leveled = applyLevelAdoptionPlan(emptyRelated, studentPlan.levelChange);
 assert.equal(leveled.scores.overall_level, 3);
 assert.equal(leveled.scores.rd1_form3_continuity, null);
+assert.equal(studentPlan.rdChanges.every((row) => row.skippedReason === "RD追加評価がありません"), true);
+
+const rdAi = {
+  kind: "final_related_diagram_rd_items" as const,
+  schemaVersion: 1 as const,
+  anonymousEvalId: "eval_aaaaaaaa",
+  status: "saved" as const,
+  unevaluableReason: null,
+  existingLevel: 3,
+  teacherCheckItems: [],
+  items: [
+    { rubricKey: "rd1_form3_continuity" as const, score: 4, rationale: "様式3の解釈が図にある。", evidence: "カード", cardIds: [], connectionIds: [], form3Refs: [], teacherCheckItems: [], studentReason: "様式3の考えが図にあります。" },
+    { rubricKey: "rd2_relation_validity" as const, score: 3, rationale: "線の意味が読める。", evidence: "線", cardIds: [], connectionIds: [], form3Refs: [], teacherCheckItems: [], studentReason: "線の意味は読めます。" },
+    { rubricKey: "rd3_cross_pattern_integration" as const, score: 3, rationale: "一人の患者として結ばれている。", evidence: "統合", cardIds: [], connectionIds: [], form3Refs: [], teacherCheckItems: [], studentReason: "一人の人として結ばれています。" },
+    { rubricKey: "rd4_nursing_problem_focus" as const, score: 3, rationale: "看護問題への道筋が読める。", evidence: "問題", cardIds: [], connectionIds: [], form3Refs: [], teacherCheckItems: [], studentReason: "看護問題への道筋が読めます。" },
+  ],
+};
+const rdOnlyPlan = planFinalCombinedAiAdoption({
+  result: complete,
+  rdAi,
+  scope: "category",
+  category: "related_diagram",
+  rdOnly: true,
+  formDrafts: emptyForms,
+  relatedDraft: emptyRelated,
+});
+assert.equal(rdOnlyPlan.rdChanges.filter((row) => !row.skippedReason).length, 4);
+assert.equal(rdOnlyPlan.levelChange, null);
+const relatedWholePlan = planFinalCombinedAiAdoption({
+  result: complete,
+  rdAi,
+  scope: "category",
+  category: "related_diagram",
+  relatedWhole: true,
+  formDrafts: emptyForms,
+  relatedDraft: emptyRelated,
+});
+assert.equal(relatedWholePlan.rdChanges.filter((row) => !row.skippedReason).length, 4);
+assert.equal(relatedWholePlan.levelChange?.afterScore, 3);
+const levelOnlyPlan = planFinalCombinedAiAdoption({
+  result: complete,
+  rdAi,
+  scope: "category",
+  category: "related_diagram",
+  formDrafts: emptyForms,
+  relatedDraft: emptyRelated,
+});
+assert.equal(levelOnlyPlan.rdChanges.length, 0);
+assert.equal(levelOnlyPlan.levelChange?.afterScore, 3);
 
 console.log("final combined AI adoption plan: ok");

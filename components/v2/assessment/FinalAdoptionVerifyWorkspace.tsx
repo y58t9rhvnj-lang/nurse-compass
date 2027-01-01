@@ -20,6 +20,9 @@ import {
   parseRelatedDiagramRubricScores,
 } from "@/lib/v2/relatedDiagram/relatedDiagramRubric";
 import fictionalPack from "@/docs/version2/ai/final-combined-fictional-5/評価結果_匿名5件.json";
+import fictionalRdPack from "@/docs/version2/ai/final-combined-fictional-5/関連図RD追加評価_匿名5件.json";
+import { RELATED_DIAGRAM_DIAGNOSTIC_KEYS } from "@/lib/v2/relatedDiagram/relatedDiagramRubric";
+import { parseRdItemRationales, type FinalRdItemAiNormalized } from "@/lib/v2/assessment/finalRelatedDiagramRdAi";
 import { FinalCategoryReturnView } from "@/components/v2/assessment/FinalCategoryReturnView";
 
 type FormState = FinalFormCategoryDraft & { reviewId: string | null };
@@ -33,6 +36,9 @@ type RelatedState = {
   privateNote: string;
   adoptedComments: Comments;
   adoptedLevel: number | null;
+  itemRationales: Record<string, string>;
+  studentItemRationales: Record<string, string>;
+  adoptedRdSnapshot: { rubricScores: RelatedState["scores"]; itemRationales: Record<string, string>; studentItemRationales: Record<string, string> } | null;
   status: "draft" | "completed";
   returnedAt: string | null;
   returnRevokedAt: string | null;
@@ -69,6 +75,9 @@ function emptyRelated(): RelatedState {
     privateNote: "",
     adoptedComments: {},
     adoptedLevel: null,
+    itemRationales: parseRdItemRationales({}),
+    studentItemRationales: parseRdItemRationales({}),
+    adoptedRdSnapshot: null,
     status: "draft",
     returnedAt: null,
     returnRevokedAt: null,
@@ -110,6 +119,9 @@ function relatedRecord(related: RelatedState) {
     privateNote: related.privateNote,
     adoptedComments: related.adoptedComments,
     adoptedLevel: related.adoptedLevel,
+    itemRationales: related.itemRationales,
+    studentItemRationales: related.studentItemRationales,
+    adoptedRdSnapshot: related.adoptedRdSnapshot,
     status: related.status,
     returnedAt: related.returnedAt,
     returnRevokedAt: related.returnRevokedAt,
@@ -158,6 +170,7 @@ export default function FinalAdoptionVerifyWorkspace() {
             summative: formRow("summative"),
           },
           related: relatedRecord(latest.related),
+          rdAi: (fictionalRdPack.results.find((row) => row.anonymousEvalId === (student.result as { anonymousEvalId?: string }).anonymousEvalId) ?? null) as FinalRdItemAiNormalized | null,
           latestAdoptionId: latest.adoption?.id ?? null,
           missingTable: false,
         };
@@ -170,6 +183,9 @@ export default function FinalAdoptionVerifyWorkspace() {
         mode?: "fill_empty" | "replace";
         confirmReplace?: boolean;
         commentsOnly?: boolean;
+        rdOnly?: boolean;
+        relatedWhole?: boolean;
+        rdKeys?: string[];
       }) => {
         const latest = current();
         const feedback = adoptionFeedback(student.result);
@@ -247,7 +263,32 @@ export default function FinalAdoptionVerifyWorkspace() {
         }
         if (input.scope === "student" || input.category === "related_diagram") {
           const related = next.related;
-          if (view.relatedDiagram.status === "saved" && /^[1-5]$/.test(view.relatedDiagram.levelLabel) && related.status === "draft") {
+          const rdAi = fictionalRdPack.results.find((row) => row.anonymousEvalId === (student.result as { anonymousEvalId?: string }).anonymousEvalId);
+          const adoptRd = Boolean(input.rdOnly || input.relatedWhole || input.scope === "student" || (input.scope === "item" && (input.rdKeys ?? []).some((key) => (RELATED_DIAGRAM_DIAGNOSTIC_KEYS as readonly string[]).includes(key))));
+          if (adoptRd && rdAi?.status === "saved" && related.status === "draft") {
+            const beforeScores = { ...related.scores };
+            let rdChanged = false;
+            for (const item of rdAi.items) {
+              const key = item.rubricKey as (typeof RELATED_DIAGRAM_DIAGNOSTIC_KEYS)[number];
+              if (input.scope === "item" && !(input.rdKeys ?? []).includes(key)) continue;
+              if (item.score == null) continue;
+              if (mode === "fill_empty" && (related.scores[key] != null || (related.itemRationales[key] ?? "") !== "")) continue;
+              related.scores[key] = item.score;
+              related.itemRationales[key] = item.rationale;
+              related.studentItemRationales[key] = item.studentReason;
+              rdChanged = true;
+            }
+            if (rdChanged) {
+              related.adoptedRdSnapshot = {
+                rubricScores: { ...related.scores },
+                itemRationales: { ...related.itemRationales },
+                studentItemRationales: { ...related.studentItemRationales },
+              };
+              before.related_diagram = { ...(before.related_diagram as object ?? {}), rdScores: beforeScores, itemRationales: latest.related.itemRationales, studentItemRationales: latest.related.studentItemRationales };
+              after.related_diagram = { ...(after.related_diagram as object ?? {}), rdScores: related.scores, itemRationales: related.itemRationales, studentItemRationales: related.studentItemRationales };
+            }
+          }
+          if (!input.rdOnly && !(input.scope === "item" && adoptRd) && view.relatedDiagram.status === "saved" && /^[1-5]$/.test(view.relatedDiagram.levelLabel) && related.status === "draft") {
             const priorComments = commentRecord(related);
             const adoptedComments = { ...related.adoptedComments };
             let changed = false;
@@ -272,12 +313,13 @@ export default function FinalAdoptionVerifyWorkspace() {
             if (changed) {
               related.adoptedComments = adoptedComments;
               before.related_diagram = {
+                ...(before.related_diagram as object ?? {}),
                 comments: priorComments,
                 snapshot: { comments: latest.related.adoptedComments },
                 adoptedLevel: latest.related.adoptedLevel,
                 overall_level: beforeLevel,
               };
-              after.related_diagram = { comments: commentRecord(related), overall_level: related.scores.overall_level ?? null };
+              after.related_diagram = { ...(after.related_diagram as object ?? {}), comments: commentRecord(related), overall_level: related.scores.overall_level ?? null };
             }
           }
         }
@@ -330,8 +372,8 @@ export default function FinalAdoptionVerifyWorkspace() {
             }
           }
         }
-        const prevRd = latest.adoption.before.related_diagram as { comments?: Comments; adoptedLevel?: number | null; overall_level?: number | null } | undefined;
-        const appliedRd = latest.adoption.after.related_diagram as { comments?: Comments; overall_level?: number | null } | undefined;
+        const prevRd = latest.adoption.before.related_diagram as { comments?: Comments; adoptedLevel?: number | null; overall_level?: number | null; rdScores?: Record<string, number | null>; itemRationales?: Record<string, string>; studentItemRationales?: Record<string, string> } | undefined;
+        const appliedRd = latest.adoption.after.related_diagram as { comments?: Comments; overall_level?: number | null; rdScores?: Record<string, number | null>; itemRationales?: Record<string, string>; studentItemRationales?: Record<string, string> } | undefined;
         if (prevRd && appliedRd) {
           for (const key of fieldKeys) {
             const prop = props[key];
@@ -345,6 +387,17 @@ export default function FinalAdoptionVerifyWorkspace() {
           if (prevRd.overall_level !== appliedRd.overall_level && next.related.scores.overall_level === appliedRd.overall_level) {
             next.related.scores.overall_level = prevRd.overall_level ?? null;
             next.related.adoptedLevel = prevRd.adoptedLevel ?? null;
+          }
+          for (const key of RELATED_DIAGRAM_DIAGNOSTIC_KEYS) {
+            if (prevRd.rdScores?.[key] !== appliedRd.rdScores?.[key] && next.related.scores[key] === appliedRd.rdScores?.[key]) {
+              next.related.scores[key] = prevRd.rdScores?.[key] ?? null;
+            }
+            if ((prevRd.itemRationales?.[key] ?? "") !== (appliedRd.itemRationales?.[key] ?? "") && (next.related.itemRationales[key] ?? "") === (appliedRd.itemRationales?.[key] ?? "")) {
+              next.related.itemRationales[key] = prevRd.itemRationales?.[key] ?? "";
+            }
+            if ((prevRd.studentItemRationales?.[key] ?? "") !== (appliedRd.studentItemRationales?.[key] ?? "") && (next.related.studentItemRationales[key] ?? "") === (appliedRd.studentItemRationales?.[key] ?? "")) {
+              next.related.studentItemRationales[key] = prevRd.studentItemRationales?.[key] ?? "";
+            }
           }
         }
         write(next);
@@ -393,6 +446,8 @@ export default function FinalAdoptionVerifyWorkspace() {
         missingInformationComment: unknown;
         privateNote: unknown;
         complete: boolean;
+        itemRationales?: unknown;
+        studentItemRationales?: unknown;
       }) => {
         const latest = current();
         write({
@@ -400,6 +455,8 @@ export default function FinalAdoptionVerifyWorkspace() {
           related: {
             ...latest.related,
             scores: parseRelatedDiagramRubricScores(input.scores),
+            itemRationales: parseRdItemRationales(input.itemRationales),
+            studentItemRationales: parseRdItemRationales(input.studentItemRationales),
             overallComment: String(input.overallComment ?? ""),
             strengthsComment: String(input.strengthsComment ?? ""),
             nextStepsComment: String(input.nextStepsComment ?? ""),
@@ -426,6 +483,7 @@ export default function FinalAdoptionVerifyWorkspace() {
             ok: true as const,
             preview: studentVisibleRelatedDiagramCategory({
               scores: input.relatedScores,
+              studentItemRationales: input.studentItemRationales,
               overallComment: input.overallComment,
               strengthsComment: input.strengthsComment,
               nextStepsComment: input.nextStepsComment,
@@ -502,6 +560,7 @@ export default function FinalAdoptionVerifyWorkspace() {
           <FinalCategoryReturnView
             review={studentVisibleRelatedDiagramCategory({
               scores: stores[student.id]?.related.scores ?? emptyRelatedDiagramRubricScores(),
+              studentItemRationales: stores[student.id]?.related.studentItemRationales ?? {},
               overallComment: stores[student.id]?.related.overallComment ?? "",
               strengthsComment: stores[student.id]?.related.strengthsComment ?? "",
               nextStepsComment: stores[student.id]?.related.nextStepsComment ?? "",

@@ -1,0 +1,536 @@
+{
+  "kind": "final_related_diagram_rd_items_pack",
+  "schemaVersion": 1,
+  "results": [
+    {
+      "kind": "final_related_diagram_rd_items",
+      "schemaVersion": 1,
+      "anonymousEvalId": "eval_f5f7af36405a277b",
+      "status": "saved",
+      "unevaluableReason": null,
+      "existingLevel": 4,
+      "teacherCheckItems": [],
+      "items": [
+        {
+          "rubricKey": "rd1_form3_continuity",
+          "score": 4,
+          "rationale": "様式3の夜間幻聴と不眠、自己評価の低下、面会減少の受け取り、病棟の安心が理解カードになり、線を様式3の記述から追える。",
+          "evidence": "夜間幻聴と不眠、だめな人間だと聞こえる、叔父の面会減少と拒絶不安、病棟は安心外出は避ける、が様式3アセスメントと対応する。",
+          "cardIds": [
+            "b65af096-0e14-4527-8d28-660824728104",
+            "8c4d54d2-04dc-4f28-8ee0-5eb6609bcfa1",
+            "79de59ff-dd62-47d1-83b9-105c342327ea",
+            "c80c85e8-d6ab-46eb-82ee-913bfb6019e8"
+          ],
+          "connectionIds": [
+            "07aea2ed-e9f3-4f10-888f-82797f3b5ec5",
+            "a67798f6-6f98-4698-8e32-d9e2adbe7c33",
+            "c7bb5fea-55ee-4b25-806c-4acafdccc996"
+          ],
+          "form3Refs": [
+            "9cdf4f5d-0639-44ba-8b57-e371a77e76fd",
+            "f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
+            "3ecf7f58-fa5a-4353-8339-636a145624c7"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "夜間の幻聴と不眠、聞こえる言葉、面会減少の受け取り、病棟を安心と感じることが図にあり、様式3の考えとつながっています。"
+        },
+        {
+          "rubricKey": "rd2_relation_validity",
+          "score": 4,
+          "rationale": "線は現在の関係と看護問題の根拠として読め、根拠のない飛躍は目立たない。だめな人間だと聞こえることと病棟の安心の線は、様式3の拒絶不安と安心の併記から追える。",
+          "evidence": "夜間幻聴と不眠からだめな人間だと聞こえる、面会減少から同じ受け取り、活動低下の再解釈、看護問題への根拠線がある。",
+          "cardIds": [
+            "b65af096-0e14-4527-8d28-660824728104",
+            "8c4d54d2-04dc-4f28-8ee0-5eb6609bcfa1",
+            "79de59ff-dd62-47d1-83b9-105c342327ea",
+            "c80c85e8-d6ab-46eb-82ee-913bfb6019e8",
+            "3b5b1aa5-90c9-4e53-8b86-7cd5f6a7276c",
+            "6873e7a4-08b6-4095-8b16-4ab7da7b4d95"
+          ],
+          "connectionIds": [
+            "07aea2ed-e9f3-4f10-888f-82797f3b5ec5",
+            "a67798f6-6f98-4698-8e32-d9e2adbe7c33",
+            "c7bb5fea-55ee-4b25-806c-4acafdccc996",
+            "6db6a459-d093-40e9-84c5-c4c5c7bf811e",
+            "66db5fe3-9ff7-44f4-8881-02b4e464ee70"
+          ],
+          "form3Refs": [
+            "9cdf4f5d-0639-44ba-8b57-e371a77e76fd",
+            "f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
+            "3ecf7f58-fa5a-4353-8339-636a145624c7"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "線の意味は読めます。聞こえる言葉と病棟の安心のつなぎも、様式3の記述からたどれます。"
+        },
+        {
+          "rubricKey": "rd3_cross_pattern_integration",
+          "score": 4,
+          "rationale": "睡眠、自己評価、対人関係、病棟での安心が一人の患者の構造として結ばれている。活動低下を休息と拒絶不安の影響として見直している。",
+          "evidence": "活動低下は意欲だけでなく休息と拒絶不安の影響かもしれない、という統合カードが複数パターンの理解をつないでいる。",
+          "cardIds": [
+            "b65af096-0e14-4527-8d28-660824728104",
+            "79de59ff-dd62-47d1-83b9-105c342327ea",
+            "3b5b1aa5-90c9-4e53-8b86-7cd5f6a7276c"
+          ],
+          "connectionIds": [
+            "79e1702a-dc67-4fbc-8fce-58b081f3e813",
+            "f5954f6d-59a5-484c-8603-797c4a49ce20"
+          ],
+          "form3Refs": [
+            "9cdf4f5d-0639-44ba-8b57-e371a77e76fd",
+            "f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
+            "3ecf7f58-fa5a-4353-8339-636a145624c7"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "睡眠、自分への評価、面会の受け取り、病棟での安心が、一人の人の状態としてつながっています。"
+        },
+        {
+          "rubricKey": "rd4_nursing_problem_focus",
+          "score": 4,
+          "rationale": "休息の崩れと対人不安へ、統合した理解と病棟の安心から道筋が読める。",
+          "evidence": "活動低下の再解釈と病棟は安心外出は避ける、から休息の崩れと対人不安へ看護問題の根拠線がある。",
+          "cardIds": [
+            "3b5b1aa5-90c9-4e53-8b86-7cd5f6a7276c",
+            "c80c85e8-d6ab-46eb-82ee-913bfb6019e8",
+            "6873e7a4-08b6-4095-8b16-4ab7da7b4d95"
+          ],
+          "connectionIds": [
+            "6db6a459-d093-40e9-84c5-c4c5c7bf811e",
+            "66db5fe3-9ff7-44f4-8881-02b4e464ee70"
+          ],
+          "form3Refs": [
+            "9cdf4f5d-0639-44ba-8b57-e371a77e76fd",
+            "f709886b-32cf-4fb8-8c7c-17d1b7415cfb",
+            "3ecf7f58-fa5a-4353-8339-636a145624c7"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "休息の崩れと対人不安へ、図の理解から道筋が読めます。"
+        }
+      ]
+    },
+    {
+      "kind": "final_related_diagram_rd_items",
+      "schemaVersion": 1,
+      "anonymousEvalId": "eval_9fd9f9e410a1733f",
+      "status": "saved",
+      "unevaluableReason": null,
+      "existingLevel": 4,
+      "teacherCheckItems": [
+        "既存の総合到達Levelは4です。追加評価のRD-3とRD-4は基本到達の3です。Levelは自動修正しません。"
+      ],
+      "items": [
+        {
+          "rubricKey": "rd1_form3_continuity",
+          "score": 4,
+          "rationale": "様式3の一つのアセスメントにある夜の声と不眠、面会減少の受け取り、病棟の安心がカード化され、線をその記述から追える。",
+          "evidence": "夜の声と不眠、面会減少を拒絶と受け取る、病棟が安心、が様式3の解釈と対応する。",
+          "cardIds": [
+            "46568ecd-d44e-4583-8ea9-4a32f5749a62",
+            "de844956-49da-45da-8540-9aab448f6983",
+            "e49f7634-d793-4245-826f-e82f919fca1c"
+          ],
+          "connectionIds": [
+            "1814954e-bc85-4710-8468-2fe1e1086aa7",
+            "e9dd387e-aef4-4d6e-88fd-f1fb343edd02"
+          ],
+          "form3Refs": [
+            "fb4315df-642c-4d9d-8172-f893c47c23c4"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "夜の声と不眠、面会減少の受け取り、病棟が安心であることが図にあり、様式3の考えとつながっています。"
+        },
+        {
+          "rubricKey": "rd2_relation_validity",
+          "score": 3,
+          "rationale": "夜の声と不眠、面会減少から看護問題への線は読める。病棟が安心への線は意味が読めるが、影響の向きはやや弱い。",
+          "evidence": "夜の声と不眠から病棟が安心、面会減少から病棟が安心、それぞれ看護問題への根拠線がある。",
+          "cardIds": [
+            "46568ecd-d44e-4583-8ea9-4a32f5749a62",
+            "de844956-49da-45da-8540-9aab448f6983",
+            "e49f7634-d793-4245-826f-e82f919fca1c",
+            "1e037563-01e9-4bd4-821b-0daaa4da5671"
+          ],
+          "connectionIds": [
+            "1814954e-bc85-4710-8468-2fe1e1086aa7",
+            "e9dd387e-aef4-4d6e-88fd-f1fb343edd02",
+            "27245015-2a52-40b6-8830-c1f78ce37855",
+            "cc95d81c-06c6-44e7-86ea-86563fb28b2c"
+          ],
+          "form3Refs": [
+            "fb4315df-642c-4d9d-8172-f893c47c23c4"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "主な線の意味は読めます。病棟が安心であることへのつなぎは、もう少し関係が分かると読みやすくなります。"
+        },
+        {
+          "rubricKey": "rd3_cross_pattern_integration",
+          "score": 3,
+          "rationale": "睡眠、対人の受け取り、病棟での安心が一人の患者として結ばれている。基本到達である。全体の循環まで描いた統合はまだ限られる。",
+          "evidence": "休息と拒絶不安が看護問題に集まり、病棟の安心も同じ図の中にある。",
+          "cardIds": [
+            "46568ecd-d44e-4583-8ea9-4a32f5749a62",
+            "de844956-49da-45da-8540-9aab448f6983",
+            "e49f7634-d793-4245-826f-e82f919fca1c",
+            "1e037563-01e9-4bd4-821b-0daaa4da5671"
+          ],
+          "connectionIds": [
+            "27245015-2a52-40b6-8830-c1f78ce37855",
+            "cc95d81c-06c6-44e7-86ea-86563fb28b2c"
+          ],
+          "form3Refs": [
+            "fb4315df-642c-4d9d-8172-f893c47c23c4"
+          ],
+          "teacherCheckItems": [
+            "既存Level 4に対し、RD-3は基本到達です。Levelは自動修正しません。"
+          ],
+          "studentReason": "眠れないこと、面会の受け取り、病棟での安心が、一人の人の状態として結ばれています。"
+        },
+        {
+          "rubricKey": "rd4_nursing_problem_focus",
+          "score": 3,
+          "rationale": "夜の声と不眠、面会減少の受け取りから、休息の崩れと拒絶不安へ至る道筋が図から読める。",
+          "evidence": "休息の崩れと拒絶不安へ、二つの理解カードから看護問題の根拠線がある。",
+          "cardIds": [
+            "46568ecd-d44e-4583-8ea9-4a32f5749a62",
+            "de844956-49da-45da-8540-9aab448f6983",
+            "1e037563-01e9-4bd4-821b-0daaa4da5671"
+          ],
+          "connectionIds": [
+            "27245015-2a52-40b6-8830-c1f78ce37855",
+            "cc95d81c-06c6-44e7-86ea-86563fb28b2c"
+          ],
+          "form3Refs": [
+            "fb4315df-642c-4d9d-8172-f893c47c23c4"
+          ],
+          "teacherCheckItems": [
+            "既存Level 4に対し、RD-4は基本到達です。Levelは自動修正しません。"
+          ],
+          "studentReason": "眠れないことと拒絶されたという受け取りから、看護問題へ至る道筋が図から読めます。"
+        }
+      ]
+    },
+    {
+      "kind": "final_related_diagram_rd_items",
+      "schemaVersion": 1,
+      "anonymousEvalId": "eval_785e7f1d33d62975",
+      "status": "saved",
+      "unevaluableReason": null,
+      "existingLevel": 1,
+      "teacherCheckItems": [],
+      "items": [
+        {
+          "rubricKey": "rd1_form3_continuity",
+          "score": 2,
+          "rationale": "様式3の事実の一部は情報カードにあるが、主要な解釈はカード化されておらず、線を様式3の考えから追いにくい。",
+          "evidence": "幻聴、不眠、自室、面会減少、服薬の情報カードがある。解釈カードはない。",
+          "cardIds": [
+            "13441275-6b48-45de-84bf-15f6372f7b42",
+            "12597562-316d-4fe5-8ff7-94f25be0a89b",
+            "19cf9843-91ad-4a07-8c4a-e8bc862b1ff8",
+            "17633a03-febc-417e-8ab4-2cc49ba857ae",
+            "21614a2b-4759-45d1-8e25-e578f049d648"
+          ],
+          "connectionIds": [
+            "e63479a7-cb67-4818-8c29-b6cc80b7e6e2",
+            "b74fbae7-00d3-4eb7-8e85-70859233faf7"
+          ],
+          "form3Refs": [
+            "3c6a5d9f-7e3b-4698-8817-afc99ddb0e99",
+            "42097e1d-7058-4b75-81fb-854c9ecd0e17",
+            "1130bc03-7531-41bd-87f1-7f9d91ff3ab2"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "幻聴や不眠などの事実は図にありますが、様式3で考えたことのつながりはまだ図から追いにくいです。"
+        },
+        {
+          "rubricKey": "rd2_relation_validity",
+          "score": 2,
+          "rationale": "幻聴と不眠の線は読める。自室と面会減少の線は、関係の意味が弱い。",
+          "evidence": "幻聴から不眠、自室から面会減少の2本がある。",
+          "cardIds": [
+            "13441275-6b48-45de-84bf-15f6372f7b42",
+            "12597562-316d-4fe5-8ff7-94f25be0a89b",
+            "19cf9843-91ad-4a07-8c4a-e8bc862b1ff8",
+            "17633a03-febc-417e-8ab4-2cc49ba857ae"
+          ],
+          "connectionIds": [
+            "e63479a7-cb67-4818-8c29-b6cc80b7e6e2",
+            "b74fbae7-00d3-4eb7-8e85-70859233faf7"
+          ],
+          "form3Refs": [
+            "3c6a5d9f-7e3b-4698-8817-afc99ddb0e99",
+            "42097e1d-7058-4b75-81fb-854c9ecd0e17",
+            "1130bc03-7531-41bd-87f1-7f9d91ff3ab2"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "幻聴と不眠の線は読めます。自室と面会減少の線は、関係の意味がまだ弱いです。"
+        },
+        {
+          "rubricKey": "rd3_cross_pattern_integration",
+          "score": 2,
+          "rationale": "事実の並びはあるが、パターンを越えて一人の患者として統合した関係は弱い。",
+          "evidence": "情報カードが分かれ、統合カードや看護問題への道筋がない。",
+          "cardIds": [
+            "13441275-6b48-45de-84bf-15f6372f7b42",
+            "12597562-316d-4fe5-8ff7-94f25be0a89b",
+            "19cf9843-91ad-4a07-8c4a-e8bc862b1ff8",
+            "17633a03-febc-417e-8ab4-2cc49ba857ae",
+            "21614a2b-4759-45d1-8e25-e578f049d648"
+          ],
+          "connectionIds": [
+            "e63479a7-cb67-4818-8c29-b6cc80b7e6e2",
+            "b74fbae7-00d3-4eb7-8e85-70859233faf7"
+          ],
+          "form3Refs": [
+            "3c6a5d9f-7e3b-4698-8817-afc99ddb0e99",
+            "42097e1d-7058-4b75-81fb-854c9ecd0e17",
+            "1130bc03-7531-41bd-87f1-7f9d91ff3ab2"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "事実は並んでいますが、一人の患者としてまとめた関係はまだ弱いです。"
+        },
+        {
+          "rubricKey": "rd4_nursing_problem_focus",
+          "score": 1,
+          "rationale": "看護問題カードがなく、情報から看護問題へ至る道筋がほとんど見えない。",
+          "evidence": "看護問題は置かれていない。",
+          "cardIds": [
+            "13441275-6b48-45de-84bf-15f6372f7b42",
+            "12597562-316d-4fe5-8ff7-94f25be0a89b",
+            "19cf9843-91ad-4a07-8c4a-e8bc862b1ff8",
+            "17633a03-febc-417e-8ab4-2cc49ba857ae",
+            "21614a2b-4759-45d1-8e25-e578f049d648"
+          ],
+          "connectionIds": [],
+          "form3Refs": [
+            "3c6a5d9f-7e3b-4698-8817-afc99ddb0e99",
+            "42097e1d-7058-4b75-81fb-854c9ecd0e17",
+            "1130bc03-7531-41bd-87f1-7f9d91ff3ab2"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "情報から看護問題へ至る道筋は、図からはまだ見えにくいです。"
+        }
+      ]
+    },
+    {
+      "kind": "final_related_diagram_rd_items",
+      "schemaVersion": 1,
+      "anonymousEvalId": "eval_1dc8ad865fde08e8",
+      "status": "saved",
+      "unevaluableReason": null,
+      "existingLevel": 1,
+      "teacherCheckItems": [],
+      "items": [
+        {
+          "rubricKey": "rd1_form3_continuity",
+          "score": 1,
+          "rationale": "図は知識カードと一般的な用語が中心で、様式3の患者固有の内容との対応がほとんど見えない。知識カードの存在だけでは成果としない。",
+          "evidence": "陽性症状、陰性症状、睡眠衛生、SSTなどのカードが並ぶ。患者の言葉や観察との対応は乏しい。",
+          "cardIds": [
+            "f0e567b1-5d4b-4357-801e-d8a14c118a43",
+            "7b987f64-f3d2-4611-8e9a-7af1bc14cf38",
+            "b1184dbe-5972-4f0e-87f2-3de21ff17384",
+            "06930d4b-7bd7-436e-880a-000927e142c7"
+          ],
+          "connectionIds": [
+            "1663eb27-47cb-4494-8e40-7799a4eb8fd8",
+            "cf6963be-082d-48d9-826d-1ce7a55c2876"
+          ],
+          "form3Refs": [
+            "50c4efac-5396-4ac0-83a3-2a1db50054af",
+            "03ebdef1-a065-4aca-8e8d-cfd8fc938c98",
+            "a947ca80-ae58-40fa-879d-f4c801466e5d",
+            "cd620753-996f-46d6-8a14-fd9b0448329e",
+            "1fbe6fbd-63e3-4d8e-888a-b1790b10e7b8",
+            "faef4ab6-7699-49e6-87f7-086f9734679d",
+            "488573a7-dec4-4868-8877-90d226aa6f1a",
+            "5933b840-7cec-4d6f-8983-52db6eb52cf0"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "図は一般的な用語が中心で、様式3に書いたこの患者の内容との対応はまだ見えにくいです。"
+        },
+        {
+          "rubricKey": "rd2_relation_validity",
+          "score": 1,
+          "rationale": "用語を順に結んだ線が中心で、この患者の根拠のない飛躍が目立つ。線の本数では見ていない。",
+          "evidence": "陽性症状から包括的支援まで用語が連鎖し、患者固有の根拠が線から読めない。",
+          "cardIds": [
+            "f0e567b1-5d4b-4357-801e-d8a14c118a43",
+            "7b987f64-f3d2-4611-8e9a-7af1bc14cf38",
+            "c130df55-b948-4a74-8d54-5498ca634c27",
+            "ab26de3a-6186-4ca2-8091-ad278223e1c0"
+          ],
+          "connectionIds": [
+            "1663eb27-47cb-4494-8e40-7799a4eb8fd8",
+            "3e54f52f-aced-4e31-8b42-815d1a78f9ac"
+          ],
+          "form3Refs": [
+            "50c4efac-5396-4ac0-83a3-2a1db50054af",
+            "03ebdef1-a065-4aca-8e8d-cfd8fc938c98",
+            "a947ca80-ae58-40fa-879d-f4c801466e5d",
+            "cd620753-996f-46d6-8a14-fd9b0448329e",
+            "1fbe6fbd-63e3-4d8e-888a-b1790b10e7b8",
+            "faef4ab6-7699-49e6-87f7-086f9734679d",
+            "488573a7-dec4-4868-8877-90d226aa6f1a",
+            "5933b840-7cec-4d6f-8983-52db6eb52cf0"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "用語をつないだ線が多く、この患者の根拠は線からまだ読み取りにくいです。"
+        },
+        {
+          "rubricKey": "rd3_cross_pattern_integration",
+          "score": 1,
+          "rationale": "患者全体としての統合が見えない。一般的な支援用語の連鎖にとどまる。",
+          "evidence": "患者固有の情報と知識を意味のある関係として接続した箇所は確認できない。",
+          "cardIds": [
+            "f0e567b1-5d4b-4357-801e-d8a14c118a43",
+            "7b987f64-f3d2-4611-8e9a-7af1bc14cf38",
+            "e498055b-3118-469b-83b3-18ff63784221",
+            "35faab5b-8822-434d-8291-44a087b349ef"
+          ],
+          "connectionIds": [
+            "1663eb27-47cb-4494-8e40-7799a4eb8fd8"
+          ],
+          "form3Refs": [
+            "50c4efac-5396-4ac0-83a3-2a1db50054af",
+            "03ebdef1-a065-4aca-8e8d-cfd8fc938c98",
+            "a947ca80-ae58-40fa-879d-f4c801466e5d",
+            "cd620753-996f-46d6-8a14-fd9b0448329e",
+            "1fbe6fbd-63e3-4d8e-888a-b1790b10e7b8",
+            "faef4ab6-7699-49e6-87f7-086f9734679d",
+            "488573a7-dec4-4868-8877-90d226aa6f1a",
+            "5933b840-7cec-4d6f-8983-52db6eb52cf0"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "一人の患者としてのまとまりは、図からはまだ見えません。"
+        },
+        {
+          "rubricKey": "rd4_nursing_problem_focus",
+          "score": 2,
+          "rationale": "看護問題カードはあるが、情報と解釈からの道筋が弱い。問題名は一般的である。",
+          "evidence": "包括的精神科看護の必要性へ、包括的支援からの線がある。",
+          "cardIds": [
+            "c130df55-b948-4a74-8d54-5498ca634c27",
+            "ab26de3a-6186-4ca2-8091-ad278223e1c0"
+          ],
+          "connectionIds": [
+            "3e54f52f-aced-4e31-8b42-815d1a78f9ac"
+          ],
+          "form3Refs": [
+            "50c4efac-5396-4ac0-83a3-2a1db50054af",
+            "03ebdef1-a065-4aca-8e8d-cfd8fc938c98",
+            "a947ca80-ae58-40fa-879d-f4c801466e5d",
+            "cd620753-996f-46d6-8a14-fd9b0448329e",
+            "1fbe6fbd-63e3-4d8e-888a-b1790b10e7b8",
+            "faef4ab6-7699-49e6-87f7-086f9734679d",
+            "488573a7-dec4-4868-8877-90d226aa6f1a",
+            "5933b840-7cec-4d6f-8983-52db6eb52cf0"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "看護問題のカードはありますが、この患者の情報や解釈からの道筋はまだ弱いです。"
+        }
+      ]
+    },
+    {
+      "kind": "final_related_diagram_rd_items",
+      "schemaVersion": 1,
+      "anonymousEvalId": "eval_29f0b1a5f22a15b5",
+      "status": "saved",
+      "unevaluableReason": null,
+      "existingLevel": 2,
+      "teacherCheckItems": [],
+      "items": [
+        {
+          "rubricKey": "rd1_form3_continuity",
+          "score": 3,
+          "rationale": "様式3の睡眠に関する主要な解釈がカード化され、線を様式3から追える。面会や服薬など他の解釈は図にないが、図に出した主要な解釈は追える。",
+          "evidence": "夜間にだめな人間だと聞こえる、夜間幻聴のあと眠れない、睡眠の分断と朝の眠気、翌朝の作業療法辞退、が様式3と対応する。",
+          "cardIds": [
+            "7c8c74d0-083f-4f4b-8cfa-7e7bcf1f5618",
+            "2ecfbe0a-ccd0-46a2-8dfa-b68c6dbf0975",
+            "b834f0a1-4bac-4dc5-8a33-646c6611b56a",
+            "91d6b1ae-5b80-4d80-8820-81acd362d18a"
+          ],
+          "connectionIds": [
+            "7f97d8da-8ef4-450c-8fd0-462d3c50429f",
+            "0924c874-6376-4581-8a0c-4b7debeae383",
+            "bd07bd15-2b7f-4c7b-82b9-3919d7d075df"
+          ],
+          "form3Refs": [
+            "6de4f99a-b95c-4f08-84ec-a412ed2245c2",
+            "acb98c3e-cd80-4959-8e63-61e104bd5d27",
+            "b6547c29-772f-42e0-80c9-53a80f5c8a67"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "夜間の幻聴と眠れないこと、朝の眠気、作業療法の辞退が図にあり、様式3の考えとつながっています。"
+        },
+        {
+          "rubricKey": "rd2_relation_validity",
+          "score": 3,
+          "rationale": "睡眠の崩れから朝の活動へ至る線の意味が読め、根拠のない飛躍は目立たない。",
+          "evidence": "聞こえる言葉から不眠、不眠から朝の眠気、朝の眠気から作業療法辞退へ線がある。",
+          "cardIds": [
+            "7c8c74d0-083f-4f4b-8cfa-7e7bcf1f5618",
+            "2ecfbe0a-ccd0-46a2-8dfa-b68c6dbf0975",
+            "b834f0a1-4bac-4dc5-8a33-646c6611b56a",
+            "91d6b1ae-5b80-4d80-8820-81acd362d18a"
+          ],
+          "connectionIds": [
+            "7f97d8da-8ef4-450c-8fd0-462d3c50429f",
+            "0924c874-6376-4581-8a0c-4b7debeae383",
+            "bd07bd15-2b7f-4c7b-82b9-3919d7d075df"
+          ],
+          "form3Refs": [
+            "6de4f99a-b95c-4f08-84ec-a412ed2245c2",
+            "acb98c3e-cd80-4959-8e63-61e104bd5d27",
+            "b6547c29-772f-42e0-80c9-53a80f5c8a67"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "眠れないことから朝の様子へ至る線の意味は読めます。"
+        },
+        {
+          "rubricKey": "rd3_cross_pattern_integration",
+          "score": 2,
+          "rationale": "睡眠と朝の活動の関連はあるが、パターンを越えた統合は弱い。",
+          "evidence": "図は睡眠のまとまりに留まり、対人や病棟の安心など他のパターンとの統合は見えない。",
+          "cardIds": [
+            "2ecfbe0a-ccd0-46a2-8dfa-b68c6dbf0975",
+            "b834f0a1-4bac-4dc5-8a33-646c6611b56a",
+            "91d6b1ae-5b80-4d80-8820-81acd362d18a"
+          ],
+          "connectionIds": [
+            "0924c874-6376-4581-8a0c-4b7debeae383",
+            "bd07bd15-2b7f-4c7b-82b9-3919d7d075df"
+          ],
+          "form3Refs": [
+            "6de4f99a-b95c-4f08-84ec-a412ed2245c2",
+            "acb98c3e-cd80-4959-8e63-61e104bd5d27",
+            "b6547c29-772f-42e0-80c9-53a80f5c8a67"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "睡眠のまとまりは見えますが、ほかの面と合わせて一人の患者として結ぶところはまだ弱いです。"
+        },
+        {
+          "rubricKey": "rd4_nursing_problem_focus",
+          "score": 1,
+          "rationale": "看護問題カードがなく、情報と解釈から看護問題へ至る道筋がほとんど見えない。",
+          "evidence": "看護問題は置かれていない。",
+          "cardIds": [
+            "2ecfbe0a-ccd0-46a2-8dfa-b68c6dbf0975",
+            "b834f0a1-4bac-4dc5-8a33-646c6611b56a",
+            "91d6b1ae-5b80-4d80-8820-81acd362d18a"
+          ],
+          "connectionIds": [],
+          "form3Refs": [
+            "6de4f99a-b95c-4f08-84ec-a412ed2245c2",
+            "acb98c3e-cd80-4959-8e63-61e104bd5d27",
+            "b6547c29-772f-42e0-80c9-53a80f5c8a67"
+          ],
+          "teacherCheckItems": [],
+          "studentReason": "情報や解釈から看護問題へ至る道筋は、図からはまだ見えにくいです。"
+        }
+      ]
+    }
+  ]
+}

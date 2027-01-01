@@ -9,6 +9,7 @@ import {
 } from "./finalCategoryReview";
 import { parseRubricScores } from "./assessmentRubric";
 import { parseRelatedDiagramRubricScores } from "@/lib/v2/relatedDiagram/relatedDiagramRubric";
+import { parseRdItemRationales } from "./finalRelatedDiagramRdAi";
 
 export type FinalCategoryReviewRecord = {
   id: string;
@@ -43,6 +44,13 @@ export type FinalRelatedDiagramReviewRecord = {
   privateNote: string;
   adoptedComments: import("./adoptionFeedback").Comments;
   adoptedLevel: number | null;
+  itemRationales: ReturnType<typeof parseRdItemRationales>;
+  studentItemRationales: ReturnType<typeof parseRdItemRationales>;
+  adoptedRdSnapshot: {
+    rubricScores: ReturnType<typeof parseRelatedDiagramRubricScores>;
+    itemRationales: ReturnType<typeof parseRdItemRationales>;
+    studentItemRationales: ReturnType<typeof parseRdItemRationales>;
+  } | null;
   status: "draft" | "completed";
   returnedAt: string | null;
   returnRevokedAt: string | null;
@@ -91,6 +99,15 @@ export function mapRelatedReview(row: Record<string, unknown>): FinalRelatedDiag
     privateNote: String(row.private_note ?? ""),
     adoptedComments: parseAdoptedSnapshot(row.adopted_snapshot)?.comments ?? {},
     adoptedLevel: typeof row.adopted_level === "number" ? row.adopted_level : null,
+    itemRationales: parseRdItemRationales(row.item_rationales),
+    studentItemRationales: parseRdItemRationales(row.student_item_rationales),
+    adoptedRdSnapshot: row.adopted_snapshot && typeof row.adopted_snapshot === "object"
+      ? {
+          rubricScores: parseRelatedDiagramRubricScores((row.adopted_snapshot as Record<string, unknown>).rubricScores),
+          itemRationales: parseRdItemRationales((row.adopted_snapshot as Record<string, unknown>).itemRationales),
+          studentItemRationales: parseRdItemRationales((row.adopted_snapshot as Record<string, unknown>).studentItemRationales),
+        }
+      : null,
     status: asStatus(row.status),
     returnedAt: typeof row.returned_at === "string" ? row.returned_at : null,
     returnRevokedAt: typeof row.return_revoked_at === "string" ? row.return_revoked_at : null,
@@ -127,7 +144,7 @@ export async function listFinalRelatedDiagramReviewsForOrg(
   const { data, error } = await supabase
     .from("assessment_final_related_diagram_reviews")
     .select(
-      "id, capture_id, unsubmitted_material_id, rubric_scores, overall_comment, strengths_comment, next_steps_comment, missing_information_comment, private_note, adopted_level, adopted_snapshot, status, returned_at, return_revoked_at",
+      "id, capture_id, unsubmitted_material_id, rubric_scores, item_rationales, student_item_rationales, overall_comment, strengths_comment, next_steps_comment, missing_information_comment, private_note, adopted_level, adopted_snapshot, status, returned_at, return_revoked_at",
     )
     .eq("organization_id", organizationId);
   if (error) {
@@ -162,6 +179,7 @@ export async function loadStudentFinalCategoryBundle(
 ): Promise<{
   forms: Partial<Record<FinalFormCategoryKey, FinalCategoryReviewRecord>>;
   related: FinalRelatedDiagramReviewRecord | null;
+  rdAi: unknown;
   latestAdoptionId: string | null;
   missingTable: boolean;
 }> {
@@ -178,7 +196,7 @@ export async function loadStudentFinalCategoryBundle(
   else if (input.materialId) query = query.eq("unsubmitted_material_id", input.materialId);
   const listed = await query;
   if (listed.error) {
-    return { forms, related: null, latestAdoptionId: null, missingTable: true };
+    return { forms, related: null, rdAi: null, latestAdoptionId: null, missingTable: true };
   }
   for (const row of (listed.data ?? []) as Array<Record<string, unknown>>) {
     const mapped = mapCategoryReview(row);
@@ -190,7 +208,7 @@ export async function loadStudentFinalCategoryBundle(
     let rdQuery = supabase
       .from("assessment_final_related_diagram_reviews")
       .select(
-        "id, capture_id, unsubmitted_material_id, rubric_scores, overall_comment, strengths_comment, next_steps_comment, missing_information_comment, private_note, adopted_level, adopted_snapshot, status, returned_at, return_revoked_at",
+        "id, capture_id, unsubmitted_material_id, rubric_scores, item_rationales, student_item_rationales, overall_comment, strengths_comment, next_steps_comment, missing_information_comment, private_note, adopted_level, adopted_snapshot, status, returned_at, return_revoked_at",
       )
       .eq("organization_id", input.organizationId);
     rdQuery = input.captureId
@@ -198,6 +216,19 @@ export async function loadStudentFinalCategoryBundle(
       : rdQuery.eq("unsubmitted_material_id", input.materialId as string);
     const rd = await rdQuery.maybeSingle();
     if (rd.data) related = mapRelatedReview(rd.data as Record<string, unknown>);
+    else if (rd.error) {
+      let fallbackQuery = supabase
+        .from("assessment_final_related_diagram_reviews")
+        .select(
+          "id, capture_id, unsubmitted_material_id, rubric_scores, overall_comment, strengths_comment, next_steps_comment, missing_information_comment, private_note, adopted_level, adopted_snapshot, status, returned_at, return_revoked_at",
+        )
+        .eq("organization_id", input.organizationId);
+      fallbackQuery = input.captureId
+        ? fallbackQuery.eq("capture_id", input.captureId)
+        : fallbackQuery.eq("unsubmitted_material_id", input.materialId as string);
+      const fallback = await fallbackQuery.maybeSingle();
+      if (fallback.data) related = mapRelatedReview(fallback.data as Record<string, unknown>);
+    }
   }
 
   const adoption = await supabase
@@ -211,9 +242,28 @@ export async function loadStudentFinalCategoryBundle(
     .limit(1)
     .maybeSingle();
 
+  let rdAi: unknown = null;
+  const staging = await supabase
+    .from("assessment_final_combined_ai_staging")
+    .select("id")
+    .eq("organization_id", input.organizationId)
+    .eq("assessment_milestone_id", input.milestoneId)
+    .eq(input.submissionId ? "assessment_submission_id" : "unsubmitted_material_id", input.submissionId ?? input.materialId ?? "")
+    .maybeSingle();
+  if (typeof staging.data?.id === "string") {
+    const rdAiRow = await supabase
+      .from("assessment_final_related_diagram_rd_ai")
+      .select("normalized_result")
+      .eq("organization_id", input.organizationId)
+      .eq("staging_id", staging.data.id)
+      .maybeSingle();
+    rdAi = rdAiRow.data?.normalized_result ?? null;
+  }
+
   return {
     forms,
     related,
+    rdAi,
     latestAdoptionId: typeof adoption.data?.id === "string" ? adoption.data.id : null,
     missingTable: false,
   };

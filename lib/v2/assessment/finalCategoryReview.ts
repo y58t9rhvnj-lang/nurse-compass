@@ -84,6 +84,8 @@ export type FinalFormAdoptedSnapshot = {
 
 export type FinalRelatedDiagramDraft = {
   scores: RelatedDiagramRubricScores;
+  itemRationales: Partial<Record<import("@/lib/v2/relatedDiagram/relatedDiagramRubric").RelatedDiagramDiagnosticKey, string>>;
+  studentItemRationales: Partial<Record<import("@/lib/v2/relatedDiagram/relatedDiagramRubric").RelatedDiagramDiagnosticKey, string>>;
   overallComment: string;
   strengthsComment: string;
   nextStepsComment: string;
@@ -93,6 +95,11 @@ export type FinalRelatedDiagramDraft = {
   returnedAt: string | null;
   returnRevokedAt: string | null;
   adoptedLevel: number | null;
+  adoptedRdSnapshot: {
+    rubricScores: RelatedDiagramRubricScores;
+    itemRationales: Partial<Record<import("@/lib/v2/relatedDiagram/relatedDiagramRubric").RelatedDiagramDiagnosticKey, string>>;
+    studentItemRationales: Partial<Record<import("@/lib/v2/relatedDiagram/relatedDiagramRubric").RelatedDiagramDiagnosticKey, string>>;
+  } | null;
 };
 
 export function emptyItemRationales(): Partial<Record<AssessmentRubricKey, string>> {
@@ -201,6 +208,7 @@ export type StudentVisibleRelatedDiagram = {
   category: "related_diagram";
   label: string;
   scores: RelatedDiagramRubricScores;
+  studentItemRationales: Partial<Record<import("@/lib/v2/relatedDiagram/relatedDiagramRubric").RelatedDiagramDiagnosticKey, string>>;
   overallComment: string;
   strengthsComment: string;
   nextStepsComment: string;
@@ -232,6 +240,7 @@ export function studentVisibleFormCategory(input: {
 
 export function studentVisibleRelatedDiagramCategory(input: {
   scores: unknown;
+  studentItemRationales?: unknown;
   overallComment: string;
   strengthsComment: string;
   nextStepsComment: string;
@@ -239,6 +248,9 @@ export function studentVisibleRelatedDiagramCategory(input: {
   privateNote?: string;
 }): StudentVisibleRelatedDiagram {
   const scores = parseRelatedDiagramRubricScores(input.scores);
+  const raw = input.studentItemRationales && typeof input.studentItemRationales === "object" && !Array.isArray(input.studentItemRationales)
+    ? input.studentItemRationales as Record<string, unknown>
+    : {};
   return {
     category: "related_diagram",
     label: FINAL_CATEGORY_LABELS.related_diagram,
@@ -248,6 +260,12 @@ export function studentVisibleRelatedDiagramCategory(input: {
       rd3_cross_pattern_integration: scores.rd3_cross_pattern_integration ?? null,
       rd4_nursing_problem_focus: scores.rd4_nursing_problem_focus ?? null,
       overall_level: scores.overall_level ?? null,
+    },
+    studentItemRationales: {
+      rd1_form3_continuity: typeof raw.rd1_form3_continuity === "string" ? raw.rd1_form3_continuity : "",
+      rd2_relation_validity: typeof raw.rd2_relation_validity === "string" ? raw.rd2_relation_validity : "",
+      rd3_cross_pattern_integration: typeof raw.rd3_cross_pattern_integration === "string" ? raw.rd3_cross_pattern_integration : "",
+      rd4_nursing_problem_focus: typeof raw.rd4_nursing_problem_focus === "string" ? raw.rd4_nursing_problem_focus : "",
     },
     overallComment: input.overallComment,
     strengthsComment: input.strengthsComment,

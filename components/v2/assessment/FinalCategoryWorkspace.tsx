@@ -35,8 +35,15 @@ import {
   RELATED_DIAGRAM_OVERALL_LEVEL_LABEL,
   RELATED_DIAGRAM_RUBRIC_LABELS,
   emptyRelatedDiagramRubricScores,
+  type RelatedDiagramDiagnosticKey,
   type RelatedDiagramRubricScores,
 } from "@/lib/v2/relatedDiagram/relatedDiagramRubric";
+import {
+  parseRdItemRationales,
+  validateFinalRelatedDiagramRdAiResult,
+  type FinalRdItemAiNormalized,
+} from "@/lib/v2/assessment/finalRelatedDiagramRdAi";
+import { RELATED_DIAGRAM_DIAGNOSTIC_SCORE_DESCRIPTORS } from "@/lib/v2/relatedDiagram/relatedDiagramRubric";
 import type { FinalReviewTabKey } from "@/components/v2/assessment/FinalCombinedAiStudentPane";
 import { FinalCategoryReturnView } from "@/components/v2/assessment/FinalCategoryReturnView";
 import type { StudentVisibleFormCategory, StudentVisibleRelatedDiagram } from "@/lib/v2/assessment/finalCategoryReview";
@@ -74,6 +81,13 @@ function emptyRelated(): {
   returnRevokedAt: string | null;
   adoptedLevel: number | null;
   adoptedComments: Comments;
+  itemRationales: Record<RelatedDiagramDiagnosticKey, string>;
+  studentItemRationales: Record<RelatedDiagramDiagnosticKey, string>;
+  adoptedRdSnapshot: {
+    rubricScores: RelatedDiagramRubricScores;
+    itemRationales: Record<RelatedDiagramDiagnosticKey, string>;
+    studentItemRationales: Record<RelatedDiagramDiagnosticKey, string>;
+  } | null;
   reviewId: string | null;
 } {
   return {
@@ -87,6 +101,9 @@ function emptyRelated(): {
     returnedAt: null,
     returnRevokedAt: null,
     adoptedLevel: null, adoptedComments: {},
+    itemRationales: parseRdItemRationales({}),
+    studentItemRationales: parseRdItemRationales({}),
+    adoptedRdSnapshot: null,
     reviewId: null,
   };
 }
@@ -116,6 +133,7 @@ export default function FinalCategoryWorkspace({
     summative: { ...emptyFormCategoryDraft(), reviewId: null },
   });
   const [related, setRelated] = useState(emptyRelated);
+  const [rdAi, setRdAi] = useState<FinalRdItemAiNormalized | null>(null);
   const [captureId, setCaptureId] = useState<string | null>(null);
   const [adoptionId, setAdoptionId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -128,6 +146,8 @@ export default function FinalCategoryWorkspace({
   const root = useRef<HTMLDivElement>(null);
   const [replace, setReplace] = useState(false);
   const [commentsOnly, setCommentsOnly] = useState(false);
+  const [rdOnly, setRdOnly] = useState(false);
+  const [relatedWhole, setRelatedWhole] = useState(false);
   const [dirty, setDirty] = useState<FinalCategoryKey | null>(null);
   const [ready,setReady] = useState(false);
   const [focusField,setFocusField] = useState("");
@@ -196,10 +216,29 @@ export default function FinalCategoryWorkspace({
         returnedAt: res.related.returnedAt,
         returnRevokedAt: res.related.returnRevokedAt,
         adoptedLevel: res.related.adoptedLevel, adoptedComments: res.related.adoptedComments,
+        itemRationales: parseRdItemRationales(res.related.itemRationales),
+        studentItemRationales: parseRdItemRationales(res.related.studentItemRationales),
+        adoptedRdSnapshot: res.related.adoptedRdSnapshot
+          ? {
+              rubricScores: res.related.adoptedRdSnapshot.rubricScores,
+              itemRationales: parseRdItemRationales(res.related.adoptedRdSnapshot.itemRationales),
+              studentItemRationales: parseRdItemRationales(res.related.adoptedRdSnapshot.studentItemRationales),
+            }
+          : null,
         reviewId: res.related.id,
       });
     } else {
       setRelated(emptyRelated());
+    }
+    if (res.rdAi) {
+      const rdParsed = validateFinalRelatedDiagramRdAiResult({
+        source: res.rdAi,
+        diagramSaved: (res.rdAi as { status?: string }).status === "saved",
+        existingLevel: res.related?.scores.overall_level ?? null,
+      });
+      setRdAi(rdParsed.normalized);
+    } else {
+      setRdAi(null);
     }
   }, [milestoneId, studentId, submissionId, materialId, getBundle]);
 
@@ -225,7 +264,7 @@ export default function FinalCategoryWorkspace({
     [forms],
   );
 
-  function showPlan(next: AdoptionPlan, only = false) {
+  function showPlan(next: AdoptionPlan, only = false, flags?: { rdOnly?: boolean; relatedWhole?: boolean }) {
     if (!ready || busy) return;
     if (dirty) {
       window.alert(FINAL_CATEGORY_LABELS[dirty]+"の変更を先に下書き保存してください。");
@@ -233,6 +272,8 @@ export default function FinalCategoryWorkspace({
     }
     setReplace(false);
     setCommentsOnly(only);
+    setRdOnly(flags?.rdOnly === true);
+    setRelatedWhole(flags?.relatedWhole === true);
     setPlan(next);
     setMessage(null);
     setPreview(null);
@@ -271,7 +312,21 @@ export default function FinalCategoryWorkspace({
       if (!commentsOnly) add("related_diagram","level","総合到達Level",String(related.scores.overall_level ?? ""),
         aiView.relatedDiagram.levelLabel, related.adoptedLevel != null);
     }
-    if (plan.scope !== "item") for (const cat of categories) {
+    if (related.status === "draft" && (!related.returnedAt || related.returnRevokedAt)) {
+      for (const row of plan.rdChanges) {
+        if (row.skippedReason || row.afterScore == null) continue;
+        categories.add("related_diagram");
+        const item = rdAi?.items.find((entry) => entry.rubricKey === row.key);
+        const currentStudent = (related.studentItemRationales[row.key] ?? "").trim();
+        if (replace || (row.beforeScore == null && !row.beforeRationale && related.adoptedRdSnapshot?.rubricScores[row.key] == null)) {
+          add("related_diagram", row.key, row.label, [row.beforeScore, row.beforeRationale].filter(Boolean).join("　"), [row.afterScore, row.afterRationale].filter(Boolean).join("　"));
+        }
+        if (item?.studentReason) {
+          add("related_diagram", row.key + "-student", row.label + "の学生向け評価理由", currentStudent, item.studentReason);
+        }
+      }
+    }
+    if (plan.scope !== "item" && !rdOnly) for (const cat of categories) {
       const draft = cat === "related_diagram" ? related : forms[cat];
       const adopted = cat === "related_diagram" ? related.adoptedComments : forms[cat].adoptedSnapshot?.comments;
       for (const k of fieldKeys) {
@@ -287,9 +342,10 @@ export default function FinalCategoryWorkspace({
     setBusy(true);
     try {
       const res = await adoptAi({
-        stagingId, scope: plan.scope, commentsOnly,
+        stagingId, scope: plan.scope, commentsOnly, rdOnly, relatedWhole,
         category: plan.scope === "student" ? null : currentCategory,
         keys: plan.formChanges.map(row => row.key),
+        rdKeys: plan.rdChanges.map(row => row.key),
         mode: replace ? "replace" : "fill_empty", confirmReplace: replace,
       });
       setPlan(null);
@@ -334,6 +390,8 @@ export default function FinalCategoryWorkspace({
       captureId,
       materialId: captureId ? null : materialId,
       scores: related.scores,
+      itemRationales: related.itemRationales,
+      studentItemRationales: related.studentItemRationales,
       overallComment: related.overallComment,
       strengthsComment: related.strengthsComment,
       nextStepsComment: related.nextStepsComment,
@@ -352,6 +410,7 @@ export default function FinalCategoryWorkspace({
         ? await previewReturn({
             category,
             relatedScores: related.scores,
+            studentItemRationales: related.studentItemRationales,
             overallComment: related.overallComment,
             strengthsComment: related.strengthsComment,
             nextStepsComment: related.nextStepsComment,
@@ -455,6 +514,7 @@ export default function FinalCategoryWorkspace({
                 showPlan(
                   planFinalCombinedAiAdoption({
                     result: aiResult,
+                    rdAi,
                     scope: "student",
                     formDrafts: draftsForPlan,
                     relatedDraft: related,
@@ -491,37 +551,107 @@ export default function FinalCategoryWorkspace({
         <section className="space-y-3 rounded-xl border border-slate-300 bg-white p-3">
           <p className="text-xs font-semibold text-slate-800">教員の正式評価（関連図）</p>
           <p className="text-xs text-slate-600">
-            AI定性4軸は参考表示です。RD-1〜4へは換算しません。総合到達Levelとコメントを採用できます。
+            AI定性4軸は参考表示です。RD-1〜4へは換算しません。追加のRD評価候補がある場合は、項目ごとに採用できます。
           </p>
           {aiView?.relatedDiagram.findings.map((finding) => (
             <p key={finding.key} className="text-xs text-slate-600">
               {finding.label}：{finding.statusLabel}（参考）
             </p>
           ))}
+          {rdAi?.teacherCheckItems.length ? (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-950">
+              {rdAi.teacherCheckItems.map((note) => <p key={note}>{note}</p>)}
+            </div>
+          ) : null}
+          <div className="space-y-3">
+            {RELATED_DIAGRAM_DIAGNOSTIC_KEYS.map((key) => {
+              const item = rdAi?.items.find((row) => row.rubricKey === key);
+              const adopted = related.adoptedRdSnapshot?.rubricScores[key] != null
+                && related.adoptedRdSnapshot.rubricScores[key] === related.scores[key];
+              return (
+                <div key={key} data-field={key} data-adopted={adopted} className={"space-y-2 rounded-lg border border-slate-200 p-3 " + (adopted ? "bg-emerald-50" : "")}>
+                  <p className="text-sm font-medium text-slate-800">
+                    {RELATED_DIAGRAM_RUBRIC_LABELS[key]}
+                    {adopted ? " ・AI採用済み" : ""}
+                    {related.adoptedRdSnapshot?.rubricScores[key] != null && related.scores[key] !== related.adoptedRdSnapshot.rubricScores[key] ? " ・教員修正" : ""}
+                  </p>
+                  <p className="text-xs text-slate-600">AI評価点数：{item?.score ?? "—"}</p>
+                  <p className="text-xs text-slate-600">AI判定理由：{item?.rationale || "未生成"}</p>
+                  {item ? (
+                    <details className="text-xs text-slate-600">
+                      <summary className="cursor-pointer">根拠</summary>
+                      <p className="mt-1 whitespace-pre-wrap">{item.evidence || "根拠なし"}</p>
+                      <p>カード：{item.cardIds.join("、") || "なし"}</p>
+                      <p>関連線：{item.connectionIds.join("、") || "なし"}</p>
+                      <p>様式3参照：{item.form3Refs.join("、") || "なし"}</p>
+                    </details>
+                  ) : null}
+                  {item?.teacherCheckItems.length ? (
+                    <p className="text-xs text-amber-900">教員確認事項：{item.teacherCheckItems.join(" / ")}</p>
+                  ) : null}
+                  <label className="block text-sm text-slate-700">
+                    教員評価
+                    <select
+                      className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-2"
+                      value={related.scores[key] ?? ""}
+                      onChange={(event) =>
+                        setRelated((prev) => ({
+                          ...prev,
+                          scores: {
+                            ...prev.scores,
+                            [key]: event.target.value ? Number(event.target.value) : null,
+                          },
+                        }))
+                      }
+                    >
+                      <option value="">未入力</option>
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <option key={n} value={n}>{n}{n === 3 ? "（基本到達）" : ""}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {typeof related.scores[key] === "number" ? (
+                    <p className="text-xs text-slate-500">{RELATED_DIAGRAM_DIAGNOSTIC_SCORE_DESCRIPTORS[key][related.scores[key] as 1|2|3|4|5]}</p>
+                  ) : null}
+                  <label className="block text-sm text-slate-700">
+                    学生向け評価理由
+                    {!related.studentItemRationales[key] ? <span className="ml-2 text-xs text-amber-800">未生成</span> : null}
+                    <textarea
+                      className="mt-1 min-h-20 w-full rounded-lg border border-slate-300 p-2 text-sm"
+                      value={related.studentItemRationales[key] ?? ""}
+                      onChange={(event) => setRelated((prev) => ({
+                        ...prev,
+                        studentItemRationales: { ...prev.studentItemRationales, [key]: event.target.value },
+                      }))}
+                    />
+                  </label>
+                  {stagingId ? (
+                    <button
+                      type="button"
+                      className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm"
+                      disabled={busy}
+                      onClick={() =>
+                        showPlan(
+                          planFinalCombinedAiAdoption({
+                            result: aiResult,
+                            rdAi,
+                            scope: "item",
+                            category: "related_diagram",
+                            keys: [key],
+                            formDrafts: draftsForPlan,
+                            relatedDraft: related,
+                          }),
+                        )
+                      }
+                    >
+                      この項目を採用
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            {RELATED_DIAGRAM_DIAGNOSTIC_KEYS.map((key) => (
-              <label key={key} className="text-sm text-slate-700">
-                {RELATED_DIAGRAM_RUBRIC_LABELS[key]}
-                <select
-                  className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-2"
-                  value={related.scores[key] ?? ""}
-                  onChange={(event) =>
-                    setRelated((prev) => ({
-                      ...prev,
-                      scores: {
-                        ...prev.scores,
-                        [key]: event.target.value ? Number(event.target.value) : null,
-                      },
-                    }))
-                  }
-                >
-                  <option value="">未入力</option>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <option key={n} value={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
-            ))}
             <label data-field="level" data-adopted={related.adoptedLevel != null} className={"text-sm text-slate-700 "+(related.adoptedLevel != null && related.adoptedLevel === related.scores.overall_level ? "bg-emerald-50" : "")}>
               {RELATED_DIAGRAM_OVERALL_LEVEL_LABEL}
               {related.adoptedLevel != null && related.adoptedLevel === related.scores.overall_level && " ・AI採用済み"}
@@ -558,6 +688,55 @@ export default function FinalCategoryWorkspace({
                 showPlan(
                   planFinalCombinedAiAdoption({
                     result: aiResult,
+                    rdAi,
+                    scope: "category",
+                    category: "related_diagram",
+                    rdOnly: true,
+                    formDrafts: draftsForPlan,
+                    relatedDraft: related,
+                  }),
+                  false,
+                  { rdOnly: true },
+                )
+              }
+            >
+              RD-1〜4だけを一括採用
+            </button>
+          ) : null}
+          {stagingId ? (
+            <button
+              type="button"
+              className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm"
+              disabled={busy}
+              onClick={() =>
+                showPlan(
+                  planFinalCombinedAiAdoption({
+                    result: aiResult,
+                    rdAi,
+                    scope: "category",
+                    category: "related_diagram",
+                    relatedWhole: true,
+                    formDrafts: draftsForPlan,
+                    relatedDraft: related,
+                  }),
+                  false,
+                  { relatedWhole: true },
+                )
+              }
+            >
+              関連図全体を一括採用
+            </button>
+          ) : null}
+          {stagingId ? (
+            <button
+              type="button"
+              className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm"
+              disabled={busy}
+              onClick={() =>
+                showPlan(
+                  planFinalCombinedAiAdoption({
+                    result: aiResult,
+                    rdAi,
                     scope: "category",
                     category: "related_diagram",
                     formDrafts: draftsForPlan,
@@ -570,7 +749,7 @@ export default function FinalCategoryWorkspace({
             </button>
           ) : null}
           {stagingId && aiView?.relatedDiagram.status === "saved" && <button type="button" className="min-h-11 rounded-lg border px-3 text-sm" disabled={busy}
-            onClick={()=>showPlan(planFinalCombinedAiAdoption({result:aiResult,scope:"category",category:"related_diagram",formDrafts:draftsForPlan,relatedDraft:related}),true)}>
+            onClick={()=>showPlan(planFinalCombinedAiAdoption({result:aiResult,rdAi,scope:"category",category:"related_diagram",formDrafts:draftsForPlan,relatedDraft:related}),true)}>
             コメントだけ採用
           </button>}
           <CommentFields

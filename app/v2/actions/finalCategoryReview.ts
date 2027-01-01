@@ -151,6 +151,8 @@ export async function saveFinalRelatedDiagramCategoryAction(input: {
   missingInformationComment: unknown;
   privateNote: unknown;
   complete: boolean;
+  itemRationales?: unknown;
+  studentItemRationales?: unknown;
 }) {
   const ctx = await requireTeacher();
   if (!ctx.ok) return ctx;
@@ -160,6 +162,7 @@ export async function saveFinalRelatedDiagramCategoryAction(input: {
     const gate = validateRelatedDiagramReviewComplete(parsed.scores);
     if (!gate.ok) return { ok: false as const, message: gate.message };
   }
+  const { parseRdItemRationales } = await import("@/lib/v2/assessment/finalRelatedDiagramRdAi");
   const { data, error } = await ctx.supabase.rpc("save_final_related_diagram_review_target", {
     p_capture_id: input.captureId,
     p_material_id: input.materialId,
@@ -170,6 +173,8 @@ export async function saveFinalRelatedDiagramCategoryAction(input: {
     p_missing_information_comment: sanitizeRelatedDiagramComment(input.missingInformationComment),
     p_private_note: sanitizeRelatedDiagramComment(input.privateNote),
     p_status: input.complete ? "completed" : "draft",
+    p_item_rationales: parseRdItemRationales(input.itemRationales),
+    p_student_item_rationales: parseRdItemRationales(input.studentItemRationales),
   });
   if (error || rpcError(data, "保存できませんでした。")) {
     return { ok: false as const, message: "関連図評価を保存できませんでした。" };
@@ -185,6 +190,9 @@ export async function adoptFinalCombinedAiAction(input: {
   mode?: "fill_empty" | "replace";
   confirmReplace?: boolean;
   commentsOnly?: boolean;
+  rdOnly?: boolean;
+  relatedWhole?: boolean;
+  rdKeys?: string[];
 }) {
   const ctx = await requireTeacher();
   if (!ctx.ok) return ctx;
@@ -196,10 +204,10 @@ export async function adoptFinalCombinedAiAction(input: {
     p_staging_id: input.stagingId,
     p_scope: input.scope,
     p_category: input.category ?? null,
-    p_keys: input.keys ?? [],
+    p_keys: [...(input.keys ?? []), ...(input.rdKeys ?? [])],
     p_mode: input.mode ?? "fill_empty",
     p_confirm_replace: input.confirmReplace === true,
-    p_feedback: {...feedback,commentsOnly: input.commentsOnly === true},
+    p_feedback: {...feedback, commentsOnly: input.commentsOnly === true, rdOnly: input.rdOnly === true, relatedWhole: input.relatedWhole === true},
   });
   if (error || rpcError(data, "採用できませんでした。")) {
     if (data?.error === "no_changes") return {ok:false as const,message:"変更できる空欄がないか、既に同じ内容です。"};
@@ -261,6 +269,7 @@ export async function previewFinalCategoryReturnAction(input: {
       ok: true as const,
       preview: studentVisibleRelatedDiagramCategory({
         scores: parseRelatedDiagramRubricScores(input.relatedScores),
+        studentItemRationales: input.studentItemRationales,
         overallComment: input.overallComment,
         strengthsComment: input.strengthsComment,
         nextStepsComment: input.nextStepsComment,
@@ -513,6 +522,7 @@ export async function getStudentReturnedFinalCategoryReviewAction(input: {
       ok: true as const,
       review: studentVisibleRelatedDiagramCategory({
         scores: review.rubricScores,
+        studentItemRationales: review.studentItemRationales,
         overallComment: String(review.overallComment ?? ""),
         strengthsComment: String(review.strengthsComment ?? ""),
         nextStepsComment: String(review.nextStepsComment ?? ""),

@@ -14,6 +14,8 @@ import {
   RELATED_DIAGRAM_DIAGNOSTIC_KEYS,
   RELATED_DIAGRAM_OVERALL_LEVEL_LABEL,
   RELATED_DIAGRAM_RUBRIC_LABELS,
+  RELATED_DIAGRAM_DIAGNOSTIC_SCORE_DESCRIPTORS,
+  RELATED_DIAGRAM_OVERALL_LEVEL_DESCRIPTORS,
 } from "@/lib/v2/relatedDiagram/relatedDiagramRubric";
 
 function levelLabel(value: number | null | undefined): string {
@@ -58,6 +60,12 @@ export function FinalCategoryReturnView({
                 {RELATED_DIAGRAM_RUBRIC_LABELS[key]}
               </p>
               <p className="mt-0.5 text-sm text-slate-700">{scoreText(review.scores[key])}</p>
+              {typeof review.scores[key] === "number" ? (
+                <p className="mt-0.5 text-sm text-slate-700">{RELATED_DIAGRAM_DIAGNOSTIC_SCORE_DESCRIPTORS[key][review.scores[key] as 1|2|3|4|5]}</p>
+              ) : null}
+              {(review.studentItemRationales[key] ?? "").trim() ? (
+                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{review.studentItemRationales[key]}</p>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -65,6 +73,9 @@ export function FinalCategoryReturnView({
           {RELATED_DIAGRAM_OVERALL_LEVEL_LABEL}：
           {review.scores.overall_level == null ? "評価なし" : `${review.scores.overall_level} / 5`}
         </p>
+        {typeof review.scores.overall_level === "number" ? (
+          <p className="text-sm text-slate-700">{RELATED_DIAGRAM_OVERALL_LEVEL_DESCRIPTORS[review.scores.overall_level as 1|2|3|4|5]}</p>
+        ) : null}
         <CommentBlock title="総合コメント" body={review.overallComment} />
         <CommentBlock title="良い点" body={review.strengthsComment} />
         <CommentBlock title="次の課題" body={review.nextStepsComment} />

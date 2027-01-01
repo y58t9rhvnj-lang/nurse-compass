@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nurse-compass.local/schemas/final-related-diagram-rd-items-result.schema.json",
+  "title": "FinalRelatedDiagramRdItemsResult",
+  "description": "最終関連図のRD-1〜4追加評価。既存の定性4軸と総合到達Levelは含めない。",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["kind", "schemaVersion", "anonymousEvalId", "status", "items"],
+  "properties": {
+    "kind": { "const": "final_related_diagram_rd_items" },
+    "schemaVersion": { "const": 1 },
+    "anonymousEvalId": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["saved", "unevaluable"] },
+    "unevaluableReason": { "type": ["string", "null"] },
+    "existingLevel": { "type": ["integer", "null"], "minimum": 1, "maximum": 5 },
+    "teacherCheckItems": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "rubricKey",
+          "score",
+          "rationale",
+          "evidence",
+          "cardIds",
+          "connectionIds",
+          "form3Refs",
+          "teacherCheckItems",
+          "studentReason"
+        ],
+        "properties": {
+          "rubricKey": {
+            "enum": [
+              "rd1_form3_continuity",
+              "rd2_relation_validity",
+              "rd3_cross_pattern_integration",
+              "rd4_nursing_problem_focus"
+            ]
+          },
+          "score": { "type": ["integer", "null"], "minimum": 1, "maximum": 5 },
+          "rationale": { "type": "string" },
+          "evidence": { "type": "string" },
+          "cardIds": { "type": "array", "items": { "type": "string" } },
+          "connectionIds": { "type": "array", "items": { "type": "string" } },
+          "form3Refs": { "type": "array", "items": { "type": "string" } },
+          "teacherCheckItems": { "type": "array", "items": { "type": "string" } },
+          "studentReason": { "type": "string" }
+        }
+      }
+    }
+  }
+}

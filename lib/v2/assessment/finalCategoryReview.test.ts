@@ -67,6 +67,7 @@ assert.equal(visible.overallComment, "総括");
 
 const rd = studentVisibleRelatedDiagramCategory({
   scores: { rd1_form3_continuity: 3, overall_level: 3 },
+  studentItemRationales: { rd1_form3_continuity: "様式3の考えと図がつながっています。" },
   overallComment: "図",
   strengthsComment: "",
   nextStepsComment: "",
@@ -74,7 +75,9 @@ const rd = studentVisibleRelatedDiagramCategory({
   privateNote: "内部",
 });
 assert.equal("privateNote" in rd, false);
+assert.equal("itemRationales" in rd, false);
 assert.equal(rd.scores.overall_level, 3);
+assert.equal(rd.studentItemRationales.rd1_form3_continuity, "様式3の考えと図がつながっています。");
 assert.equal(visible.strengthsComment, "");
 assert.equal(visible.nextStepsComment, "");
 assert.equal(visible.missingInformationComment, "");
