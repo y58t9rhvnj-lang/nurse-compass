@@ -38,6 +38,8 @@ import {
   type RelatedDiagramRubricScores,
 } from "@/lib/v2/relatedDiagram/relatedDiagramRubric";
 import type { FinalReviewTabKey } from "@/components/v2/assessment/FinalCombinedAiStudentPane";
+import { FinalCategoryReturnView } from "@/components/v2/assessment/FinalCategoryReturnView";
+import type { StudentVisibleFormCategory, StudentVisibleRelatedDiagram } from "@/lib/v2/assessment/finalCategoryReview";
 
 type Props = {
   milestoneId: string;
@@ -118,7 +120,7 @@ export default function FinalCategoryWorkspace({
   const [adoptionId, setAdoptionId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [plan, setPlan] = useState<AdoptionPlan | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [preview, setPreview] = useState<StudentVisibleFormCategory | StudentVisibleRelatedDiagram | null>(null);
   const [busy, setBusy] = useState(false);
 
   const feedback = useMemo(() => adoptionFeedback(aiResult), [aiResult]);
@@ -166,6 +168,7 @@ export default function FinalCategoryWorkspace({
           ? {
               rubricScores: row.rubricScores,
               itemRationales: row.itemRationales,
+              studentItemRationales: row.studentItemRationales,
               overallComment: row.overallComment,
               strengthsComment: row.strengthsComment,
               nextStepsComment: row.nextStepsComment,
@@ -306,6 +309,7 @@ export default function FinalCategoryWorkspace({
       materialId,
       rubricScores: draft.rubricScores,
       itemRationales: draft.itemRationales,
+      studentItemRationales: draft.studentItemRationales,
       overallComment: draft.overallComment,
       strengthsComment: draft.strengthsComment,
       nextStepsComment: draft.nextStepsComment,
@@ -350,7 +354,7 @@ export default function FinalCategoryWorkspace({
         : await previewReturn({
             category,
             rubricScores: forms[category].rubricScores,
-            itemRationales: forms[category].itemRationales,
+            studentItemRationales: forms[category].studentItemRationales,
             overallComment: forms[category].overallComment,
             strengthsComment: forms[category].strengthsComment,
             nextStepsComment: forms[category].nextStepsComment,
@@ -360,7 +364,7 @@ export default function FinalCategoryWorkspace({
       setMessage(res.message);
       return;
     }
-    setPreview(JSON.stringify(res.preview, null, 2));
+    setPreview(res.preview);
   }
 
   async function returnCategory(category: FinalCategoryKey) {
@@ -630,8 +634,8 @@ export default function FinalCategoryWorkspace({
       {preview ? (
         <section className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
           <p className="text-sm font-semibold text-slate-800">学生に表示される内容のプレビュー</p>
-          <p className="text-xs text-slate-600">AI内部判定、教員メモ、採用履歴は含めていません。</p>
-          <pre className="overflow-x-auto whitespace-pre-wrap text-xs text-slate-800">{preview}</pre>
+          <p className="text-xs text-slate-600">AI内部判定、教員用評価理由、教員メモ、採用履歴は含めていません。</p>
+          <FinalCategoryReturnView review={preview} />
         </section>
       ) : null}
     </div>
@@ -709,7 +713,8 @@ function FormCategoryEditor({
             <p className="text-sm font-medium text-slate-800">
               {ASSESSMENT_RUBRIC_LABELS[key]}
               {draft.adoptedSnapshot?.rubricScores[key] != null && !modified.has(key) && " ・AI採用済み"}
-              {draft.adoptedSnapshot?.rubricScores[key] != null && !draft.itemRationales[key] && <span className="text-amber-800"> 理由は教員確認が必要</span>}
+              {draft.adoptedSnapshot?.rubricScores[key] != null && !draft.itemRationales[key] && <span className="text-amber-800"> 教員用理由は確認が必要</span>}
+              {!draft.studentItemRationales[key] && <span className="text-amber-800"> 学生向け理由は教員確認が必要</span>}
               {modified.has(key) ? <span className="ml-2 text-xs text-amber-800">教員修正</span> : null}
             </p>
             {stagingId ? (
@@ -755,17 +760,34 @@ function FormCategoryEditor({
               <option key={n} value={n}>{n}</option>
             ))}
           </select>
-          <textarea
-            className="mt-2 min-h-16 w-full rounded-lg border border-slate-300 p-2 text-sm"
-            value={draft.itemRationales[key] ?? ""}
-            onChange={(event) =>
-              onChange({
-                ...draft,
-                itemRationales: { ...draft.itemRationales, [key]: event.target.value },
-              })
-            }
-            placeholder="理由"
-          />
+          <label className="mt-2 block text-xs text-slate-600">
+            教員用評価理由（AI原文）
+            <textarea
+              className="mt-1 min-h-16 w-full rounded-lg border border-slate-300 p-2 text-sm"
+              value={draft.itemRationales[key] ?? ""}
+              onChange={(event) =>
+                onChange({
+                  ...draft,
+                  itemRationales: { ...draft.itemRationales, [key]: event.target.value },
+                })
+              }
+              placeholder="教員用評価理由"
+            />
+          </label>
+          <label className="mt-2 block text-xs text-slate-600">
+            学生向け評価理由
+            <textarea
+              className="mt-1 min-h-16 w-full rounded-lg border border-slate-300 p-2 text-sm"
+              value={draft.studentItemRationales[key] ?? ""}
+              onChange={(event) =>
+                onChange({
+                  ...draft,
+                  studentItemRationales: { ...draft.studentItemRationales, [key]: event.target.value },
+                })
+              }
+              placeholder="学生向け評価理由"
+            />
+          </label>
         </div>
       ))}
       <CommentFields
@@ -835,6 +857,7 @@ function CommentFields({
         const same = saved !== undefined && value === saved;
         return <label key={k} data-field={k} data-adopted={same} className="block text-sm">
           {fields[k]}　{same ? "AI採用済み" : saved !== undefined ? "教員修正" : ""}
+          {!value.trim() ? <span className="ml-2 text-xs text-amber-800">教員確認が必要</span> : null}
           <textarea className={"mt-1 min-h-24 w-full rounded-lg border border-slate-300 p-2 text-sm "+(same?"bg-emerald-50":"bg-white")}
             value={value} placeholder={fields[k]} onChange={e=>onChange({[props[k]]:e.target.value})}/>
         </label>;

@@ -1,5 +1,7 @@
 begin;
 alter table public.assessment_final_related_diagram_reviews add column adopted_snapshot jsonb;
+alter table public.assessment_final_category_reviews
+  add column student_item_rationales jsonb not null default '{}'::jsonb;
 create or replace function public.adopt_final_combined_ai_candidate(
   p_staging_id uuid,
   p_scope text,
@@ -27,9 +29,11 @@ declare
   v_item jsonb;
   v_score integer;
   v_rationale text;
+  v_student_rationale text;
   v_review public.assessment_final_category_reviews%rowtype;
   v_scores jsonb;
   v_rationales jsonb;
+  v_student_rationales jsonb;
   v_snapshot jsonb;
   v_owned boolean;
   v_section jsonb;
@@ -115,7 +119,8 @@ begin
 
       v_scores := coalesce(v_review.rubric_scores, '{}'::jsonb);
       v_rationales := coalesce(v_review.item_rationales, '{}'::jsonb);
-      v_snapshot := coalesce(v_review.adopted_snapshot, jsonb_build_object('rubricScores', '{}'::jsonb, 'itemRationales', '{}'::jsonb));
+      v_student_rationales := coalesce(v_review.student_item_rationales, '{}'::jsonb);
+      v_snapshot := coalesce(v_review.adopted_snapshot, jsonb_build_object('rubricScores', '{}'::jsonb, 'itemRationales', '{}'::jsonb, 'studentItemRationales', '{}'::jsonb));
 
       prior := jsonb_build_object('overall_comment',coalesce(v_review.overall_comment,''),
         'strengths_comment',coalesce(v_review.strengths_comment,''),
@@ -135,7 +140,7 @@ begin
           end if;
         end loop;
       end if;
-      v_before := v_before || jsonb_build_object(v_key, jsonb_build_object('comments',prior,'snapshot',v_snapshot,'rubricScores', v_scores, 'itemRationales', v_rationales));
+      v_before := v_before || jsonb_build_object(v_key, jsonb_build_object('comments',prior,'snapshot',v_snapshot,'rubricScores', v_scores, 'itemRationales', v_rationales, 'studentItemRationales', v_student_rationales));
 
       if v_section->>'status' = 'saved' then
         for v_item in select value from jsonb_array_elements(coalesce(v_section->'items', '[]'::jsonb))
@@ -150,17 +155,25 @@ begin
           v_rationale := case when p_feedback ? 'reasons'
             then coalesce(p_feedback->'reasons'->v_key->>(v_item->>'rubricKey'),'')
             else coalesce(v_item->>'rationale','') end;
-          if v_mode = 'fill_empty' and (public.final_category_score_or_null(v_scores->(v_item->>'rubricKey')) is not null
+          v_student_rationale := coalesce(p_feedback->'studentReasons'->v_key->>(v_item->>'rubricKey'),'');
+          if not (v_mode = 'fill_empty' and (public.final_category_score_or_null(v_scores->(v_item->>'rubricKey')) is not null
              or coalesce(v_rationales->>(v_item->>'rubricKey'),'') <> ''
-             or v_snapshot->'rubricScores' ? (v_item->>'rubricKey')) then continue; end if;
-          v_scores := jsonb_set(v_scores, array[v_item->>'rubricKey'], to_jsonb(v_score), true);
-          v_rationales := jsonb_set(v_rationales, array[v_item->>'rubricKey'], to_jsonb(v_rationale), true);
-          v_snapshot := jsonb_set(v_snapshot, array['rubricScores', v_item->>'rubricKey'], to_jsonb(v_score), true);
-          v_snapshot := jsonb_set(v_snapshot, array['itemRationales', v_item->>'rubricKey'], to_jsonb(v_rationale), true);
+             or v_snapshot->'rubricScores' ? (v_item->>'rubricKey'))) then
+            v_scores := jsonb_set(v_scores, array[v_item->>'rubricKey'], to_jsonb(v_score), true);
+            v_rationales := jsonb_set(v_rationales, array[v_item->>'rubricKey'], to_jsonb(v_rationale), true);
+            v_snapshot := jsonb_set(v_snapshot, array['rubricScores', v_item->>'rubricKey'], to_jsonb(v_score), true);
+            v_snapshot := jsonb_set(v_snapshot, array['itemRationales', v_item->>'rubricKey'], to_jsonb(v_rationale), true);
+          end if;
+          if v_student_rationale <> ''
+             and (v_mode = 'replace' or coalesce(v_student_rationales->>(v_item->>'rubricKey'),'') = '')
+             and coalesce(v_student_rationales->>(v_item->>'rubricKey'),'') is distinct from v_student_rationale then
+            v_student_rationales := jsonb_set(v_student_rationales, array[v_item->>'rubricKey'], to_jsonb(v_student_rationale), true);
+            v_snapshot := jsonb_set(v_snapshot, array['studentItemRationales', v_item->>'rubricKey'], to_jsonb(v_student_rationale), true);
+          end if;
         end loop;
       end if;
 
-      if merged = prior and v_scores = coalesce(v_review.rubric_scores,'{}') and v_rationales = coalesce(v_review.item_rationales,'{}') then
+      if merged = prior and v_scores = coalesce(v_review.rubric_scores,'{}') and v_rationales = coalesce(v_review.item_rationales,'{}') and v_student_rationales = coalesce(v_review.student_item_rationales,'{}') then
         v_before := v_before - v_key;
         continue;
       end if;
@@ -169,11 +182,11 @@ begin
         insert into public.assessment_final_category_reviews (
           organization_id, assessment_cycle_id, assessment_milestone_id, student_user_id,
           category, assessment_submission_id, unsubmitted_material_id,
-          overall_comment, strengths_comment, next_steps_comment, missing_information_comment, rubric_scores, item_rationales, adopted_snapshot, status, created_by, updated_by
+          overall_comment, strengths_comment, next_steps_comment, missing_information_comment, rubric_scores, item_rationales, student_item_rationales, adopted_snapshot, status, created_by, updated_by
         ) values (
           v_org, v_cycle, v_milestone, v_student, v_key,
           v_staging.assessment_submission_id, v_staging.unsubmitted_material_id,
-          merged->>'overall_comment', merged->>'strengths_comment', merged->>'next_steps_comment', merged->>'missing_information_comment', v_scores, v_rationales, v_snapshot, 'draft', v_uid, v_uid
+          merged->>'overall_comment', merged->>'strengths_comment', merged->>'next_steps_comment', merged->>'missing_information_comment', v_scores, v_rationales, v_student_rationales, v_snapshot, 'draft', v_uid, v_uid
         );
       else
         update public.assessment_final_category_reviews
@@ -182,12 +195,13 @@ begin
           next_steps_comment = merged->>'next_steps_comment',
           missing_information_comment = merged->>'missing_information_comment', rubric_scores = v_scores,
             item_rationales = v_rationales,
+            student_item_rationales = v_student_rationales,
             adopted_snapshot = v_snapshot,
             updated_at = now(),
             updated_by = v_uid
         where id = v_review.id;
       end if;
-      v_after := v_after || jsonb_build_object(v_key, jsonb_build_object('comments',merged,'rubricScores', v_scores, 'itemRationales', v_rationales));
+      v_after := v_after || jsonb_build_object(v_key, jsonb_build_object('comments',merged,'rubricScores', v_scores, 'itemRationales', v_rationales, 'studentItemRationales', v_student_rationales));
     end if;
   end loop;
 
@@ -307,6 +321,7 @@ declare
   v_review public.assessment_final_category_reviews%rowtype;
   v_scores jsonb;
   v_rationales jsonb;
+  v_student_rationales jsonb;
   v_snapshot jsonb;
   v_before_scores jsonb;
   v_before_rationales jsonb;
@@ -370,7 +385,8 @@ begin
 
     v_scores := coalesce(v_review.rubric_scores, '{}'::jsonb);
     v_rationales := coalesce(v_review.item_rationales, '{}'::jsonb);
-    v_snapshot := coalesce(v_review.adopted_snapshot, jsonb_build_object('rubricScores', '{}'::jsonb, 'itemRationales', '{}'::jsonb));
+    v_student_rationales := coalesce(v_review.student_item_rationales, '{}'::jsonb);
+    v_snapshot := coalesce(v_review.adopted_snapshot, jsonb_build_object('rubricScores', '{}'::jsonb, 'itemRationales', '{}'::jsonb, 'studentItemRationales', '{}'::jsonb));
     v_before_scores := coalesce(v_row.before_snapshot->v_category->'rubricScores', '{}'::jsonb);
     v_before_rationales := coalesce(v_row.before_snapshot->v_category->'itemRationales', '{}'::jsonb);
     v_after_scores := coalesce(v_row.after_snapshot->v_category->'rubricScores', '{}'::jsonb);
@@ -388,14 +404,14 @@ begin
     loop
 
       -- Undo the score and the rationale independently, only if still unchanged.
-      foreach k in array array['rubricScores','itemRationales'] loop
+      foreach k in array array['rubricScores','itemRationales','studentItemRationales'] loop
         prev := v_row.before_snapshot->v_category->k;
         applied := v_row.after_snapshot->v_category->k;
-        merged := case when k='rubricScores' then v_scores else v_rationales end;
+        merged := case when k='rubricScores' then v_scores when k='itemRationales' then v_rationales else v_student_rationales end;
         if prev->v_item is not distinct from applied->v_item or merged->v_item is distinct from applied->v_item then continue; end if;
         merged := merged - v_item;
         if prev ? v_item then merged := jsonb_set(merged,array[v_item],prev->v_item); end if;
-        if k='rubricScores' then v_scores:=merged; else v_rationales:=merged; end if;
+        if k='rubricScores' then v_scores:=merged; elsif k='itemRationales' then v_rationales:=merged; else v_student_rationales:=merged; end if;
         v_snapshot := v_snapshot #- array[k,v_item];
         old_ai := v_row.before_snapshot->v_category->'snapshot'->k;
         if old_ai ? v_item then v_snapshot:=jsonb_set(v_snapshot,array[k,v_item],old_ai->v_item); end if;
@@ -428,6 +444,7 @@ begin
           next_steps_comment = merged->>'next_steps_comment',
           missing_information_comment = merged->>'missing_information_comment', rubric_scores = v_scores,
         item_rationales = v_rationales,
+        student_item_rationales = v_student_rationales,
         adopted_snapshot = v_snapshot,
         updated_at = now(),
         updated_by = v_uid
@@ -496,4 +513,221 @@ revoke all on function public.adopt_final_combined_ai_candidate(uuid,text,text,t
 grant execute on function public.adopt_final_combined_ai_candidate(uuid,text,text,text[],text,boolean,jsonb) to authenticated;
 revoke all on function public.adopt_final_combined_ai_candidate(uuid,text,text,text[],text,boolean) from public, anon;
 grant execute on function public.adopt_final_combined_ai_candidate(uuid,text,text,text[],text,boolean) to authenticated;
+
+create or replace function public.save_final_category_review(
+  p_milestone_id uuid,
+  p_student_id uuid,
+  p_category text,
+  p_submission_id uuid,
+  p_material_id uuid,
+  p_rubric_scores jsonb,
+  p_item_rationales jsonb,
+  p_overall_comment text,
+  p_strengths_comment text,
+  p_next_steps_comment text,
+  p_missing_information_comment text,
+  p_private_note text,
+  p_status text,
+  p_student_item_rationales jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid;
+  v_org uuid;
+  v_cycle uuid;
+  v_id uuid;
+  v_existing public.assessment_final_category_reviews%rowtype;
+begin
+  select uid, org into v_uid, v_org from public.require_final_teacher();
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'error', 'teacher_only');
+  end if;
+  if p_category not in ('form2', 'form3', 'summative') or p_status not in ('draft', 'completed') then
+    return jsonb_build_object('ok', false, 'error', 'validation');
+  end if;
+  if (p_submission_id is null) = (p_material_id is null) then
+    return jsonb_build_object('ok', false, 'error', 'validation');
+  end if;
+
+  select assessment_cycle_id into v_cycle
+  from public.assessment_milestones
+  where id = p_milestone_id and organization_id = v_org and milestone_type = 'final';
+  if v_cycle is null then
+    return jsonb_build_object('ok', false, 'error', 'not_found');
+  end if;
+
+  if p_submission_id is not null then
+    if not exists (
+      select 1 from public.assessment_submissions
+      where id = p_submission_id
+        and organization_id = v_org
+        and assessment_milestone_id = p_milestone_id
+        and student_user_id = p_student_id
+        and is_withdrawn = false
+    ) then
+      return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    select * into v_existing
+    from public.assessment_final_category_reviews
+    where assessment_submission_id = p_submission_id and category = p_category;
+  else
+    if not exists (
+      select 1 from public.assessment_unsubmitted_evaluation_materials
+      where id = p_material_id
+        and organization_id = v_org
+        and assessment_milestone_id = p_milestone_id
+        and student_user_id = p_student_id
+    ) then
+      return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    select * into v_existing
+    from public.assessment_final_category_reviews
+    where unsubmitted_material_id = p_material_id and category = p_category;
+  end if;
+
+  if v_existing.id is not null
+     and v_existing.returned_at is not null
+     and v_existing.return_revoked_at is null then
+    return jsonb_build_object('ok', false, 'error', 'returned');
+  end if;
+
+  if v_existing.id is null then
+    insert into public.assessment_final_category_reviews (
+      organization_id, assessment_cycle_id, assessment_milestone_id, student_user_id,
+      category, assessment_submission_id, unsubmitted_material_id,
+      rubric_scores, item_rationales, student_item_rationales, overall_comment, strengths_comment,
+      next_steps_comment, missing_information_comment, private_note,
+      status, created_by, updated_by, completed_at, completed_by
+    ) values (
+      v_org, v_cycle, p_milestone_id, p_student_id,
+      p_category, p_submission_id, p_material_id,
+      coalesce(p_rubric_scores, '{}'::jsonb), coalesce(p_item_rationales, '{}'::jsonb),
+      coalesce(p_student_item_rationales, '{}'::jsonb),
+      coalesce(p_overall_comment, ''), coalesce(p_strengths_comment, ''),
+      coalesce(p_next_steps_comment, ''), coalesce(p_missing_information_comment, ''),
+      coalesce(p_private_note, ''), p_status, v_uid, v_uid,
+      case when p_status = 'completed' then now() else null end,
+      case when p_status = 'completed' then v_uid else null end
+    )
+    returning id into v_id;
+  else
+    update public.assessment_final_category_reviews
+    set rubric_scores = coalesce(p_rubric_scores, '{}'::jsonb),
+        item_rationales = coalesce(p_item_rationales, '{}'::jsonb),
+        student_item_rationales = coalesce(p_student_item_rationales, '{}'::jsonb),
+        overall_comment = coalesce(p_overall_comment, ''),
+        strengths_comment = coalesce(p_strengths_comment, ''),
+        next_steps_comment = coalesce(p_next_steps_comment, ''),
+        missing_information_comment = coalesce(p_missing_information_comment, ''),
+        private_note = coalesce(p_private_note, ''),
+        status = p_status,
+        updated_at = now(),
+        updated_by = v_uid,
+        completed_at = case when p_status = 'completed' then now() else completed_at end,
+        completed_by = case when p_status = 'completed' then v_uid else completed_by end
+    where id = v_existing.id
+    returning id into v_id;
+  end if;
+
+  return jsonb_build_object('ok', true, 'reviewId', v_id, 'status', p_status);
+end;
+$$;
+
+create or replace function public.get_my_returned_final_category_review(
+  p_review_id uuid,
+  p_category text
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_role text;
+  v_org uuid;
+  v_form public.assessment_final_category_reviews%rowtype;
+  v_rd public.assessment_final_related_diagram_reviews%rowtype;
+  v_student uuid;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'error', 'unauthorized');
+  end if;
+  select role, organization_id into v_role, v_org
+  from public.profiles where id = v_uid and is_active = true;
+  if v_role is distinct from 'student' or v_org is null then
+    return jsonb_build_object('ok', false, 'error', 'unauthorized');
+  end if;
+
+  if p_category = 'related_diagram' then
+    select * into v_rd
+    from public.assessment_final_related_diagram_reviews
+    where id = p_review_id and organization_id = v_org
+      and status = 'completed'
+      and returned_at is not null
+      and return_revoked_at is null;
+    if not found then
+      return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    select coalesce(c.student_user_id, u.student_user_id) into v_student
+    from public.assessment_final_related_diagram_reviews r
+    left join public.assessment_final_related_diagram_captures c on c.id = r.capture_id
+    left join public.assessment_unsubmitted_evaluation_materials u on u.id = r.unsubmitted_material_id
+    where r.id = v_rd.id;
+    if v_student is distinct from v_uid then
+      return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    return jsonb_build_object(
+      'ok', true,
+      'review', jsonb_build_object(
+        'reviewId', v_rd.id,
+        'category', 'related_diagram',
+        'returnedAt', v_rd.returned_at,
+        'rubricScores', v_rd.rubric_scores,
+        'overallComment', v_rd.overall_comment,
+        'strengthsComment', v_rd.strengths_comment,
+        'nextStepsComment', v_rd.next_steps_comment,
+        'missingInformationComment', v_rd.missing_information_comment
+      )
+    );
+  end if;
+
+  select * into v_form
+  from public.assessment_final_category_reviews
+  where id = p_review_id
+    and organization_id = v_org
+    and student_user_id = v_uid
+    and category = p_category
+    and status = 'completed'
+    and returned_at is not null
+    and return_revoked_at is null;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'not_found');
+  end if;
+  return jsonb_build_object(
+    'ok', true,
+    'review', jsonb_build_object(
+      'reviewId', v_form.id,
+      'category', v_form.category,
+      'returnedAt', v_form.returned_at,
+      'rubricScores', v_form.rubric_scores,
+      'studentItemRationales', v_form.student_item_rationales,
+      'overallComment', v_form.overall_comment,
+      'strengthsComment', v_form.strengths_comment,
+      'nextStepsComment', v_form.next_steps_comment,
+      'missingInformationComment', v_form.missing_information_comment
+    )
+  );
+end;
+$$;
+
+revoke all on function public.save_final_category_review(uuid, uuid, text, uuid, uuid, jsonb, jsonb, text, text, text, text, text, text, jsonb) from public, anon;
+grant execute on function public.save_final_category_review(uuid, uuid, text, uuid, uuid, jsonb, jsonb, text, text, text, text, text, text, jsonb) to authenticated;
+revoke all on function public.get_my_returned_final_category_review(uuid, text) from public, anon;
+grant execute on function public.get_my_returned_final_category_review(uuid, text) to authenticated;
 commit;

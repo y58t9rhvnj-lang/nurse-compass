@@ -20,6 +20,7 @@ import {
   parseRelatedDiagramRubricScores,
 } from "@/lib/v2/relatedDiagram/relatedDiagramRubric";
 import fictionalPack from "@/docs/version2/ai/final-combined-fictional-5/評価結果_匿名5件.json";
+import { FinalCategoryReturnView } from "@/components/v2/assessment/FinalCategoryReturnView";
 
 type FormState = FinalFormCategoryDraft & { reviewId: string | null };
 type RelatedState = {
@@ -179,9 +180,9 @@ export default function FinalAdoptionVerifyWorkspace() {
         }
         const next: StudentStore = {
           forms: {
-            form2: { ...latest.forms.form2, rubricScores: { ...latest.forms.form2.rubricScores }, itemRationales: { ...latest.forms.form2.itemRationales } },
-            form3: { ...latest.forms.form3, rubricScores: { ...latest.forms.form3.rubricScores }, itemRationales: { ...latest.forms.form3.itemRationales } },
-            summative: { ...latest.forms.summative, rubricScores: { ...latest.forms.summative.rubricScores }, itemRationales: { ...latest.forms.summative.itemRationales } },
+            form2: { ...latest.forms.form2, rubricScores: { ...latest.forms.form2.rubricScores }, itemRationales: { ...latest.forms.form2.itemRationales }, studentItemRationales: { ...latest.forms.form2.studentItemRationales } },
+            form3: { ...latest.forms.form3, rubricScores: { ...latest.forms.form3.rubricScores }, itemRationales: { ...latest.forms.form3.itemRationales }, studentItemRationales: { ...latest.forms.form3.studentItemRationales } },
+            summative: { ...latest.forms.summative, rubricScores: { ...latest.forms.summative.rubricScores }, itemRationales: { ...latest.forms.summative.itemRationales }, studentItemRationales: { ...latest.forms.summative.studentItemRationales } },
           },
           related: { ...latest.related, scores: { ...latest.related.scores }, adoptedComments: { ...latest.related.adoptedComments } },
           adoption: latest.adoption,
@@ -198,7 +199,7 @@ export default function FinalAdoptionVerifyWorkspace() {
           const section = view[category];
           if (section.status !== "saved" || draft.status !== "draft") continue;
           const priorComments = commentRecord(draft);
-          const snapshot = draft.adoptedSnapshot ?? { rubricScores: emptyRubricScores(), itemRationales: emptyItemRationales(), comments: {} };
+          const snapshot = draft.adoptedSnapshot ?? { rubricScores: emptyRubricScores(), itemRationales: emptyItemRationales(), studentItemRationales: emptyItemRationales(), comments: {} };
           const adoptedComments = { ...(snapshot.comments ?? {}) };
           let changed = false;
           if (input.scope !== "item") {
@@ -218,12 +219,19 @@ export default function FinalAdoptionVerifyWorkspace() {
             if (!/^[1-5]$/.test(item.scoreLabel)) continue;
             const score = Number(item.scoreLabel);
             const rationale = feedback.reasons[category]?.[item.rubricKey] ?? item.rationale;
-            if (mode === "fill_empty" && (draft.rubricScores[item.rubricKey] != null || (draft.itemRationales[item.rubricKey] ?? "") !== "" || snapshot.rubricScores[item.rubricKey] != null)) continue;
-            draft.rubricScores[item.rubricKey] = score;
-            draft.itemRationales[item.rubricKey] = rationale;
-            snapshot.rubricScores[item.rubricKey] = score;
-            snapshot.itemRationales[item.rubricKey] = rationale;
-            changed = true;
+            const studentRationale = feedback.studentReasons[category]?.[item.rubricKey] ?? "";
+            if (!(mode === "fill_empty" && (draft.rubricScores[item.rubricKey] != null || (draft.itemRationales[item.rubricKey] ?? "") !== "" || snapshot.rubricScores[item.rubricKey] != null))) {
+              draft.rubricScores[item.rubricKey] = score;
+              draft.itemRationales[item.rubricKey] = rationale;
+              snapshot.rubricScores[item.rubricKey] = score;
+              snapshot.itemRationales[item.rubricKey] = rationale;
+              changed = true;
+            }
+            if (studentRationale && (mode === "replace" || !(draft.studentItemRationales[item.rubricKey] ?? "").trim())) {
+              draft.studentItemRationales[item.rubricKey] = studentRationale;
+              snapshot.studentItemRationales[item.rubricKey] = studentRationale;
+              changed = true;
+            }
           }
           if (!changed) continue;
           draft.reviewId = draft.reviewId ?? `${category}-local`;
@@ -233,8 +241,9 @@ export default function FinalAdoptionVerifyWorkspace() {
             snapshot: latest.forms[category].adoptedSnapshot,
             rubricScores: latest.forms[category].rubricScores,
             itemRationales: latest.forms[category].itemRationales,
+            studentItemRationales: latest.forms[category].studentItemRationales,
           };
-          after[category] = { comments: commentRecord(draft), rubricScores: draft.rubricScores, itemRationales: draft.itemRationales };
+          after[category] = { comments: commentRecord(draft), rubricScores: draft.rubricScores, itemRationales: draft.itemRationales, studentItemRationales: draft.studentItemRationales };
         }
         if (input.scope === "student" || input.category === "related_diagram") {
           const related = next.related;
@@ -286,16 +295,16 @@ export default function FinalAdoptionVerifyWorkspace() {
         }
         const next: StudentStore = {
           forms: {
-            form2: { ...latest.forms.form2, rubricScores: { ...latest.forms.form2.rubricScores }, itemRationales: { ...latest.forms.form2.itemRationales } },
-            form3: { ...latest.forms.form3, rubricScores: { ...latest.forms.form3.rubricScores }, itemRationales: { ...latest.forms.form3.itemRationales } },
-            summative: { ...latest.forms.summative, rubricScores: { ...latest.forms.summative.rubricScores }, itemRationales: { ...latest.forms.summative.itemRationales } },
+            form2: { ...latest.forms.form2, rubricScores: { ...latest.forms.form2.rubricScores }, itemRationales: { ...latest.forms.form2.itemRationales }, studentItemRationales: { ...latest.forms.form2.studentItemRationales } },
+            form3: { ...latest.forms.form3, rubricScores: { ...latest.forms.form3.rubricScores }, itemRationales: { ...latest.forms.form3.itemRationales }, studentItemRationales: { ...latest.forms.form3.studentItemRationales } },
+            summative: { ...latest.forms.summative, rubricScores: { ...latest.forms.summative.rubricScores }, itemRationales: { ...latest.forms.summative.itemRationales }, studentItemRationales: { ...latest.forms.summative.studentItemRationales } },
           },
           related: { ...latest.related, scores: { ...latest.related.scores }, adoptedComments: { ...latest.related.adoptedComments } },
           adoption: null,
         };
         for (const category of ["form2", "form3", "summative"] as const) {
-          const prev = latest.adoption.before[category] as { comments?: Comments; rubricScores?: Record<string, number | null>; itemRationales?: Record<string, string> } | undefined;
-          const applied = latest.adoption.after[category] as { comments?: Comments; rubricScores?: Record<string, number | null>; itemRationales?: Record<string, string> } | undefined;
+          const prev = latest.adoption.before[category] as { comments?: Comments; rubricScores?: Record<string, number | null>; itemRationales?: Record<string, string>; studentItemRationales?: Record<string, string> } | undefined;
+          const applied = latest.adoption.after[category] as { comments?: Comments; rubricScores?: Record<string, number | null>; itemRationales?: Record<string, string>; studentItemRationales?: Record<string, string> } | undefined;
           if (!prev || !applied) continue;
           const draft = next.forms[category];
           for (const key of ASSESSMENT_RUBRIC_KEYS) {
@@ -304,6 +313,9 @@ export default function FinalAdoptionVerifyWorkspace() {
             }
             if ((prev.itemRationales?.[key] ?? "") !== (applied.itemRationales?.[key] ?? "") && (draft.itemRationales[key] ?? "") === (applied.itemRationales?.[key] ?? "")) {
               draft.itemRationales[key] = prev.itemRationales?.[key] ?? "";
+            }
+            if ((prev.studentItemRationales?.[key] ?? "") !== (applied.studentItemRationales?.[key] ?? "") && (draft.studentItemRationales[key] ?? "") === (applied.studentItemRationales?.[key] ?? "")) {
+              draft.studentItemRationales[key] = prev.studentItemRationales?.[key] ?? "";
             }
           }
           for (const key of fieldKeys) {
@@ -342,6 +354,7 @@ export default function FinalAdoptionVerifyWorkspace() {
         category: FinalFormCategoryKey;
         rubricScores: unknown;
         itemRationales: unknown;
+        studentItemRationales?: unknown;
         overallComment: unknown;
         strengthsComment: unknown;
         nextStepsComment: unknown;
@@ -360,6 +373,7 @@ export default function FinalAdoptionVerifyWorkspace() {
               reviewId: draft.reviewId ?? `${input.category}-local`,
               rubricScores: parseRubricScores(input.rubricScores),
               itemRationales: parseItemRationales(input.itemRationales),
+              studentItemRationales: parseItemRationales(input.studentItemRationales),
               overallComment: String(input.overallComment ?? ""),
               strengthsComment: String(input.strengthsComment ?? ""),
               nextStepsComment: String(input.nextStepsComment ?? ""),
@@ -400,6 +414,7 @@ export default function FinalAdoptionVerifyWorkspace() {
         category: "form2" | "form3" | "related_diagram" | "summative";
         rubricScores?: unknown;
         itemRationales?: unknown;
+        studentItemRationales?: unknown;
         relatedScores?: unknown;
         overallComment: string;
         strengthsComment: string;
@@ -423,7 +438,7 @@ export default function FinalAdoptionVerifyWorkspace() {
           preview: studentVisibleFormCategory({
             category: input.category,
             rubricScores: input.rubricScores,
-            itemRationales: input.itemRationales,
+            studentItemRationales: input.studentItemRationales,
             overallComment: input.overallComment,
             strengthsComment: input.strengthsComment,
             nextStepsComment: input.nextStepsComment,
@@ -438,7 +453,7 @@ export default function FinalAdoptionVerifyWorkspace() {
   return (
     <main className="mx-auto max-w-5xl space-y-3 p-3">
       <p className="text-sm font-semibold text-slate-800">架空学生の採用確認（開発専用）</p>
-      <p className="text-xs text-slate-600">本番データには接続しません。確定と返却は検証対象外です。</p>
+      <p className="text-xs text-slate-600">本番データには接続しません。返却操作は行わず、返却プレビューで学生画面と同じ表示を確認します。</p>
       <div className="flex flex-wrap gap-2">
         {STUDENTS.map((row) => (
           <button
@@ -453,13 +468,13 @@ export default function FinalAdoptionVerifyWorkspace() {
       </div>
       <div className="flex flex-wrap gap-2">
         {([
-          ["overview", "比較"],
+          ["overview", "最終総括"],
           ["form2", "様式2"],
           ["form3", "様式3"],
           ["related-diagram", "関連図"],
         ] as const).map(([key, label]) => (
           <button
-            key={key}
+            key={label}
             type="button"
             className={"min-h-11 rounded-lg border px-3 text-sm " + (tab === key ? "bg-slate-900 text-white" : "bg-white")}
             onClick={() => setTab(key)}
@@ -480,6 +495,33 @@ export default function FinalAdoptionVerifyWorkspace() {
         materialMissing={false}
         runtime={runtime}
       />
+      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-3">
+        <p className="text-sm font-semibold text-slate-800">学生返却画面の確認</p>
+        <p className="text-xs text-slate-600">返却操作は行いません。現在の下書きから、学生に返す内容だけを表示します。</p>
+        {tab === "related-diagram" ? (
+          <FinalCategoryReturnView
+            review={studentVisibleRelatedDiagramCategory({
+              scores: stores[student.id]?.related.scores ?? emptyRelatedDiagramRubricScores(),
+              overallComment: stores[student.id]?.related.overallComment ?? "",
+              strengthsComment: stores[student.id]?.related.strengthsComment ?? "",
+              nextStepsComment: stores[student.id]?.related.nextStepsComment ?? "",
+              missingInformationComment: stores[student.id]?.related.missingInformationComment ?? "",
+            })}
+          />
+        ) : (
+          <FinalCategoryReturnView
+            review={studentVisibleFormCategory({
+              category: tab === "form3" ? "form3" : tab === "form2" ? "form2" : "summative",
+              rubricScores: stores[student.id]?.forms[tab === "form3" ? "form3" : tab === "form2" ? "form2" : "summative"].rubricScores ?? emptyForm().rubricScores,
+              studentItemRationales: stores[student.id]?.forms[tab === "form3" ? "form3" : tab === "form2" ? "form2" : "summative"].studentItemRationales ?? emptyForm().studentItemRationales,
+              overallComment: stores[student.id]?.forms[tab === "form3" ? "form3" : tab === "form2" ? "form2" : "summative"].overallComment ?? "",
+              strengthsComment: stores[student.id]?.forms[tab === "form3" ? "form3" : tab === "form2" ? "form2" : "summative"].strengthsComment ?? "",
+              nextStepsComment: stores[student.id]?.forms[tab === "form3" ? "form3" : tab === "form2" ? "form2" : "summative"].nextStepsComment ?? "",
+              missingInformationComment: stores[student.id]?.forms[tab === "form3" ? "form3" : tab === "form2" ? "form2" : "summative"].missingInformationComment ?? "",
+            })}
+          />
+        )}
+      </section>
     </main>
   );
 }

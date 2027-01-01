@@ -63,6 +63,7 @@ export type FinalCategoryReviewStatus = "draft" | "completed";
 export type FinalFormCategoryDraft = {
   rubricScores: AssessmentRubricScores;
   itemRationales: Partial<Record<AssessmentRubricKey, string>>;
+  studentItemRationales: Partial<Record<AssessmentRubricKey, string>>;
   overallComment: string;
   strengthsComment: string;
   nextStepsComment: string;
@@ -78,6 +79,7 @@ export type FinalFormAdoptedSnapshot = {
   comments?: import("./adoptionFeedback").Comments;
   rubricScores: AssessmentRubricScores;
   itemRationales: Partial<Record<AssessmentRubricKey, string>>;
+  studentItemRationales: Partial<Record<AssessmentRubricKey, string>>;
 };
 
 export type FinalRelatedDiagramDraft = {
@@ -119,6 +121,7 @@ export function parseAdoptedSnapshot(raw: unknown): FinalFormAdoptedSnapshot | n
     comments: (o.comments ?? {}) as import("./adoptionFeedback").Comments,
     rubricScores: parseRubricScores(o.rubricScores ?? o.rubric_scores),
     itemRationales: parseItemRationales(o.itemRationales ?? o.item_rationales),
+    studentItemRationales: parseItemRationales(o.studentItemRationales ?? o.student_item_rationales),
   };
 }
 
@@ -130,7 +133,7 @@ export function isCurrentlyReturned(input: {
 }
 
 export function teacherModifiedFormKeys(input: {
-  draft: Pick<FinalFormCategoryDraft, "rubricScores" | "itemRationales" | "adoptedSnapshot">;
+  draft: Pick<FinalFormCategoryDraft, "rubricScores" | "itemRationales" | "studentItemRationales" | "adoptedSnapshot">;
 }): AssessmentRubricKey[] {
   const adopted = input.draft.adoptedSnapshot;
   if (!adopted) return [];
@@ -139,7 +142,9 @@ export function teacherModifiedFormKeys(input: {
     const adoptedScore = adopted.rubricScores[key] ?? null;
     const rationale = (input.draft.itemRationales[key] ?? "").trim();
     const adoptedRationale = (adopted.itemRationales[key] ?? "").trim();
-    return score !== adoptedScore || rationale !== adoptedRationale;
+    const studentRationale = (input.draft.studentItemRationales[key] ?? "").trim();
+    const adoptedStudentRationale = (adopted.studentItemRationales[key] ?? "").trim();
+    return score !== adoptedScore || rationale !== adoptedRationale || studentRationale !== adoptedStudentRationale;
   });
 }
 
@@ -185,7 +190,7 @@ export type StudentVisibleFormCategory = {
   category: FinalFormCategoryKey;
   label: string;
   rubricScores: AssessmentRubricScores;
-  itemRationales: Partial<Record<AssessmentRubricKey, string>>;
+  studentItemRationales: Partial<Record<AssessmentRubricKey, string>>;
   overallComment: string;
   strengthsComment: string;
   nextStepsComment: string;
@@ -205,7 +210,8 @@ export type StudentVisibleRelatedDiagram = {
 export function studentVisibleFormCategory(input: {
   category: FinalFormCategoryKey;
   rubricScores: unknown;
-  itemRationales: unknown;
+  studentItemRationales?: unknown;
+  itemRationales?: unknown;
   overallComment: string;
   strengthsComment: string;
   nextStepsComment: string;
@@ -216,7 +222,7 @@ export function studentVisibleFormCategory(input: {
     category: input.category,
     label: FINAL_CATEGORY_LABELS[input.category],
     rubricScores: parseRubricScores(input.rubricScores),
-    itemRationales: parseItemRationales(input.itemRationales),
+    studentItemRationales: parseItemRationales(input.studentItemRationales ?? {}),
     overallComment: input.overallComment,
     strengthsComment: input.strengthsComment,
     nextStepsComment: input.nextStepsComment,
@@ -254,6 +260,7 @@ export function emptyFormCategoryDraft(): FinalFormCategoryDraft {
   return {
     rubricScores: emptyRubricScores(),
     itemRationales: emptyItemRationales(),
+    studentItemRationales: emptyItemRationales(),
     overallComment: "",
     strengthsComment: "",
     nextStepsComment: "",
@@ -275,6 +282,7 @@ export function formCategoryHasTeacherInput(draft: FinalFormCategoryDraft): bool
   for (const key of ASSESSMENT_RUBRIC_KEYS) {
     if (typeof draft.rubricScores[key] === "number") return true;
     if ((draft.itemRationales[key] ?? "").trim()) return true;
+    if ((draft.studentItemRationales[key] ?? "").trim()) return true;
   }
   return false;
 }

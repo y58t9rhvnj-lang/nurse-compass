@@ -271,9 +271,11 @@ export function applyFormAdoptionPlan(
     ...draft,
     rubricScores: { ...draft.rubricScores },
     itemRationales: { ...draft.itemRationales },
+    studentItemRationales: { ...draft.studentItemRationales },
     adoptedSnapshot: {
       rubricScores: { ...(draft.adoptedSnapshot?.rubricScores ?? draft.rubricScores) },
       itemRationales: { ...(draft.adoptedSnapshot?.itemRationales ?? draft.itemRationales) },
+      studentItemRationales: { ...(draft.adoptedSnapshot?.studentItemRationales ?? draft.studentItemRationales) },
     },
   };
   for (const change of changes) {

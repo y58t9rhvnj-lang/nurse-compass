@@ -172,6 +172,15 @@ async function main() {
   assert.equal(form2.next_steps_comment, feedback.form2.next_steps_comment);
   assert.equal(form2.missing_information_comment, feedback.form2.missing_information_comment);
   assert.equal(form2.private_note, "内部メモ");
+  const form2Reasons = await one(`
+    select item_rationales->>'relating_information' as teacher_reason,
+           student_item_rationales->>'relating_information' as student_reason
+    from public.assessment_final_category_reviews where category = 'form2'
+  `);
+  assert.match(String(form2Reasons.teacher_reason), /一つの関係として捉えている/);
+  assert.ok(String(form2Reasons.student_reason ?? "").length > 0);
+  assert.doesNotMatch(String(form2Reasons.student_reason), /教員|専用欄|snapshot|判断した|という点に着目し/);
+  assert.notEqual(form2Reasons.student_reason, form2Reasons.teacher_reason);
 
   const commentsOnly = await one(`
     select public.adopt_final_combined_ai_candidate(
@@ -221,6 +230,22 @@ async function main() {
 
   const aiStill = await one(`select normalized_result->'form2'->'items'->0->>'score' as score from public.assessment_final_combined_ai_staging where id = '${STAGING}'`);
   assert.ok(aiStill.score);
+
+  await db.exec(`
+    update public.assessment_final_category_reviews
+    set status = 'completed', returned_at = now(), return_revoked_at = null
+    where category = 'form2'
+  `);
+  await db.exec(`select set_config('request.jwt.claim.sub', '${STUDENT}', false)`);
+  const form2Id = await one(`select id from public.assessment_final_category_reviews where category = 'form2'`);
+  const mine = await one(`select public.get_my_returned_final_category_review('${form2Id.id}', 'form2') as result`);
+  const review = (mine.result as { review?: Record<string, unknown> }).review ?? {};
+  assert.equal((mine.result as { ok: boolean }).ok, true);
+  assert.equal("itemRationales" in review, false);
+  assert.equal("privateNote" in review, false);
+  assert.ok(review.studentItemRationales);
+  assert.equal(JSON.stringify(review).includes("専用欄"), false);
+  assert.equal(JSON.stringify(review).includes("教員理由"), false);
 
   await db.close();
   console.log("0043 adoption comment local checks passed");

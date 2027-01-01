@@ -107,6 +107,7 @@ export async function saveFinalCategoryReviewAction(input: {
   materialId: string | null;
   rubricScores: unknown;
   itemRationales: unknown;
+  studentItemRationales?: unknown;
   overallComment: unknown;
   strengthsComment: unknown;
   nextStepsComment: unknown;
@@ -126,6 +127,7 @@ export async function saveFinalCategoryReviewAction(input: {
     p_material_id: input.materialId,
     p_rubric_scores: scores.scores,
     p_item_rationales: parseItemRationales(input.itemRationales),
+    p_student_item_rationales: parseItemRationales(input.studentItemRationales),
     p_overall_comment: sanitizeComment(input.overallComment),
     p_strengths_comment: sanitizeComment(input.strengthsComment),
     p_next_steps_comment: sanitizeComment(input.nextStepsComment),
@@ -245,6 +247,7 @@ export async function previewFinalCategoryReturnAction(input: {
   category: FinalCategoryKey;
   rubricScores?: unknown;
   itemRationales?: unknown;
+  studentItemRationales?: unknown;
   relatedScores?: unknown;
   overallComment: string;
   strengthsComment: string;
@@ -270,7 +273,7 @@ export async function previewFinalCategoryReturnAction(input: {
     preview: studentVisibleFormCategory({
       category: input.category,
       rubricScores: parseRubricScores(input.rubricScores),
-      itemRationales: parseItemRationales(input.itemRationales),
+      studentItemRationales: parseItemRationales(input.studentItemRationales),
       overallComment: input.overallComment,
       strengthsComment: input.strengthsComment,
       nextStepsComment: input.nextStepsComment,
@@ -522,7 +525,7 @@ export async function getStudentReturnedFinalCategoryReviewAction(input: {
     review: studentVisibleFormCategory({
       category: input.category as FinalFormCategoryKey,
       rubricScores: review.rubricScores,
-      itemRationales: review.itemRationales,
+      studentItemRationales: review.studentItemRationales,
       overallComment: String(review.overallComment ?? ""),
       strengthsComment: String(review.strengthsComment ?? ""),
       nextStepsComment: String(review.nextStepsComment ?? ""),

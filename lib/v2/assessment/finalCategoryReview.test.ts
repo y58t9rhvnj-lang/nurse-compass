@@ -38,9 +38,11 @@ assert.equal(
 const draft = emptyFormCategoryDraft();
 draft.rubricScores.information_gathering = 4;
 draft.itemRationales.information_gathering = "教員修正";
+draft.studentItemRationales.information_gathering = "学生向け理由";
 draft.adoptedSnapshot = {
   rubricScores: { ...draft.rubricScores, information_gathering: 3 },
   itemRationales: { ...draft.itemRationales, information_gathering: "AI理由" },
+  studentItemRationales: { information_gathering: "学生向け理由" },
 };
 assert.deepEqual(teacherModifiedFormKeys({ draft }), ["information_gathering"]);
 assert.equal(teacherModifiedRelatedLevel({ overallLevel: 4, adoptedLevel: 3 }), true);
@@ -48,7 +50,8 @@ assert.equal(teacherModifiedRelatedLevel({ overallLevel: 4, adoptedLevel: 3 }), 
 const visible = studentVisibleFormCategory({
   category: "summative",
   rubricScores: { information_gathering: 3 },
-  itemRationales: { information_gathering: "理由" },
+  studentItemRationales: { information_gathering: "学生向け理由" },
+  itemRationales: { information_gathering: "教員用AI原文" },
   overallComment: "総括",
   strengthsComment: "",
   nextStepsComment: "",
@@ -56,6 +59,8 @@ const visible = studentVisibleFormCategory({
   privateNote: "内部メモ",
 });
 assert.equal("privateNote" in visible, false);
+assert.equal("itemRationales" in visible, false);
+assert.equal(visible.studentItemRationales.information_gathering, "学生向け理由");
 assert.equal(visible.overallComment, "総括");
 
 const rd = studentVisibleRelatedDiagramCategory({

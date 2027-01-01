@@ -17,6 +17,13 @@ import {
   getStudentReturnedFinalCategoryReviewAction,
   listStudentReturnedFinalCategoryReviewsAction,
 } from "@/app/v2/actions/finalCategoryReview";
+import { FinalCategoryReturnView } from "@/components/v2/assessment/FinalCategoryReturnView";
+import {
+  FINAL_CATEGORY_LABELS,
+  type FinalCategoryKey,
+  type StudentVisibleFormCategory,
+  type StudentVisibleRelatedDiagram,
+} from "@/lib/v2/assessment/finalCategoryReview";
 import {
   RELATED_DIAGRAM_DIAGNOSTIC_KEYS,
   RELATED_DIAGRAM_OVERALL_LEVEL_LABEL,
@@ -70,7 +77,7 @@ export default function StudentFeedbackWorkspace({
     Array<{ reviewId: string; category: string; milestoneTitle: string; returnedAt: string }>
   >([]);
   const [finalSelected, setFinalSelected] = useState<string | null>(null);
-  const [finalDetail, setFinalDetail] = useState<Record<string, unknown> | null>(null);
+  const [finalDetail, setFinalDetail] = useState<StudentVisibleFormCategory | StudentVisibleRelatedDiagram | null>(null);
 
   const publishUnviewedCount = useCallback(
     (list: Array<{ reviewId: string }>) => {
@@ -195,7 +202,7 @@ export default function StudentFeedbackWorkspace({
           </p>
         ) : null}
 
-        {!loading && items.length === 0 && rdItems.length === 0 ? (
+        {!loading && items.length === 0 && rdItems.length === 0 && finalItems.length === 0 ? (
           <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-6 text-sm text-slate-600">
             まだ返却されたフィードバックはありません。
           </p>
@@ -458,20 +465,20 @@ export default function StudentFeedbackWorkspace({
                             reviewId: item.reviewId,
                             category: item.category,
                           }).then((res) => {
-                            setFinalDetail(res.ok ? (res.review as unknown as Record<string, unknown>) : null);
+                            setFinalDetail(res.ok ? res.review : null);
                           });
                         }
                       }}
                     >
                       <span className="text-sm font-medium text-slate-800">
-                        {item.milestoneTitle} ・ {item.category}
+                        {item.milestoneTitle} ・ {FINAL_CATEGORY_LABELS[item.category as FinalCategoryKey] ?? item.category}
                       </span>
                       <span className="text-xs text-slate-500">返却：{item.returnedAt}</span>
                     </button>
                     {open && finalDetail ? (
-                      <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800">
-                        {JSON.stringify(finalDetail, null, 2)}
-                      </pre>
+                      <div className="mt-2 rounded-xl border border-slate-200 bg-white p-4">
+                        <FinalCategoryReturnView review={finalDetail} />
+                      </div>
                     ) : null}
                   </li>
                 );

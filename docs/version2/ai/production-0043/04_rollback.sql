@@ -3,6 +3,7 @@ lock table public.assessment_final_combined_ai_adoptions, public.assessment_fina
 do $$ begin
 if exists(select 1 from public.assessment_final_combined_ai_adoptions where selection->>'version'='43')
 or exists(select 1 from public.assessment_final_related_diagram_reviews where adopted_snapshot is not null)
+or exists(select 1 from public.assessment_final_category_reviews where student_item_rationales <> '{}'::jsonb)
 then raise exception '0043 data exists; preserve schema'; end if;
 end $$;
 create or replace function public.adopt_final_combined_ai_candidate(
@@ -409,5 +410,97 @@ begin
 end;
 $$;
 drop function public.adopt_final_combined_ai_candidate(uuid,text,text,text[],text,boolean,jsonb);
+drop function if exists public.save_final_category_review(uuid, uuid, text, uuid, uuid, jsonb, jsonb, text, text, text, text, text, text, jsonb);
+create or replace function public.get_my_returned_final_category_review(
+  p_review_id uuid,
+  p_category text
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_role text;
+  v_org uuid;
+  v_form public.assessment_final_category_reviews%rowtype;
+  v_rd public.assessment_final_related_diagram_reviews%rowtype;
+  v_student uuid;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'error', 'unauthorized');
+  end if;
+  select role, organization_id into v_role, v_org
+  from public.profiles where id = v_uid and is_active = true;
+  if v_role is distinct from 'student' or v_org is null then
+    return jsonb_build_object('ok', false, 'error', 'unauthorized');
+  end if;
+
+  if p_category = 'related_diagram' then
+    select * into v_rd
+    from public.assessment_final_related_diagram_reviews
+    where id = p_review_id and organization_id = v_org
+      and status = 'completed'
+      and returned_at is not null
+      and return_revoked_at is null;
+    if not found then
+      return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    select coalesce(c.student_user_id, u.student_user_id) into v_student
+    from public.assessment_final_related_diagram_reviews r
+    left join public.assessment_final_related_diagram_captures c on c.id = r.capture_id
+    left join public.assessment_unsubmitted_evaluation_materials u on u.id = r.unsubmitted_material_id
+    where r.id = v_rd.id;
+    if v_student is distinct from v_uid then
+      return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    return jsonb_build_object(
+      'ok', true,
+      'review', jsonb_build_object(
+        'reviewId', v_rd.id,
+        'category', 'related_diagram',
+        'returnedAt', v_rd.returned_at,
+        'rubricScores', v_rd.rubric_scores,
+        'overallComment', v_rd.overall_comment,
+        'strengthsComment', v_rd.strengths_comment,
+        'nextStepsComment', v_rd.next_steps_comment,
+        'missingInformationComment', v_rd.missing_information_comment
+      )
+    );
+  end if;
+
+  select * into v_form
+  from public.assessment_final_category_reviews
+  where id = p_review_id
+    and organization_id = v_org
+    and student_user_id = v_uid
+    and category = p_category
+    and status = 'completed'
+    and returned_at is not null
+    and return_revoked_at is null;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'not_found');
+  end if;
+  return jsonb_build_object(
+    'ok', true,
+    'review', jsonb_build_object(
+      'reviewId', v_form.id,
+      'category', v_form.category,
+      'returnedAt', v_form.returned_at,
+      'rubricScores', v_form.rubric_scores,
+      'itemRationales', v_form.item_rationales,
+      'overallComment', v_form.overall_comment,
+      'strengthsComment', v_form.strengths_comment,
+      'nextStepsComment', v_form.next_steps_comment,
+      'missingInformationComment', v_form.missing_information_comment
+    )
+  );
+end;
+$$;
+revoke all on function public.get_my_returned_final_category_review(uuid, text) from public, anon;
+grant execute on function public.get_my_returned_final_category_review(uuid, text) to authenticated;
 alter table public.assessment_final_related_diagram_reviews drop column adopted_snapshot;
+alter table public.assessment_final_category_reviews drop column student_item_rationales;
 commit;

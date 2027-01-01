@@ -18,6 +18,7 @@ export type FinalCategoryReviewRecord = {
   unsubmittedMaterialId: string | null;
   rubricScores: ReturnType<typeof parseRubricScores>;
   itemRationales: ReturnType<typeof parseItemRationales>;
+  studentItemRationales: ReturnType<typeof parseItemRationales>;
   overallComment: string;
   strengthsComment: string;
   nextStepsComment: string;
@@ -62,6 +63,7 @@ export function mapCategoryReview(row: Record<string, unknown>): FinalCategoryRe
       typeof row.unsubmitted_material_id === "string" ? row.unsubmitted_material_id : null,
     rubricScores: parseRubricScores(row.rubric_scores),
     itemRationales: parseItemRationales(row.item_rationales),
+    studentItemRationales: parseItemRationales(row.student_item_rationales),
     overallComment: String(row.overall_comment ?? ""),
     strengthsComment: String(row.strengths_comment ?? ""),
     nextStepsComment: String(row.next_steps_comment ?? ""),
@@ -103,7 +105,7 @@ export async function listFinalCategoryReviewsForMilestone(
   const { data, error } = await supabase
     .from("assessment_final_category_reviews")
     .select(
-      "id, category, student_user_id, assessment_submission_id, unsubmitted_material_id, rubric_scores, item_rationales, overall_comment, strengths_comment, next_steps_comment, missing_information_comment, private_note, adopted_snapshot, status, returned_at, return_revoked_at, updated_at",
+      "id, category, student_user_id, assessment_submission_id, unsubmitted_material_id, rubric_scores, item_rationales, student_item_rationales, overall_comment, strengths_comment, next_steps_comment, missing_information_comment, private_note, adopted_snapshot, status, returned_at, return_revoked_at, updated_at",
     )
     .eq("organization_id", organizationId)
     .eq("assessment_milestone_id", milestoneId);
@@ -167,7 +169,7 @@ export async function loadStudentFinalCategoryBundle(
   let query = supabase
     .from("assessment_final_category_reviews")
     .select(
-      "id, category, student_user_id, assessment_submission_id, unsubmitted_material_id, rubric_scores, item_rationales, overall_comment, strengths_comment, next_steps_comment, missing_information_comment, private_note, adopted_snapshot, status, returned_at, return_revoked_at, updated_at",
+      "id, category, student_user_id, assessment_submission_id, unsubmitted_material_id, rubric_scores, item_rationales, student_item_rationales, overall_comment, strengths_comment, next_steps_comment, missing_information_comment, private_note, adopted_snapshot, status, returned_at, return_revoked_at, updated_at",
     )
     .eq("organization_id", input.organizationId)
     .eq("assessment_milestone_id", input.milestoneId)
