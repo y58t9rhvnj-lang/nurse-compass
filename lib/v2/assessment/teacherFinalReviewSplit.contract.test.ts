@@ -11,6 +11,9 @@ const pane = readFileSync("components/v2/assessment/FinalCombinedAiStudentPane.t
 const review = readFileSync("components/v2/assessment/TeacherAssessmentReviewPanel.tsx", "utf8");
 const diagram = readFileSync("components/v2/assessment/FinalRelatedDiagramPanel.tsx", "utf8");
 const actions = readFileSync("app/v2/actions/finalCombinedEvaluation.ts", "utf8");
+const workspace = readFileSync("components/v2/assessment/FinalCategoryWorkspace.tsx", "utf8");
+const studentReturn = readFileSync("components/v2/assessment/FinalCategoryReturnView.tsx", "utf8");
+const studentWorkspace = readFileSync("components/v2/assessment/StudentFeedbackWorkspace.tsx", "utf8");
 
 assert.match(page, /milestoneType === "final"/);
 assert.match(page, /flex h-dvh min-h-0 flex-col overflow-hidden/);
@@ -52,5 +55,12 @@ assert.match(actions, /getFinalCombinedAiCandidateForStudentAction/);
 assert.match(actions, /getUnsubmittedEvaluationMaterialViewAction/);
 assert.doesNotMatch(actions, /create table|alter table|drop table/i);
 assert.doesNotMatch(client, /autoFinalize|autoReturn/);
+assert.match(workspace, /未生成/);
+assert.match(workspace, /学生向け評価理由/);
+assert.match(workspace, /この学生の採用可能な評価を一括採用/);
+assert.doesNotMatch(workspace, /教員確認が必要/);
+assert.match(studentReturn, /if \(!body\.trim\(\)\) return null/);
+assert.doesNotMatch(studentReturn, /教員確認が必要|未生成/);
+assert.doesNotMatch(studentWorkspace, /教員確認が必要/);
 
 console.log("teacher final review split contract: ok");

@@ -25,6 +25,10 @@ const SUB = "20000000-0000-4000-8000-000000000001";
 const CAP = "30000000-0000-4000-8000-000000000001";
 const EXPORT = "60000000-0000-4000-8000-000000000001";
 const STAGING = "70000000-0000-4000-8000-000000000001";
+const STUDENT_B = "10000000-0000-4000-8000-000000000002";
+const SUB_B = "20000000-0000-4000-8000-000000000002";
+const CAP_B = "30000000-0000-4000-8000-000000000002";
+const STAGING_B = "70000000-0000-4000-8000-000000000002";
 
 async function main() {
   const db = new PGlite();
@@ -103,24 +107,28 @@ async function main() {
   await db.exec(readFileSync("supabase/migrations/0042_final_category_reviews_and_adoption.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/0043_adoption_comments.sql", "utf8"));
   await db.exec(`
-    insert into auth.users (id) values ('${TEACHER}'), ('${STUDENT}');
+    insert into auth.users (id) values ('${TEACHER}'), ('${STUDENT}'), ('${STUDENT_B}');
     insert into public.organizations (id) values ('${ORG}');
     insert into public.profiles (id, role, organization_id) values
       ('${TEACHER}', 'teacher', '${ORG}'),
-      ('${STUDENT}', 'student', '${ORG}');
+      ('${STUDENT}', 'student', '${ORG}'),
+      ('${STUDENT_B}', 'student', '${ORG}');
     insert into public.assessment_cycles (id, organization_id, title) values ('${CYCLE}', '${ORG}', 'cycle');
     insert into public.assessment_milestones (id, organization_id, assessment_cycle_id, milestone_type, title)
       values ('${MILESTONE}', '${ORG}', '${CYCLE}', 'final', '最終提出');
     insert into public.assessment_submissions (id, organization_id, assessment_milestone_id, assessment_cycle_id, student_user_id)
-      values ('${SUB}', '${ORG}', '${MILESTONE}', '${CYCLE}', '${STUDENT}');
+      values ('${SUB}', '${ORG}', '${MILESTONE}', '${CYCLE}', '${STUDENT}'),
+             ('${SUB_B}', '${ORG}', '${MILESTONE}', '${CYCLE}', '${STUDENT_B}');
     insert into public.assessment_final_combined_ai_exports (id, organization_id, assessment_milestone_id)
       values ('${EXPORT}', '${ORG}', '${MILESTONE}');
     insert into public.assessment_final_combined_ai_staging
       (id, organization_id, assessment_milestone_id, export_id, anonymous_eval_id, assessment_submission_id, unsubmitted_material_id, normalized_result)
-      values ('${STAGING}', '${ORG}', '${MILESTONE}', '${EXPORT}', 'eval_fictional', '${SUB}', null, '${resultJson}'::jsonb);
+      values ('${STAGING}', '${ORG}', '${MILESTONE}', '${EXPORT}', 'eval_fictional', '${SUB}', null, '${resultJson}'::jsonb),
+             ('${STAGING_B}', '${ORG}', '${MILESTONE}', '${EXPORT}', 'eval_fictional_b', '${SUB_B}', null, '${resultJson}'::jsonb);
     insert into public.assessment_final_related_diagram_captures
       (id, organization_id, assessment_submission_id, assessment_milestone_id, student_user_id)
-      values ('${CAP}', '${ORG}', '${SUB}', '${MILESTONE}', '${STUDENT}');
+      values ('${CAP}', '${ORG}', '${SUB}', '${MILESTONE}', '${STUDENT}'),
+             ('${CAP_B}', '${ORG}', '${SUB_B}', '${MILESTONE}', '${STUDENT_B}');
     insert into public.assessment_final_related_diagram_reviews
       (capture_id, organization_id, rubric_scores, overall_comment, status, updated_by)
       values ('${CAP}', '${ORG}', '{"overall_level":2}'::jsonb, '教員の既存コメント', 'draft', '${TEACHER}');
@@ -231,6 +239,64 @@ async function main() {
   const aiStill = await one(`select normalized_result->'form2'->'items'->0->>'score' as score from public.assessment_final_combined_ai_staging where id = '${STAGING}'`);
   assert.ok(aiStill.score);
 
+  const studentAdopt = await one(`
+    select public.adopt_final_combined_ai_candidate(
+      '${STAGING}', 'student', null, array[]::text[], 'fill_empty', false, '${feedbackJson}'::jsonb
+    ) as result
+  `);
+  assert.equal((studentAdopt.result as { ok: boolean }).ok, true);
+  const form2Protected = await one(`
+    select rubric_scores->>'information_gathering' as kept,
+           overall_comment, strengths_comment,
+           student_item_rationales->>'relating_information' as student_reason
+    from public.assessment_final_category_reviews where category = 'form2'
+  `);
+  assert.equal(form2Protected.kept, "5");
+  assert.equal(form2Protected.overall_comment, "教員の総合");
+  assert.equal(form2Protected.strengths_comment, "教員が直した良い点");
+  assert.ok(String(form2Protected.student_reason ?? "").length > 0);
+  const form3Adopted = await one(`
+    select rubric_scores->>'relating_information' as score,
+           student_item_rationales->>'relating_information' as student_reason,
+           overall_comment
+    from public.assessment_final_category_reviews where category = 'form3'
+  `);
+  assert.ok(form3Adopted.score);
+  assert.ok(String(form3Adopted.student_reason ?? "").length > 0);
+  assert.equal(form3Adopted.overall_comment, feedback.form3.overall_comment ?? "");
+  const relatedProtected = await one(`
+    select rubric_scores->>'overall_level' as level, overall_comment, adopted_level
+    from public.assessment_final_related_diagram_reviews
+  `);
+  assert.equal(relatedProtected.level, "2");
+  assert.equal(relatedProtected.overall_comment, "教員の既存コメント");
+  assert.equal(relatedProtected.adopted_level, null);
+
+  const emptyLevelAdopt = await one(`
+    select public.adopt_final_combined_ai_candidate(
+      '${STAGING_B}', 'student', null, array[]::text[], 'fill_empty', false, '${feedbackJson}'::jsonb
+    ) as result
+  `);
+  assert.equal((emptyLevelAdopt.result as { ok: boolean }).ok, true);
+  const filled = await one(`
+    select
+      (select rubric_scores->>'information_gathering' from public.assessment_final_category_reviews
+        where assessment_submission_id = '${SUB_B}' and category = 'form2') as form2_score,
+      (select student_item_rationales->>'relating_information' from public.assessment_final_category_reviews
+        where assessment_submission_id = '${SUB_B}' and category = 'form2') as form2_student_reason,
+      (select overall_comment from public.assessment_final_category_reviews
+        where assessment_submission_id = '${SUB_B}' and category = 'form2') as form2_overall,
+      (select rubric_scores->>'overall_level' from public.assessment_final_related_diagram_reviews
+        where capture_id = '${CAP_B}') as level,
+      (select adopted_level::text from public.assessment_final_related_diagram_reviews
+        where capture_id = '${CAP_B}') as adopted_level
+  `);
+  assert.ok(filled.form2_score);
+  assert.ok(String(filled.form2_student_reason ?? "").length > 0);
+  assert.equal(filled.form2_overall, feedback.form2.overall_comment ?? "");
+  assert.equal(filled.level, "4");
+  assert.equal(filled.adopted_level, "4");
+
   await db.exec(`
     update public.assessment_final_category_reviews
     set status = 'completed', returned_at = now(), return_revoked_at = null
@@ -246,6 +312,62 @@ async function main() {
   assert.ok(review.studentItemRationales);
   assert.equal(JSON.stringify(review).includes("専用欄"), false);
   assert.equal(JSON.stringify(review).includes("教員理由"), false);
+
+  await db.exec(`select set_config('request.jwt.claim.sub', '${TEACHER}', false)`);
+  const emptyDraft = await one(`
+    select public.save_final_category_review(
+      '${MILESTONE}', '${STUDENT}', 'form3', '${SUB}', null,
+      '{"information_gathering":4,"relating_information":4}'::jsonb,
+      '{"information_gathering":"教員理由"}'::jsonb,
+      '', '', '', '', '', 'draft',
+      '{"information_gathering":"学生向け理由"}'::jsonb
+    ) as result
+  `);
+  assert.equal((emptyDraft.result as { ok: boolean }).ok, true);
+  const emptyComplete = await one(`
+    select public.save_final_category_review(
+      '${MILESTONE}', '${STUDENT}', 'form3', '${SUB}', null,
+      '{"information_gathering":4,"relating_information":4}'::jsonb,
+      '{"information_gathering":"教員理由"}'::jsonb,
+      '', '', '', '', '', 'completed',
+      '{"information_gathering":"学生向け理由"}'::jsonb
+    ) as result
+  `);
+  assert.equal((emptyComplete.result as { ok: boolean }).ok, true);
+  const form3Id = await one(`select id from public.assessment_final_category_reviews where category = 'form3'`);
+  const returnedEmpty = await one(`select public.return_final_category_review('${form3Id.id}') as result`);
+  assert.equal((returnedEmpty.result as { ok: boolean }).ok, true);
+  await db.exec(`select set_config('request.jwt.claim.sub', '${STUDENT}', false)`);
+  const emptyMine = await one(`select public.get_my_returned_final_category_review('${form3Id.id}', 'form3') as result`);
+  const emptyReview = (emptyMine.result as { review?: Record<string, unknown> }).review ?? {};
+  assert.equal((emptyMine.result as { ok: boolean }).ok, true);
+  assert.equal(emptyReview.overallComment, "");
+  assert.equal(emptyReview.strengthsComment, "");
+  assert.equal(emptyReview.nextStepsComment, "");
+  assert.equal(emptyReview.missingInformationComment, "");
+  assert.equal("itemRationales" in emptyReview, false);
+
+  await db.exec(`select set_config('request.jwt.claim.sub', '${TEACHER}', false)`);
+  const legacySave = await one(`
+    select public.save_final_category_review(
+      '${MILESTONE}', '${STUDENT}', 'summative', '${SUB}', null,
+      '{"information_gathering":3}'::jsonb, '{}'::jsonb,
+      '', '', '', '', '', 'draft'
+    ) as result
+  `);
+  assert.equal((legacySave.result as { ok: boolean }).ok, true);
+
+  const relatedEmpty = await one(`
+    select public.save_final_related_diagram_review_target(
+      '${CAP}', null,
+      '{"rd1_form3_continuity":3,"rd2_relation_validity":3,"rd3_cross_pattern_integration":3,"rd4_nursing_problem_focus":3,"overall_level":2}'::jsonb,
+      '', '', '', '', '', 'completed'
+    ) as result
+  `);
+  assert.equal((relatedEmpty.result as { ok: boolean }).ok, true);
+  const relatedId = await one(`select id from public.assessment_final_related_diagram_reviews where capture_id = '${CAP}'`);
+  const relatedReturned = await one(`select public.return_final_related_diagram_review('${relatedId.id}') as result`);
+  assert.equal((relatedReturned.result as { ok: boolean }).ok, true);
 
   await db.close();
   console.log("0043 adoption comment local checks passed");

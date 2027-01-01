@@ -8,7 +8,7 @@
 - 架空操作試験は Node 24、tsx、esbuild、@electric-sql/pglite、playwright、@sparticuz/chromium、postcss、@tailwindcss/postcss を用いた。Linuxでプロジェクト直下から `node --conditions=react-server --import tsx scripts/v2/check0043.mjs` を実行。MacではLinux用Chromiumの代わりにPlaywrightのChromiumを用意し、起動引数を省く。
 - 通信部分はローカルのテスト用接続に差し替え、実際のReact部品からPGliteの採用・保存・取消関数を呼ぶ。実機Safari、Supabaseの認証・REST、アプリ全体の結合は別途確認する。
 - AI判定理由の原文は教員確認用の `item_rationales` に残す。学生へ返す理由は `student_item_rationales` に分け、学生返却RPCは教員用理由を返さない。
-- 学生向けコメントは区分内の記述から作り、点数では振り分けない。不自然な定型文は使わない。適切な文が作れない欄は空欄とし、教員確認が必要と表示する。
+- 学生向けコメントは区分内の記述から作り、点数では振り分けない。不自然な定型文は使わない。対象が分からない文は、同一区分の判定理由から特定できるときだけ具体化する。特定できない欄は空欄とし、教員画面では未生成と表示する。4コメントは任意で、空欄のまま下書き保存・確定・返却できる。学生画面では空欄のコメント項目を出さない。
 - 初期設定は空欄のみ。入力済みの置換は中央の確認画面で差分を確認して選択する。関連図の既存Levelを残す場合は「コメントだけ採用」を使う。確定と返却は別操作。
 
 ## 承認後の手順

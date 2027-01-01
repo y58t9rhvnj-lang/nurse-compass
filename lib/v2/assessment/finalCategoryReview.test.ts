@@ -4,6 +4,8 @@
  */
 import assert from "node:assert/strict";
 import {
+  canCompleteFormCategory,
+  canCompleteRelatedDiagramCategory,
   categoryProgressStatus,
   emptyFormCategoryDraft,
   studentVisibleFormCategory,
@@ -73,5 +75,25 @@ const rd = studentVisibleRelatedDiagramCategory({
 });
 assert.equal("privateNote" in rd, false);
 assert.equal(rd.scores.overall_level, 3);
+assert.equal(visible.strengthsComment, "");
+assert.equal(visible.nextStepsComment, "");
+assert.equal(visible.missingInformationComment, "");
+assert.equal(
+  canCompleteFormCategory({
+    overallComment: "",
+    rubricScores: { information_gathering: 3 },
+  }),
+  true,
+);
+assert.equal(
+  canCompleteRelatedDiagramCategory({
+    rd1_form3_continuity: 3,
+    rd2_relation_validity: 3,
+    rd3_cross_pattern_integration: 3,
+    rd4_nursing_problem_focus: 3,
+    overall_level: 3,
+  }).ok,
+  true,
+);
 
 console.log("final category review helpers: ok");

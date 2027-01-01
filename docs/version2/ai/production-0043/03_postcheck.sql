@@ -28,6 +28,7 @@ with checks as (
   union all select 90,'コメント取消','true',(position('strengths_comment' in pg_get_functiondef('public.cancel_final_combined_ai_adoption(uuid)'::regprocedure)) > 0)::text
   union all select 91,'学生向け評価理由列','true',exists(select from information_schema.columns where table_schema='public' and table_name='assessment_final_category_reviews' and column_name='student_item_rationales')::text
   union all select 92,'学生向け保存関数','true',(to_regprocedure('public.save_final_category_review(uuid,uuid,text,uuid,uuid,jsonb,jsonb,text,text,text,text,text,text,jsonb)') is not null)::text
+  union all select 95,'0042保存関数互換','true',(to_regprocedure('public.save_final_category_review(uuid,uuid,text,uuid,uuid,jsonb,jsonb,text,text,text,text,text,text)') is not null)::text
   union all select 93,'学生返却の教員理由','false',(position('itemRationales' in pg_get_functiondef('public.get_my_returned_final_category_review(uuid,text)'::regprocedure)) > 0)::text
   union all select 94,'学生返却の学生向け理由','true',(position('studentItemRationales' in pg_get_functiondef('public.get_my_returned_final_category_review(uuid,text)'::regprocedure)) > 0)::text
   union all select 100,'区分評価','記録',count(*)::text from public.assessment_final_category_reviews

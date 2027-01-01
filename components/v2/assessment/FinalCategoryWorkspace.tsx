@@ -255,9 +255,15 @@ export default function FinalCategoryWorkspace({
       if (section?.status !== "saved" || !label || !/^[1-5]$/.test(label)) continue;
       const old = row.beforeScore;
       const reason = feedback.reasons[row.category]?.[row.key] ?? "";
-      if (!replace && (old != null || row.beforeRationale || draft.adoptedSnapshot?.rubricScores[row.key] != null)) continue;
-      const before = [old,row.beforeRationale].filter(Boolean).join("　");
-      add(row.category,row.key,row.label,before,[label,reason].filter(Boolean).join("　"));
+      const studentReason = feedback.studentReasons[row.category]?.[row.key] ?? "";
+      const currentStudent = (draft.studentItemRationales[row.key] ?? "").trim();
+      if (replace || (old == null && !row.beforeRationale && draft.adoptedSnapshot?.rubricScores[row.key] == null)) {
+        const before = [old,row.beforeRationale].filter(Boolean).join("　");
+        add(row.category,row.key,row.label,before,[label,reason].filter(Boolean).join("　"));
+      }
+      if (studentReason) {
+        add(row.category,row.key+"-student",row.label+"の学生向け評価理由",currentStudent,studentReason);
+      }
     }
     if (plan.levelChange && related.status === "draft" && (!related.returnedAt || related.returnRevokedAt)
         && aiView?.relatedDiagram.status === "saved" && /^[1-5]$/.test(aiView.relatedDiagram.levelLabel)) {
@@ -622,7 +628,7 @@ export default function FinalCategoryWorkspace({
             <p className="bg-emerald-50 p-1">採用後　{row.after}</p>
           </div>)}
           {!changes.length && <p>変更対象がありません。</p>}
-          {!!missing.length && <p className="text-sm text-amber-900">教員確認が必要　{missing.join("、")}</p>}
+          {!!missing.length && <p className="text-sm text-amber-900">未生成　{missing.join("、")}</p>}
           <div className="sticky bottom-0 flex flex-wrap gap-2 bg-white py-2">
             <button type="button" disabled={busy || !changes.length} className="min-h-11 rounded-lg bg-slate-900 px-4 text-white disabled:opacity-40"
               onClick={()=>void confirmAdopt()}>{replace ? "確認して置き換える" : "空欄だけ採用する"}</button>
@@ -713,8 +719,8 @@ function FormCategoryEditor({
             <p className="text-sm font-medium text-slate-800">
               {ASSESSMENT_RUBRIC_LABELS[key]}
               {draft.adoptedSnapshot?.rubricScores[key] != null && !modified.has(key) && " ・AI採用済み"}
-              {draft.adoptedSnapshot?.rubricScores[key] != null && !draft.itemRationales[key] && <span className="text-amber-800"> 教員用理由は確認が必要</span>}
-              {!draft.studentItemRationales[key] && <span className="text-amber-800"> 学生向け理由は教員確認が必要</span>}
+              {draft.adoptedSnapshot?.rubricScores[key] != null && !draft.itemRationales[key] && <span className="text-amber-800"> 教員用理由は未生成</span>}
+              {!draft.studentItemRationales[key] && <span className="text-amber-800"> 学生向け理由は未生成</span>}
               {modified.has(key) ? <span className="ml-2 text-xs text-amber-800">教員修正</span> : null}
             </p>
             {stagingId ? (
@@ -857,7 +863,7 @@ function CommentFields({
         const same = saved !== undefined && value === saved;
         return <label key={k} data-field={k} data-adopted={same} className="block text-sm">
           {fields[k]}　{same ? "AI採用済み" : saved !== undefined ? "教員修正" : ""}
-          {!value.trim() ? <span className="ml-2 text-xs text-amber-800">教員確認が必要</span> : null}
+          {!value.trim() ? <span className="ml-2 text-xs text-amber-800">未生成</span> : null}
           <textarea className={"mt-1 min-h-24 w-full rounded-lg border border-slate-300 p-2 text-sm "+(same?"bg-emerald-50":"bg-white")}
             value={value} placeholder={fields[k]} onChange={e=>onChange({[props[k]]:e.target.value})}/>
         </label>;
