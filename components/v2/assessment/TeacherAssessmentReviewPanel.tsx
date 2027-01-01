@@ -79,10 +79,13 @@ type Props = {
   listNavRequestId?: number;
   /** overlay: 従来の開閉パネル。embedded: 最終提出の常時分割 */
   layout?: "overlay" | "embedded";
-  /** 旧AI評価を初期状態で折りたたむ */
+  /** 旧AI評価を初期状態で折りたたむ。学生別画面では非表示にする */
   collapseLegacyAi?: boolean;
+  hideLegacyAi?: boolean;
   /** 概要以外では教員の正式評価入力を隠す（状態は保持） */
   teacherFormVisible?: boolean;
+  /** 既存の提出評価を閲覧のみで保全する */
+  preserveReadOnly?: boolean;
 };
 
 type SaveState =
@@ -286,7 +289,9 @@ export default function TeacherAssessmentReviewPanel({
   listNavRequestId = 0,
   layout = "overlay",
   collapseLegacyAi = false,
+  hideLegacyAi = true,
   teacherFormVisible = true,
+  preserveReadOnly = false,
 }: Props) {
   const embedded = layout === "embedded";
   const [review, setReview] = useState<AssessmentReviewRow | null>(null);
@@ -327,7 +332,7 @@ export default function TeacherAssessmentReviewPanel({
   // 分割表示時は body/祖先スクロールをロックしない（未計測時もロックしない）
   useBodyScrollLock(panelOpen && !embedded && isSplitReview === false, rootRef);
 
-  const readOnly = review?.status === "completed";
+  const readOnly = preserveReadOnly || review?.status === "completed";
   const currentlyReturned = Boolean(
     review && isAssessmentReviewCurrentlyReturned(review),
   );
@@ -850,8 +855,15 @@ export default function TeacherAssessmentReviewPanel({
     executePendingNav(nav);
   };
 
+  const preserveBanner = preserveReadOnly ? (
+    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+      <p className="font-semibold">保全中の提出評価</p>
+      <p className="mt-1">この内容は閲覧のみです。新しい最終総括へは転記しません。</p>
+    </div>
+  ) : null;
+
   const completedBanner =
-    readOnly && review ? (
+    readOnly && review && !preserveReadOnly ? (
       <div
         className={`rounded-lg border px-3 py-2 text-xs ${
           currentlyReturned
@@ -970,7 +982,7 @@ export default function TeacherAssessmentReviewPanel({
     </p>
   ) : (
     <>
-      {collapseLegacyAi ? (
+      {hideLegacyAi ? null : collapseLegacyAi ? (
         <details className="mb-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
           <summary className="cursor-pointer select-none text-sm font-medium text-slate-700">
             旧AI評価
@@ -1116,7 +1128,7 @@ export default function TeacherAssessmentReviewPanel({
           </button>
         </div>
       ) : null}
-      {candidate && readOnly && !currentlyReturned ? (
+      {candidate && readOnly && !preserveReadOnly && !currentlyReturned ? (
         <button
           type="button"
           disabled={pending}
@@ -1126,7 +1138,7 @@ export default function TeacherAssessmentReviewPanel({
           学生へ返却
         </button>
       ) : null}
-      {candidate && readOnly && currentlyReturned ? (
+      {candidate && readOnly && !preserveReadOnly && currentlyReturned ? (
         <button
           type="button"
           disabled={pending}
@@ -1139,7 +1151,7 @@ export default function TeacherAssessmentReviewPanel({
           返却を取り消す
         </button>
       ) : null}
-      {candidate && readOnly && !currentlyReturned ? (
+      {candidate && readOnly && !preserveReadOnly && !currentlyReturned ? (
         <button
           type="button"
           disabled={pending}
@@ -1449,7 +1461,8 @@ export default function TeacherAssessmentReviewPanel({
                 回提出に対して記録されます。
               </p>
             ) : null}
-            {candidate && readOnly ? completedBanner : null}
+            {preserveBanner}
+            {candidate && readOnly && !preserveReadOnly ? completedBanner : null}
           </div>
 
           <div

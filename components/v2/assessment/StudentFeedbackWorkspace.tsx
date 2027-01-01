@@ -14,6 +14,10 @@ import {
   type StudentReturnedRelatedDiagramReviewListItem,
 } from "@/app/v2/actions/relatedDiagramStudentFeedback";
 import {
+  getStudentReturnedFinalCategoryReviewAction,
+  listStudentReturnedFinalCategoryReviewsAction,
+} from "@/app/v2/actions/finalCategoryReview";
+import {
   RELATED_DIAGRAM_DIAGNOSTIC_KEYS,
   RELATED_DIAGRAM_OVERALL_LEVEL_LABEL,
   RELATED_DIAGRAM_RUBRIC_LABELS,
@@ -62,6 +66,11 @@ export default function StudentFeedbackWorkspace({
   const [rdSelectedId, setRdSelectedId] = useState<string | null>(null);
   const [rdDetail, setRdDetail] =
     useState<StudentReturnedRelatedDiagramReviewDetail | null>(null);
+  const [finalItems, setFinalItems] = useState<
+    Array<{ reviewId: string; category: string; milestoneTitle: string; returnedAt: string }>
+  >([]);
+  const [finalSelected, setFinalSelected] = useState<string | null>(null);
+  const [finalDetail, setFinalDetail] = useState<Record<string, unknown> | null>(null);
 
   const publishUnviewedCount = useCallback(
     (list: Array<{ reviewId: string }>) => {
@@ -93,6 +102,8 @@ export default function StudentFeedbackWorkspace({
     )();
     const rdList = rdRes.ok ? rdRes.items : [];
     setRdItems(rdList);
+    const finalRes = await listStudentReturnedFinalCategoryReviewsAction();
+    setFinalItems(finalRes.ok ? finalRes.items : []);
     setLoading(false);
     publishUnviewedCount([
       ...form2Items,
@@ -421,6 +432,46 @@ export default function StudentFeedbackWorkspace({
                           />
                         ) : null}
                       </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
+        {finalItems.length > 0 ? (
+          <section className="mt-6 space-y-2">
+            <h2 className="text-sm font-semibold text-slate-800">最終提出の区分評価</h2>
+            <ul className="space-y-2">
+              {finalItems.map((item) => {
+                const open = finalSelected === `${item.category}:${item.reviewId}`;
+                return (
+                  <li key={`${item.category}:${item.reviewId}`}>
+                    <button
+                      type="button"
+                      className="flex min-h-11 w-full flex-col items-start rounded-xl border border-slate-200 bg-white px-4 py-3 text-left"
+                      onClick={() => {
+                        const key = `${item.category}:${item.reviewId}`;
+                        setFinalSelected(open ? null : key);
+                        if (!open) {
+                          void getStudentReturnedFinalCategoryReviewAction({
+                            reviewId: item.reviewId,
+                            category: item.category,
+                          }).then((res) => {
+                            setFinalDetail(res.ok ? (res.review as unknown as Record<string, unknown>) : null);
+                          });
+                        }
+                      }}
+                    >
+                      <span className="text-sm font-medium text-slate-800">
+                        {item.milestoneTitle} ・ {item.category}
+                      </span>
+                      <span className="text-xs text-slate-500">返却：{item.returnedAt}</span>
+                    </button>
+                    {open && finalDetail ? (
+                      <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800">
+                        {JSON.stringify(finalDetail, null, 2)}
+                      </pre>
                     ) : null}
                   </li>
                 );

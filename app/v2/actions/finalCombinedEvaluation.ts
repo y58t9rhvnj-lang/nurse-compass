@@ -582,6 +582,7 @@ export async function getFinalCombinedAiCandidateForStudentAction(
       disposition: data.disposition as string,
       teacherNote: typeof data.teacher_note === "string" ? data.teacher_note : "",
       view: buildCombinedAiStudentView(data.normalized_result),
+      result: data.normalized_result,
     },
   };
 }
@@ -624,6 +625,7 @@ export async function getUnsubmittedEvaluationMaterialViewAction(
     return {
       ok: true as const,
       captured: false as const,
+      materialId: null,
       view: emptyUnsubmittedMaterialDisplay(),
     };
   }
@@ -641,6 +643,7 @@ export async function getUnsubmittedEvaluationMaterialViewAction(
   return {
     ok: true as const,
     captured: true as const,
+    materialId: row.id as string,
     view: buildUnsubmittedMaterialDisplay({
       capturedAt: row.captured_at,
       caseId: row.case_id,

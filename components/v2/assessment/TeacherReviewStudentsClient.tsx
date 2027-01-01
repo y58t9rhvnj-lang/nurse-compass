@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -14,6 +14,14 @@ import {
   type BulkApproveLateItemResult,
 } from "@/app/v2/actions/assessmentLateReview";
 import { listTeacherStudentSubmissionRowsAction } from "@/app/v2/actions/assessmentReviews";
+import { listFinalCategoryProgressAction } from "@/app/v2/actions/finalCategoryReview";
+import {
+  FINAL_CATEGORY_KEYS,
+  FINAL_CATEGORY_LABELS,
+  FINAL_CATEGORY_PROGRESS_LABELS,
+  type FinalCategoryKey,
+  type FinalCategoryProgressStatus,
+} from "@/lib/v2/assessment/finalCategoryReview";
 import type {
   TeacherReviewMilestoneSummary,
   TeacherStudentSubmissionRow,
@@ -212,6 +220,22 @@ export default function TeacherReviewStudentsClient({
   const [bulkOpSummary, setBulkOpSummary] = useState<BulkOpSummary | null>(null);
   const [bulkError, setBulkError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [categoryProgress, setCategoryProgress] = useState<
+    Record<string, Record<FinalCategoryKey, FinalCategoryProgressStatus>>
+  >({});
+  const [categoryTotals, setCategoryTotals] = useState<{
+    targetCount: number;
+    byCategory: Record<FinalCategoryKey, Record<FinalCategoryProgressStatus, number>>;
+  } | null>(null);
+
+  useEffect(() => {
+    if (milestone.milestoneType !== "final") return;
+    void listFinalCategoryProgressAction(milestone.milestoneId).then((res) => {
+      if (!res.ok) return;
+      setCategoryProgress(res.byStudent);
+      setCategoryTotals(res.totals);
+    });
+  }, [milestone.milestoneId, milestone.milestoneType]);
 
   const visible = useMemo(() => {
     const filtered = dedupeByStudentId(rows).filter((r) =>
@@ -561,6 +585,21 @@ export default function TeacherReviewStudentsClient({
         <div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-950 sm:text-sm">
           現在、対象学生は組織内の有効学生全員で集計しています。
         </div>
+        {milestone.milestoneType === "final" && categoryTotals ? (
+          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
+            評価対象 {categoryTotals.targetCount}名の進捗
+            {FINAL_CATEGORY_KEYS.map((category) => (
+              <p key={category} className="mt-1">
+                {FINAL_CATEGORY_LABELS[category]}：
+                未確認 {categoryTotals.byCategory[category].unconfirmed} ・
+                下書き {categoryTotals.byCategory[category].draft} ・
+                確定 {categoryTotals.byCategory[category].completed} ・
+                返却済み {categoryTotals.byCategory[category].returned} ・
+                評価不能 {categoryTotals.byCategory[category].unevaluable}
+              </p>
+            ))}
+          </div>
+        ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
           {FILTERS.map((f) => (
@@ -689,6 +728,14 @@ export default function TeacherReviewStudentsClient({
               <th className="bg-white px-3 py-3">判定</th>
               <th className="bg-white px-3 py-3">確認</th>
               <th className="bg-white px-3 py-3">評価</th>
+              {milestone.milestoneType === "final" ? (
+                <>
+                  <th className="bg-white px-3 py-3">様式2</th>
+                  <th className="bg-white px-3 py-3">様式3</th>
+                  <th className="bg-white px-3 py-3">関連図</th>
+                  <th className="bg-white px-3 py-3">最終総括</th>
+                </>
+              ) : null}
             </tr>
           </thead>
           <tbody>
@@ -805,6 +852,16 @@ export default function TeacherReviewStudentsClient({
                       ) : null}
                     </div>
                   </td>
+                  {milestone.milestoneType === "final"
+                    ? FINAL_CATEGORY_KEYS.map((category) => (
+                        <td key={category} className="px-3 py-3 text-xs">
+                          {FINAL_CATEGORY_PROGRESS_LABELS[
+                            categoryProgress[row.student.id]?.[category] ??
+                              (row.isUnsubmitted ? "unevaluable" : "unconfirmed")
+                          ]}
+                        </td>
+                      ))
+                    : null}
                 </tr>
               );
             })}

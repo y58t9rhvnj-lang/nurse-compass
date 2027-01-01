@@ -42,13 +42,12 @@ import {
 import { TeacherTimingDisplayBlock } from "@/components/v2/assessment/TeacherTimingDisplayBlock";
 import LateSubmissionReviewActions from "@/components/v2/assessment/LateSubmissionReviewActions";
 import TeacherAssessmentReviewPanel from "@/components/v2/assessment/TeacherAssessmentReviewPanel";
-import TeacherAiExportDialog from "@/components/v2/assessment/TeacherAiExportDialog";
-import TeacherAiEvaluationImportDialog from "@/components/v2/assessment/TeacherAiEvaluationImportDialog";
 import FinalRelatedDiagramPanel from "@/components/v2/assessment/FinalRelatedDiagramPanel";
 import UnsubmittedEvaluationMaterialPanel from "@/components/v2/assessment/UnsubmittedEvaluationMaterialPanel";
 import FinalCombinedAiStudentPane, {
   type FinalReviewTabKey,
 } from "@/components/v2/assessment/FinalCombinedAiStudentPane";
+import FinalCategoryWorkspace from "@/components/v2/assessment/FinalCategoryWorkspace";
 import FinalReviewStudentNav from "@/components/v2/assessment/FinalReviewStudentNav";
 import RelatedDiagramSubmissionViewer from "@/components/v2/relatedDiagram/RelatedDiagramSubmissionViewer";
 import {
@@ -203,6 +202,9 @@ export default function TeacherReviewStudentDetailClient({
     string | null
   >(null);
   const [combinedAiView, setCombinedAiView] = useState<CombinedAiStudentView | null>(null);
+  const [combinedAiResult, setCombinedAiResult] = useState<unknown>(null);
+  const [combinedAiStagingId, setCombinedAiStagingId] = useState<string | null>(null);
+  const [unsubmittedMaterialId, setUnsubmittedMaterialId] = useState<string | null>(null);
   const [combinedAiLoading, setCombinedAiLoading] = useState(
     initial.milestone.milestoneType === "final",
   );
@@ -243,9 +245,12 @@ export default function TeacherReviewStudentDetailClient({
 
   const clearStudentEvaluation = useCallback(() => {
     setCombinedAiView(null);
+    setCombinedAiResult(null);
+    setCombinedAiStagingId(null);
     setCombinedAiError(null);
     setCombinedAiLoading(true);
     setUnsubmittedView(null);
+    setUnsubmittedMaterialId(null);
     setReviewDirty(false);
   }, []);
 
@@ -328,6 +333,8 @@ export default function TeacherReviewStudentDetailClient({
         return;
       }
       setCombinedAiView(result.found ? result.candidate.view : null);
+      setCombinedAiResult(result.found ? result.candidate.result : null);
+      setCombinedAiStagingId(result.found ? result.candidate.id : null);
     });
     return () => {
       cancelled = true;
@@ -348,6 +355,7 @@ export default function TeacherReviewStudentDetailClient({
         return;
       }
       setUnsubmittedView(result.view);
+      setUnsubmittedMaterialId(result.captured ? result.materialId : null);
     });
     return () => {
       cancelled = true;
@@ -886,25 +894,7 @@ export default function TeacherReviewStudentDetailClient({
     </div>
   );
 
-  const exportImportBlock = viewingSubmissionId ? (
-    <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-      <summary className="cursor-pointer select-none text-sm font-medium text-slate-700">
-        旧AI評価の書き出しと取込
-      </summary>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <TeacherAiExportDialog
-          mode={{
-            kind: "submission",
-            milestoneId,
-            studentId,
-            submissionId: viewingSubmissionId,
-          }}
-          buttonLabel="この提出をAI解析用エクスポート"
-        />
-        <TeacherAiEvaluationImportDialog buttonLabel="AI評価結果を取込" />
-      </div>
-    </details>
-  ) : null;
+  const exportImportBlock = null;
 
   if (isFinal) {
     return (
@@ -990,40 +980,62 @@ export default function TeacherReviewStudentDetailClient({
                   error={combinedAiError}
                   view={combinedAiView}
                 />
-                {history.length > 0 ? (
+                {history.length > 0 || unsubmittedMaterialId ? (
                   <>
-                    {exportImportBlock}
-                    <TeacherAssessmentReviewPanel
-                      key={`review-${studentId}`}
-                      milestoneId={milestoneId}
-                      milestoneTitle={milestone.title}
-                      milestoneDeadlineAt={milestone.deadlineAt}
-                      studentId={studentId}
-                      studentDisplayName={student.displayName}
-                      candidate={candidateInfo}
-                      viewingSubmissionId={viewingSubmissionId}
-                      open
-                      onOpenChange={onOpenChange}
-                      studentIdsOrdered={studentIdsOrdered}
-                      onNavigateStudent={onNavigateStudent}
-                      onNavigateList={onNavigateList}
-                      onDirtyChange={setReviewDirty}
-                      listNavRequestId={listNavRequestId}
-                      layout="embedded"
-                      collapseLegacyAi
-                      teacherFormVisible={tab === "overview"}
-                    />
+                    {tab === "overview" && history.length > 0 ? (
+                      <details className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+                        <summary className="cursor-pointer select-none text-sm font-medium text-amber-950">
+                          既存の提出評価（保全）
+                        </summary>
+                        <p className="mt-2 text-xs text-amber-950">
+                          以前の教員評価下書きはここに残します。新しい最終総括へは自動転記しません。
+                        </p>
+                        <TeacherAssessmentReviewPanel
+                          key={`legacy-review-${studentId}`}
+                          milestoneId={milestoneId}
+                          milestoneTitle={milestone.title}
+                          milestoneDeadlineAt={milestone.deadlineAt}
+                          studentId={studentId}
+                          studentDisplayName={student.displayName}
+                          candidate={candidateInfo}
+                          viewingSubmissionId={viewingSubmissionId}
+                          open
+                          onOpenChange={onOpenChange}
+                          studentIdsOrdered={studentIdsOrdered}
+                          onNavigateStudent={onNavigateStudent}
+                          onNavigateList={onNavigateList}
+                          onDirtyChange={setReviewDirty}
+                          listNavRequestId={listNavRequestId}
+                          layout="embedded"
+                          collapseLegacyAi
+                          teacherFormVisible
+                          preserveReadOnly
+                        />
+                      </details>
+                    ) : null}
                     {tab === "related-diagram" && viewingSubmissionId ? (
                       <FinalRelatedDiagramPanel
                         key={`rd-review-${studentId}-${viewingSubmissionId}`}
                         submissionId={viewingSubmissionId}
-                        pane="review"
+                        pane="submission"
                       />
                     ) : null}
+                    <FinalCategoryWorkspace
+                      key={`category-${studentId}`}
+                      milestoneId={milestoneId}
+                      studentId={studentId}
+                      submissionId={viewingSubmissionId}
+                      materialId={unsubmittedMaterialId}
+                      stagingId={combinedAiStagingId}
+                      tab={tab}
+                      aiView={combinedAiView}
+                      aiResult={combinedAiResult}
+                      materialMissing={history.length === 0 && !unsubmittedMaterialId}
+                    />
                   </>
                 ) : (
                   <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-600">
-                    未提出のため、教員の正式評価・確定・返却の対象提出はありません。提出記録は作成しません。
+                    未提出のため、教員の正式評価・確定・返却の対象提出はありません。提出記録は作成しません。未保存資料は評価不能です。
                   </p>
                 )}
               </div>
@@ -1092,20 +1104,7 @@ export default function TeacherReviewStudentDetailClient({
             </span>
           )}
         </div>
-        {viewingSubmissionId ? (
-          <div className="mt-3 flex flex-wrap gap-2">
-            <TeacherAiExportDialog
-              mode={{
-                kind: "submission",
-                milestoneId,
-                studentId,
-                submissionId: viewingSubmissionId,
-              }}
-              buttonLabel="この提出をAI解析用エクスポート"
-            />
-            <TeacherAiEvaluationImportDialog buttonLabel="AI評価結果を取込" />
-          </div>
-        ) : null}
+        {null}
       </header>
 
       {candidateChangeNotice ? (

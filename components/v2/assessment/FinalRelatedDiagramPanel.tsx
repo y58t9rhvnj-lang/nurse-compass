@@ -249,30 +249,7 @@ export default function FinalRelatedDiagramPanel({
                   ))}
                 </ul>
               ) : null}
-              <details className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-                <summary className="cursor-pointer select-none text-sm font-medium text-slate-700">
-                  旧AI評価の書き出しと取込
-                </summary>
-                <div className="mt-3 space-y-2">
-                  <button type="button" className="h-11 rounded-lg border border-slate-300 px-4 text-sm" disabled={busy} onClick={() => void downloadAi()}>
-                    固定した図のAI評価資料を書き出す
-                  </button>
-                  <label className="block text-sm text-slate-700">
-                    定性AI評価JSON
-                    <textarea
-                      className="mt-1 min-h-28 w-full rounded-lg border border-slate-300 p-2 font-mono text-xs"
-                      value={aiText}
-                      onChange={(event) => setAiText(event.target.value)}
-                    />
-                  </label>
-                  <button type="button" className="h-11 rounded-lg border border-slate-300 px-4 text-sm" disabled={busy || !aiText.trim()} onClick={() => void importAi()}>
-                    AI評価を保管する
-                  </button>
-                  <p className="text-xs text-slate-500">
-                    書き出した資料の結果だけを貼り付けてください。AIの所見は教員の点数へ変換しません。
-                  </p>
-                </div>
-              </details>
+              {null}
             </section>
           ) : null}
         </>
