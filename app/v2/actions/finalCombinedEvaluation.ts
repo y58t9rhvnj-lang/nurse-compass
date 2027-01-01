@@ -23,6 +23,11 @@ import {
   classifySubmittedSnapshotReflections,
   classifyUnsubmittedCapturedReflections,
 } from "@/lib/v2/assessment/finalCombinedFieldReflections";
+import { buildCombinedAiStudentView } from "@/lib/v2/assessment/finalCombinedAiStudentView";
+import {
+  buildUnsubmittedMaterialDisplay,
+  emptyUnsubmittedMaterialDisplay,
+} from "@/lib/v2/assessment/unsubmittedMaterialDisplay";
 
 async function requireTeacher() {
   if (!isSupabaseConfigured()) {
@@ -503,6 +508,156 @@ export async function importFinalCombinedAiAction(file: unknown, coverage: "comp
     return { ok: false as const, message: "結果を保存できませんでした。候補は増えていません。" };
   }
   return { ok: true as const, imported: row.imported ?? 0, missing: row.missing ?? 0, milestoneId: exportRow.assessment_milestone_id as string };
+}
+
+export async function getFinalCombinedAiCandidateForStudentAction(
+  milestoneId: string,
+  studentId: string,
+) {
+  const ctx = await requireTeacher();
+  if (!ctx.ok) return ctx;
+
+  const candidateQuery = await ctx.supabase
+    .from("assessment_evaluation_candidates")
+    .select("submission_id")
+    .eq("organization_id", ctx.profile.organizationId)
+    .eq("assessment_milestone_id", milestoneId)
+    .eq("student_user_id", studentId)
+    .maybeSingle();
+  if (candidateQuery.error) {
+    return { ok: false as const, message: "評価対象を確認できませんでした。" };
+  }
+
+  const submissionId =
+    typeof candidateQuery.data?.submission_id === "string"
+      ? candidateQuery.data.submission_id
+      : null;
+
+  let materialId: string | null = null;
+  if (!submissionId) {
+    const materialQuery = await ctx.supabase
+      .from("assessment_unsubmitted_evaluation_materials")
+      .select("id")
+      .eq("organization_id", ctx.profile.organizationId)
+      .eq("assessment_milestone_id", milestoneId)
+      .eq("student_user_id", studentId)
+      .maybeSingle();
+    if (materialQuery.error) {
+      return { ok: false as const, message: "未提出者の評価資料を確認できませんでした。" };
+    }
+    materialId = typeof materialQuery.data?.id === "string" ? materialQuery.data.id : null;
+  }
+
+  if (!submissionId && !materialId) {
+    return { ok: true as const, found: false as const, source: null, candidate: null };
+  }
+
+  let stagingQuery = ctx.supabase
+    .from("assessment_final_combined_ai_staging")
+    .select("id, anonymous_eval_id, assessment_submission_id, unsubmitted_material_id, normalized_result, disposition, teacher_note, status, imported_at")
+    .eq("assessment_milestone_id", milestoneId)
+    .eq("organization_id", ctx.profile.organizationId)
+    .order("imported_at", { ascending: false })
+    .limit(1);
+  stagingQuery = submissionId
+    ? stagingQuery.eq("assessment_submission_id", submissionId)
+    : stagingQuery.eq("unsubmitted_material_id", materialId as string);
+  const { data, error } = await stagingQuery.maybeSingle();
+  if (error) return { ok: false as const, message: "評価候補を読み込めませんでした。" };
+  if (!data) {
+    return {
+      ok: true as const,
+      found: false as const,
+      source: submissionId ? ("submission" as const) : ("unsubmitted_material" as const),
+      candidate: null,
+    };
+  }
+  return {
+    ok: true as const,
+    found: true as const,
+    source: submissionId ? ("submission" as const) : ("unsubmitted_material" as const),
+    candidate: {
+      id: data.id as string,
+      anonymousEvalId: data.anonymous_eval_id as string,
+      disposition: data.disposition as string,
+      teacherNote: typeof data.teacher_note === "string" ? data.teacher_note : "",
+      view: buildCombinedAiStudentView(data.normalized_result),
+    },
+  };
+}
+
+export async function getUnsubmittedEvaluationMaterialViewAction(
+  milestoneId: string,
+  studentId: string,
+) {
+  const ctx = await requireTeacher();
+  if (!ctx.ok) return ctx;
+
+  const withReflections = await ctx.supabase
+    .from("assessment_unsubmitted_evaluation_materials")
+    .select("id, captured_at, case_id, artifact_status, form2_snapshot, form3_snapshot, information_cards, evidence_links, patient_understanding, patient_understanding_saved_at, diagram_snapshot, knowledge_snapshot, field_reflections")
+    .eq("assessment_milestone_id", milestoneId)
+    .eq("student_user_id", studentId)
+    .eq("organization_id", ctx.profile.organizationId)
+    .maybeSingle();
+
+  let captureHasReflectionColumn = true;
+  let row: Record<string, unknown> | null = null;
+  if (withReflections.error) {
+    captureHasReflectionColumn = false;
+    const legacy = await ctx.supabase
+      .from("assessment_unsubmitted_evaluation_materials")
+      .select("id, captured_at, case_id, artifact_status, form2_snapshot, form3_snapshot, information_cards, evidence_links, patient_understanding, patient_understanding_saved_at, diagram_snapshot, knowledge_snapshot")
+      .eq("assessment_milestone_id", milestoneId)
+      .eq("student_user_id", studentId)
+      .eq("organization_id", ctx.profile.organizationId)
+      .maybeSingle();
+    if (legacy.error) {
+      return { ok: false as const, message: "評価資料を読み込めませんでした。" };
+    }
+    row = (legacy.data ?? null) as Record<string, unknown> | null;
+  } else {
+    row = (withReflections.data ?? null) as Record<string, unknown> | null;
+  }
+
+  if (!row) {
+    return {
+      ok: true as const,
+      captured: false as const,
+      view: emptyUnsubmittedMaterialDisplay(),
+    };
+  }
+
+  let addonReflections: unknown = undefined;
+  const addonQuery = await ctx.supabase
+    .from("assessment_unsubmitted_field_reflection_addons")
+    .select("field_reflections")
+    .eq("material_id", row.id as string)
+    .maybeSingle();
+  if (!addonQuery.error && addonQuery.data) {
+    addonReflections = addonQuery.data.field_reflections;
+  }
+
+  return {
+    ok: true as const,
+    captured: true as const,
+    view: buildUnsubmittedMaterialDisplay({
+      capturedAt: row.captured_at,
+      caseId: row.case_id,
+      artifactStatus: row.artifact_status,
+      form2Snapshot: row.form2_snapshot,
+      form3Snapshot: row.form3_snapshot,
+      informationCards: row.information_cards,
+      evidenceLinks: row.evidence_links,
+      patientUnderstanding: row.patient_understanding,
+      patientUnderstandingSavedAt: row.patient_understanding_saved_at,
+      diagramSnapshot: row.diagram_snapshot,
+      knowledgeSnapshot: row.knowledge_snapshot,
+      capturedReflections: captureHasReflectionColumn ? row.field_reflections : undefined,
+      addonReflections,
+      captureHasReflectionColumn,
+    }),
+  };
 }
 
 export async function listFinalCombinedAiCandidatesAction(milestoneId: string) {

@@ -1,18 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   getTeacherStudentSubmissionDetailAction,
   listTeacherStudentSubmissionRowsAction,
 } from "@/app/v2/actions/assessmentReviews";
+import {
+  getFinalCombinedAiCandidateForStudentAction,
+  getUnsubmittedEvaluationMaterialViewAction,
+} from "@/app/v2/actions/finalCombinedEvaluation";
 import type {
   TeacherReviewMilestoneSummary,
   TeacherStudentProfile,
   TeacherSubmissionHistoryItem,
 } from "@/lib/v2/assessment/teacherReviewRepository";
 import type { SnapshotReadModel } from "@/lib/v2/assessment/snapshotReadModel";
+import type { CombinedAiStudentView } from "@/lib/v2/assessment/finalCombinedAiStudentView";
+import {
+  unsubmittedUnevaluableReason,
+  type UnsubmittedMaterialDisplay,
+} from "@/lib/v2/assessment/unsubmittedMaterialDisplay";
 import { formatAssessmentDateTimeJa } from "@/lib/v2/assessment/formatAssessmentDate";
 import {
   evaluationTypeLabel,
@@ -37,6 +46,11 @@ import TeacherAiExportDialog from "@/components/v2/assessment/TeacherAiExportDia
 import TeacherAiEvaluationImportDialog from "@/components/v2/assessment/TeacherAiEvaluationImportDialog";
 import FinalRelatedDiagramPanel from "@/components/v2/assessment/FinalRelatedDiagramPanel";
 import UnsubmittedEvaluationMaterialPanel from "@/components/v2/assessment/UnsubmittedEvaluationMaterialPanel";
+import FinalCombinedAiStudentPane, {
+  type FinalReviewTabKey,
+} from "@/components/v2/assessment/FinalCombinedAiStudentPane";
+import FinalReviewStudentNav from "@/components/v2/assessment/FinalReviewStudentNav";
+import RelatedDiagramSubmissionViewer from "@/components/v2/relatedDiagram/RelatedDiagramSubmissionViewer";
 import {
   SnapshotEvidenceLinksReadonly,
   SnapshotFieldReflectionsReadonly,
@@ -50,16 +64,7 @@ import {
 
 type HistoryMeta = Omit<TeacherSubmissionHistoryItem, "snapshot">;
 
-type TabKey =
-  | "overview"
-  | "form2"
-  | "form3"
-  | "cards"
-  | "evidence"
-  | "reflections"
-  | "understanding"
-  | "history"
-  | "related-diagram";
+type TabKey = FinalReviewTabKey;
 
 const TABS: Array<{ key: TabKey; label: string }> = [
   { key: "overview", label: "概要" },
@@ -133,6 +138,15 @@ function sourceVersionsLabel(raw: unknown): string {
   return parts.length > 0 ? parts.join("・") : "—";
 }
 
+function UnevaluableMaterial({ reason }: { reason: string }) {
+  return (
+    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950">
+      <p className="font-medium">評価不能</p>
+      <p className="mt-1">{reason}</p>
+    </div>
+  );
+}
+
 export default function TeacherReviewStudentDetailClient({
   milestoneId,
   studentId: initialStudentId,
@@ -188,7 +202,14 @@ export default function TeacherReviewStudentDetailClient({
   const [candidateChangeNotice, setCandidateChangeNotice] = useState<
     string | null
   >(null);
+  const [combinedAiView, setCombinedAiView] = useState<CombinedAiStudentView | null>(null);
+  const [combinedAiLoading, setCombinedAiLoading] = useState(
+    initial.milestone.milestoneType === "final",
+  );
+  const [combinedAiError, setCombinedAiError] = useState<string | null>(null);
+  const [unsubmittedView, setUnsubmittedView] = useState<UnsubmittedMaterialDisplay | null>(null);
 
+  const isFinal = milestone.milestoneType === "final";
   const viewing = history.find((h) => h.id === viewingSubmissionId) ?? null;
   const candidate = history.find((h) => h.id === candidateSubmissionId) ?? null;
 
@@ -211,6 +232,22 @@ export default function TeacherReviewStudentDetailClient({
       candidate?.deadlineAtAtSubmit,
     ],
   );
+
+  const navIndex = studentIdsOrdered.indexOf(studentId);
+  const prevStudentId =
+    navIndex > 0 ? studentIdsOrdered[navIndex - 1] ?? null : null;
+  const nextStudentId =
+    navIndex >= 0 && navIndex < studentIdsOrdered.length - 1
+      ? studentIdsOrdered[navIndex + 1] ?? null
+      : null;
+
+  const clearStudentEvaluation = useCallback(() => {
+    setCombinedAiView(null);
+    setCombinedAiError(null);
+    setCombinedAiLoading(true);
+    setUnsubmittedView(null);
+    setReviewDirty(false);
+  }, []);
 
   // sessionStorage 順序（失敗時は一覧再取得で名前順）
   // studentId 変更のたびに再取得し直さない（前後移動で順序を維持）
@@ -271,9 +308,51 @@ export default function TeacherReviewStudentDetailClient({
     setReadModel(initial.readModel);
     setTab("overview");
     setError(null);
+    clearStudentEvaluation();
     // initial は initialStudentId と同じ render の値を使う
     // eslint-disable-next-line react-hooks/exhaustive-deps -- route studentId only
   }, [initialStudentId]);
+
+  useEffect(() => {
+    if (!isFinal) return;
+    let cancelled = false;
+    setCombinedAiView(null);
+    setCombinedAiError(null);
+    setCombinedAiLoading(true);
+    void getFinalCombinedAiCandidateForStudentAction(milestoneId, studentId).then((result) => {
+      if (cancelled) return;
+      setCombinedAiLoading(false);
+      if (!result.ok) {
+        setCombinedAiError(result.message);
+        setCombinedAiView(null);
+        return;
+      }
+      setCombinedAiView(result.found ? result.candidate.view : null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isFinal, milestoneId, studentId]);
+
+  useEffect(() => {
+    if (!isFinal || loadingDetail || history.length > 0) {
+      if (history.length > 0) setUnsubmittedView(null);
+      return;
+    }
+    let cancelled = false;
+    setUnsubmittedView(null);
+    void getUnsubmittedEvaluationMaterialViewAction(milestoneId, studentId).then((result) => {
+      if (cancelled) return;
+      if (!result.ok) {
+        setUnsubmittedView(null);
+        return;
+      }
+      setUnsubmittedView(result.view);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [history.length, isFinal, loadingDetail, milestoneId, studentId]);
 
   const syncReviewOpenQuery = useCallback(
     (open: boolean, targetStudentId: string, mode: "push" | "replace") => {
@@ -316,6 +395,10 @@ export default function TeacherReviewStudentDetailClient({
       void (async () => {
         setLoadingDetail(true);
         setError(null);
+        clearStudentEvaluation();
+        setReadModel(null);
+        setCandidateSubmissionId(null);
+        setViewingSubmissionId(null);
         try {
           const res = await getTeacherStudentSubmissionDetailAction({
             milestoneId,
@@ -332,7 +415,7 @@ export default function TeacherReviewStudentDetailClient({
         }
       })();
     },
-    [applyDetail, milestoneId],
+    [applyDetail, clearStudentEvaluation, milestoneId],
   );
 
   const loadSubmission = useCallback(
@@ -426,7 +509,11 @@ export default function TeacherReviewStudentDetailClient({
     e.preventDefault();
     // 評価パネル open 中は z-index 貫通させず、パネル側の listNav 経路へ寄せる
     // （dirty 確認・dialog 中の二重要求ロックはパネル内で処理）
-    if (reviewOpen) {
+    if (isFinal && history.length === 0) {
+      router.push(listHref);
+      return;
+    }
+    if (reviewOpen || isFinal) {
       setListNavRequestId((n) => n + 1);
       return;
     }
@@ -500,6 +587,452 @@ export default function TeacherReviewStudentDetailClient({
       ),
     },
   ];
+
+  const submittedTabBody: ReactNode =
+    readModel == null ? (
+      <p className="text-sm text-slate-600">
+        表示できる提出データがありません。
+      </p>
+    ) : !readModel.ok ? (
+      <SnapshotUnsupportedMessage message={readModel.message} />
+    ) : (
+      <>
+        {tab === "overview" ? (
+          <SnapshotOverviewPanel
+            model={readModel}
+            submissionNumber={history.length}
+            candidateSubmissionNumber={
+              candidate?.submissionNumber ?? null
+            }
+            timingDisplayText={viewingTimingText}
+            evaluationType={milestone.evaluationType}
+            milestoneType={milestone.milestoneType}
+            submissionScope={milestone.submissionScope}
+          />
+        ) : null}
+        {tab === "form2" ? (
+          <SnapshotForm2Readonly data={readModel.form2} />
+        ) : null}
+        {tab === "related-diagram" && viewingSubmissionId ? (
+          <FinalRelatedDiagramPanel
+            submissionId={viewingSubmissionId}
+            pane={isFinal ? "submission" : "full"}
+          />
+        ) : null}
+        {tab === "form3" ? (
+          <SnapshotForm3Readonly
+            data={readModel.form3}
+            meta={{
+              studentName: student.displayName.trim(),
+              studentNumber: studentIdLabel(student).trim(),
+            }}
+          />
+        ) : null}
+        {tab === "cards" ? (
+          <SnapshotInformationCardsReadonly
+            items={readModel.informationCards}
+          />
+        ) : null}
+        {tab === "evidence" ? (
+          <SnapshotEvidenceLinksReadonly
+            items={readModel.form2EvidenceLinks}
+          />
+        ) : null}
+        {tab === "reflections" ? (
+          <SnapshotFieldReflectionsReadonly
+            items={readModel.fieldReflections}
+            availability={readModel.fieldReflectionsAvailability}
+            reason={readModel.fieldReflectionsReason}
+          />
+        ) : null}
+        {tab === "understanding" ? (
+          <SnapshotPatientUnderstandingReadonly
+            value={readModel.patientUnderstanding}
+          />
+        ) : null}
+        {tab === "history" ? (
+          <ul className="space-y-3">
+            {history.map((item) => {
+              const isCand = item.id === candidateSubmissionId;
+              const isView = item.id === viewingSubmissionId;
+              return (
+                <li
+                  key={item.id}
+                  className={`rounded-lg border px-3 py-2 ${
+                    isView
+                      ? "border-sky-400 bg-sky-50"
+                      : "border-slate-200 bg-white"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    className="flex min-h-11 w-full flex-col items-start text-left text-sm"
+                    onClick={() => loadSubmission(item.id)}
+                  >
+                    <span className="font-semibold text-slate-900">
+                      第{item.submissionNumber}回 ・{" "}
+                      {formatAssessmentDateTimeJa(item.submittedAt)}
+                    </span>
+                    <span className="mt-1 text-slate-600">
+                      <TeacherTimingDisplayBlock
+                        timingStatus={item.timingStatus}
+                        submittedAt={item.submittedAt}
+                        currentDeadlineAt={milestone.deadlineAt}
+                        deadlineAtAtSubmit={item.deadlineAtAtSubmit}
+                        className="whitespace-pre-line text-xs leading-snug text-slate-600"
+                      />
+                      <span className="mt-1 block">
+                        版：
+                        {sourceVersionsLabel(item.sourceVersions)}
+                      </span>
+                    </span>
+                    <span className="mt-1 flex flex-wrap gap-2">
+                      {isCand ? (
+                        <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900">
+                          現在の評価対象
+                        </span>
+                      ) : (
+                        <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                          過去の提出
+                        </span>
+                      )}
+                      {item.reviewDisplayStatus !== "none" ? (
+                        <span
+                          className={`rounded px-2 py-0.5 text-xs font-medium ${
+                            item.reviewDisplayStatus === "returned"
+                              ? "bg-sky-100 text-sky-900"
+                              : item.reviewDisplayStatus ===
+                                  "return_revoked"
+                                ? "bg-amber-100 text-amber-900"
+                                : item.reviewDisplayStatus ===
+                                    "completed"
+                                  ? "bg-emerald-100 text-emerald-900"
+                                  : "bg-slate-100 text-slate-700"
+                          }`}
+                        >
+                          {isCand
+                            ? reviewDisplayStatusLabel(
+                                item.reviewDisplayStatus,
+                              )
+                            : item.reviewDisplayStatus === "returned"
+                              ? "過去に返却済み"
+                              : `過去の評価・${reviewDisplayStatusLabel(item.reviewDisplayStatus)}`}
+                        </span>
+                      ) : null}
+                      {isView ? (
+                        <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-900">
+                          閲覧中
+                        </span>
+                      ) : null}
+                    </span>
+                  </button>
+                  <div className="mt-2 border-t border-slate-100 pt-2">
+                    <LateSubmissionReviewActions
+                      submissionId={item.id}
+                      lateReviewStatus={item.lateReviewStatus}
+                      timingIsLate={item.timingStatus === "late"}
+                      onDone={onLateReviewDone}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+      </>
+    );
+
+  const unsubmittedTabBody: ReactNode = (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-600">この学生は未提出です。提出記録は作成しません。</p>
+      {unsubmittedView?.captured ? (
+        <p className="text-xs text-slate-500">
+          教員取得の評価資料を表示しています。
+          {unsubmittedView.capturedAt ? ` 取得日時：${formatAssessmentDateTimeJa(unsubmittedView.capturedAt)}` : ""}
+        </p>
+      ) : (
+        <p className="text-sm text-slate-600">まだ評価資料として取得していません。</p>
+      )}
+      {tab === "overview" || tab === "form2" ? (
+        unsubmittedView?.form2 ? (
+          <SnapshotForm2Readonly data={unsubmittedView.form2} />
+        ) : (
+          <UnevaluableMaterial
+            reason={unsubmittedUnevaluableReason(
+              unsubmittedView?.artifactStatus ?? null,
+              "form2",
+              "様式2",
+            )}
+          />
+        )
+      ) : null}
+      {tab === "form3" ? (
+        unsubmittedView?.form3 ? (
+          <SnapshotForm3Readonly
+            data={unsubmittedView.form3}
+            meta={{
+              studentName: student.displayName.trim(),
+              studentNumber: studentIdLabel(student).trim(),
+            }}
+          />
+        ) : (
+          <UnevaluableMaterial
+            reason={unsubmittedUnevaluableReason(
+              unsubmittedView?.artifactStatus ?? null,
+              "form3",
+              "様式3",
+            )}
+          />
+        )
+      ) : null}
+      {tab === "related-diagram" ? (
+        unsubmittedView?.diagramSnapshot ? (
+          <RelatedDiagramSubmissionViewer
+            diagramSnapshot={unsubmittedView.diagramSnapshot}
+            knowledgeSnapshot={unsubmittedView.knowledgeSnapshot}
+            caption="教員取得の関連図（閲覧のみ）"
+            emptyMessage="取得した関連図を表示できません。"
+          />
+        ) : (
+          <UnevaluableMaterial
+            reason={unsubmittedUnevaluableReason(
+              unsubmittedView?.artifactStatus ?? null,
+              "relatedDiagram",
+              "関連図",
+            )}
+          />
+        )
+      ) : null}
+      {tab === "cards" ? (
+        <SnapshotInformationCardsReadonly items={unsubmittedView?.informationCards ?? []} />
+      ) : null}
+      {tab === "evidence" ? (
+        <SnapshotEvidenceLinksReadonly items={unsubmittedView?.evidenceLinks ?? []} />
+      ) : null}
+      {tab === "reflections" ? (
+        <SnapshotFieldReflectionsReadonly
+          items={unsubmittedView?.fieldReflections ?? []}
+          availability={unsubmittedView?.fieldReflectionsAvailability}
+          reason={unsubmittedView?.fieldReflectionsReason}
+        />
+      ) : null}
+      {tab === "understanding" ? (
+        unsubmittedView?.patientUnderstanding ? (
+          <SnapshotPatientUnderstandingReadonly value={unsubmittedView.patientUnderstanding} />
+        ) : (
+          <UnevaluableMaterial
+            reason={unsubmittedUnevaluableReason(
+              unsubmittedView?.artifactStatus ?? null,
+              "patientUnderstanding",
+              "患者理解",
+            )}
+          />
+        )
+      ) : null}
+      {tab === "history" ? (
+        <p className="text-sm text-slate-600">提出履歴はありません。提出記録は作成しません。</p>
+      ) : null}
+      <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+        <summary className="cursor-pointer select-none text-sm font-medium text-slate-700">
+          評価資料の取得
+        </summary>
+        <UnsubmittedEvaluationMaterialPanel
+          milestoneId={milestoneId}
+          studentId={studentId}
+        />
+      </details>
+    </div>
+  );
+
+  const submissionPane: ReactNode = (
+    <div className="min-w-0 space-y-3">
+      <div className="flex flex-wrap gap-1.5">
+        {visibleTabs(milestone.milestoneType).map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            className={`flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${
+              tab === t.key
+                ? "bg-slate-900 text-white"
+                : "border border-slate-300 bg-white text-slate-700"
+            }`}
+            onClick={() => setTab(t.key)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {error ? (
+        <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900">
+          {error}
+        </p>
+      ) : null}
+      {loadingDetail ? (
+        <p className="text-sm text-slate-500">読み込み中…</p>
+      ) : null}
+
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+        {history.length === 0 ? (
+          isFinal ? unsubmittedTabBody : (
+            <div>
+              <p className="text-sm text-slate-600">この学生は未提出です。</p>
+            </div>
+          )
+        ) : (
+          submittedTabBody
+        )}
+      </div>
+    </div>
+  );
+
+  const exportImportBlock = viewingSubmissionId ? (
+    <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+      <summary className="cursor-pointer select-none text-sm font-medium text-slate-700">
+        旧AI評価の書き出しと取込
+      </summary>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <TeacherAiExportDialog
+          mode={{
+            kind: "submission",
+            milestoneId,
+            studentId,
+            submissionId: viewingSubmissionId,
+          }}
+          buttonLabel="この提出をAI解析用エクスポート"
+        />
+        <TeacherAiEvaluationImportDialog buttonLabel="AI評価結果を取込" />
+      </div>
+    </details>
+  ) : null;
+
+  if (isFinal) {
+    return (
+      <div
+        data-final-review-split="true"
+        className="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <div className="shrink-0 border-b border-slate-200 bg-white px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={listHref}
+              onClick={onListLinkClick}
+              className="inline-flex min-h-11 items-center text-sm text-slate-500 hover:underline"
+            >
+              ← 学生提出一覧
+            </Link>
+            <h1 className="truncate text-base font-bold text-slate-900">
+              {student.displayName}
+            </h1>
+            {candidateSubmissionId ? (
+              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-900">
+                評価対象提出あり
+                {candidate ? `（第${candidate.submissionNumber}回）` : ""}
+              </span>
+            ) : (
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-700">
+                未提出
+              </span>
+            )}
+          </div>
+          <details className="mt-1 text-xs text-slate-600">
+            <summary className="cursor-pointer select-none">学生・課題の詳細</summary>
+            <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+              {headerMeta.map((m) => (
+                <div key={m.label}>
+                  <dt className="text-slate-500">{m.label}</dt>
+                  <dd className={`break-all text-slate-900 ${"preLine" in m && m.preLine ? "whitespace-pre-line" : ""}`}>
+                    {m.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+          {candidateChangeNotice ? (
+            <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm whitespace-pre-line text-amber-950">
+              {candidateChangeNotice}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col landscape:flex-row">
+          <section
+            data-final-review-pane="submission"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-slate-200 p-3 landscape:border-r [-webkit-overflow-scrolling:touch]"
+            style={{ touchAction: "pan-y" }}
+          >
+            {submissionPane}
+          </section>
+          <section
+            data-final-review-pane="evaluation"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-slate-200 bg-white landscape:border-t-0"
+          >
+            <div
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
+              style={{ touchAction: "pan-y" }}
+            >
+              {history.length === 0 ? (
+                <FinalReviewStudentNav
+                  studentDisplayName={student.displayName}
+                  navIndex={navIndex}
+                  total={studentIdsOrdered.length}
+                  prevStudentId={prevStudentId}
+                  nextStudentId={nextStudentId}
+                  onNavigateStudent={onNavigateStudent}
+                  onNavigateList={onNavigateList}
+                />
+              ) : null}
+              <div className="space-y-3 p-3">
+                <FinalCombinedAiStudentPane
+                  key={`ai-${studentId}`}
+                  tab={tab}
+                  loading={combinedAiLoading}
+                  error={combinedAiError}
+                  view={combinedAiView}
+                />
+                {history.length > 0 ? (
+                  <>
+                    {exportImportBlock}
+                    <TeacherAssessmentReviewPanel
+                      key={`review-${studentId}`}
+                      milestoneId={milestoneId}
+                      milestoneTitle={milestone.title}
+                      milestoneDeadlineAt={milestone.deadlineAt}
+                      studentId={studentId}
+                      studentDisplayName={student.displayName}
+                      candidate={candidateInfo}
+                      viewingSubmissionId={viewingSubmissionId}
+                      open
+                      onOpenChange={onOpenChange}
+                      studentIdsOrdered={studentIdsOrdered}
+                      onNavigateStudent={onNavigateStudent}
+                      onNavigateList={onNavigateList}
+                      onDirtyChange={setReviewDirty}
+                      listNavRequestId={listNavRequestId}
+                      layout="embedded"
+                      collapseLegacyAi
+                      teacherFormVisible={tab === "overview"}
+                    />
+                    {tab === "related-diagram" && viewingSubmissionId ? (
+                      <FinalRelatedDiagramPanel
+                        key={`rd-review-${studentId}-${viewingSubmissionId}`}
+                        submissionId={viewingSubmissionId}
+                        pane="review"
+                      />
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-600">
+                    未提出のため、教員の正式評価・確定・返却の対象提出はありません。提出記録は作成しません。
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -605,195 +1138,7 @@ export default function TeacherReviewStudentDetailClient({
           listNavRequestId={listNavRequestId}
         />
 
-        <div className="min-w-0 space-y-3">
-          <div className="flex flex-wrap gap-1.5">
-            {visibleTabs(milestone.milestoneType).map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                className={`flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${
-                  tab === t.key
-                    ? "bg-slate-900 text-white"
-                    : "border border-slate-300 bg-white text-slate-700"
-                }`}
-                onClick={() => setTab(t.key)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          {error ? (
-            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900">
-              {error}
-            </p>
-          ) : null}
-          {loadingDetail ? (
-            <p className="text-sm text-slate-500">読み込み中…</p>
-          ) : null}
-
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-            {history.length === 0 ? (
-              <div>
-                <p className="text-sm text-slate-600">この学生は未提出です。</p>
-                {initial.milestone.milestoneType === "final" ? (
-                  <UnsubmittedEvaluationMaterialPanel
-                    milestoneId={milestoneId}
-                    studentId={initial.student.id}
-                  />
-                ) : null}
-              </div>
-            ) : readModel == null ? (
-              <p className="text-sm text-slate-600">
-                表示できる提出データがありません。
-              </p>
-            ) : !readModel.ok ? (
-              <SnapshotUnsupportedMessage message={readModel.message} />
-            ) : (
-              <>
-                {tab === "overview" ? (
-                  <SnapshotOverviewPanel
-                    model={readModel}
-                    submissionNumber={history.length}
-                    candidateSubmissionNumber={
-                      candidate?.submissionNumber ?? null
-                    }
-                    timingDisplayText={viewingTimingText}
-                    evaluationType={milestone.evaluationType}
-                    milestoneType={milestone.milestoneType}
-                    submissionScope={milestone.submissionScope}
-                  />
-                ) : null}
-                {tab === "form2" ? (
-                  <SnapshotForm2Readonly data={readModel.form2} />
-                ) : null}
-                {tab === "related-diagram" && viewingSubmissionId ? (
-                  <FinalRelatedDiagramPanel submissionId={viewingSubmissionId} />
-                ) : null}
-                {tab === "form3" ? (
-                  <SnapshotForm3Readonly
-                    data={readModel.form3}
-                    meta={{
-                      studentName: student.displayName.trim(),
-                      studentNumber: studentIdLabel(student).trim(),
-                    }}
-                  />
-                ) : null}
-                {tab === "cards" ? (
-                  <SnapshotInformationCardsReadonly
-                    items={readModel.informationCards}
-                  />
-                ) : null}
-                {tab === "evidence" ? (
-                  <SnapshotEvidenceLinksReadonly
-                    items={readModel.form2EvidenceLinks}
-                  />
-                ) : null}
-                {tab === "reflections" ? (
-                  <SnapshotFieldReflectionsReadonly
-                    items={readModel.fieldReflections}
-                    availability={readModel.fieldReflectionsAvailability}
-                    reason={readModel.fieldReflectionsReason}
-                  />
-                ) : null}
-                {tab === "understanding" ? (
-                  <SnapshotPatientUnderstandingReadonly
-                    value={readModel.patientUnderstanding}
-                  />
-                ) : null}
-                {tab === "history" ? (
-                  <ul className="space-y-3">
-                    {history.map((item) => {
-                      const isCand = item.id === candidateSubmissionId;
-                      const isView = item.id === viewingSubmissionId;
-                      return (
-                        <li
-                          key={item.id}
-                          className={`rounded-lg border px-3 py-2 ${
-                            isView
-                              ? "border-sky-400 bg-sky-50"
-                              : "border-slate-200 bg-white"
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            className="flex min-h-11 w-full flex-col items-start text-left text-sm"
-                            onClick={() => loadSubmission(item.id)}
-                          >
-                            <span className="font-semibold text-slate-900">
-                              第{item.submissionNumber}回 ・{" "}
-                              {formatAssessmentDateTimeJa(item.submittedAt)}
-                            </span>
-                            <span className="mt-1 text-slate-600">
-                              <TeacherTimingDisplayBlock
-                                timingStatus={item.timingStatus}
-                                submittedAt={item.submittedAt}
-                                currentDeadlineAt={milestone.deadlineAt}
-                                deadlineAtAtSubmit={item.deadlineAtAtSubmit}
-                                className="whitespace-pre-line text-xs leading-snug text-slate-600"
-                              />
-                              <span className="mt-1 block">
-                                版：
-                                {sourceVersionsLabel(item.sourceVersions)}
-                              </span>
-                            </span>
-                            <span className="mt-1 flex flex-wrap gap-2">
-                              {isCand ? (
-                                <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900">
-                                  現在の評価対象
-                                </span>
-                              ) : (
-                                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
-                                  過去の提出
-                                </span>
-                              )}
-                              {item.reviewDisplayStatus !== "none" ? (
-                                <span
-                                  className={`rounded px-2 py-0.5 text-xs font-medium ${
-                                    item.reviewDisplayStatus === "returned"
-                                      ? "bg-sky-100 text-sky-900"
-                                      : item.reviewDisplayStatus ===
-                                          "return_revoked"
-                                        ? "bg-amber-100 text-amber-900"
-                                        : item.reviewDisplayStatus ===
-                                            "completed"
-                                          ? "bg-emerald-100 text-emerald-900"
-                                          : "bg-slate-100 text-slate-700"
-                                  }`}
-                                >
-                                  {isCand
-                                    ? reviewDisplayStatusLabel(
-                                        item.reviewDisplayStatus,
-                                      )
-                                    : item.reviewDisplayStatus === "returned"
-                                      ? "過去に返却済み"
-                                      : `過去の評価・${reviewDisplayStatusLabel(item.reviewDisplayStatus)}`}
-                                </span>
-                              ) : null}
-                              {isView ? (
-                                <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-900">
-                                  閲覧中
-                                </span>
-                              ) : null}
-                            </span>
-                          </button>
-                          <div className="mt-2 border-t border-slate-100 pt-2">
-                            <LateSubmissionReviewActions
-                              submissionId={item.id}
-                              lateReviewStatus={item.lateReviewStatus}
-                              timingIsLate={item.timingStatus === "late"}
-                              onDone={onLateReviewDone}
-                            />
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : null}
-              </>
-            )}
-          </div>
-        </div>
+        {submissionPane}
       </div>
     </div>
   );

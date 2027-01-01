@@ -21,8 +21,10 @@ type Loaded = Awaited<ReturnType<typeof getFinalRelatedDiagramForSubmissionActio
 
 export default function FinalRelatedDiagramPanel({
   submissionId,
+  pane = "full",
 }: {
   submissionId: string;
+  pane?: "full" | "submission" | "review";
 }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -125,36 +127,41 @@ export default function FinalRelatedDiagramPanel({
     ? ((ai as { dimensionFindings: Array<{ key?: string; status?: string }> }).dimensionFindings)
     : [];
 
+  const showSubmission = pane !== "review";
+  const showReview = pane !== "submission";
+
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700">
-        <p>{loaded.captured ? loaded.stateLabel : loaded.stateLabel}</p>
-        <p className="mt-1">{loaded.fidelityLabel}</p>
-        <p className="mt-1">
-          提出後更新：{loaded.savedAfterSubmission ? "あり" : "なし"}
-          {" · "}
-          期限後更新：{loaded.savedAfterDeadline ? "あり" : "なし"}
-        </p>
-        {loaded.fidelity ? (
+      {showSubmission ? (
+        <div className="rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700">
+          <p>{loaded.captured ? loaded.stateLabel : loaded.stateLabel}</p>
+          <p className="mt-1">{loaded.fidelityLabel}</p>
           <p className="mt-1">
-            これは提出時点の図ではありません。最新保存版です。減点は自動では行いません。
+            提出後更新：{loaded.savedAfterSubmission ? "あり" : "なし"}
+            {" · "}
+            期限後更新：{loaded.savedAfterDeadline ? "あり" : "なし"}
           </p>
-        ) : null}
-        {loaded.cycleMatch === "unspecified" ? (
-          <p className="mt-1 text-slate-500">
-            関連図の提出期間は未設定です。組織・年度・事例で一意に結んでいます。
-          </p>
-        ) : null}
-        {!loaded.captured ? (
-          <p className="mt-1 text-slate-500">
-            未保存や紐付け不能だけで0点にはしません。
-          </p>
-        ) : null}
-      </div>
+          {loaded.fidelity ? (
+            <p className="mt-1">
+              これは提出時点の図ではありません。最新保存版です。減点は自動では行いません。
+            </p>
+          ) : null}
+          {loaded.cycleMatch === "unspecified" ? (
+            <p className="mt-1 text-slate-500">
+              関連図の提出期間は未設定です。組織・年度・事例で一意に結んでいます。
+            </p>
+          ) : null}
+          {!loaded.captured ? (
+            <p className="mt-1 text-slate-500">
+              未保存や紐付け不能だけで0点にはしません。
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {message ? (
         <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">{message}</p>
       ) : null}
-      {!loaded.captured && loaded.link === "ready" ? (
+      {showSubmission && !loaded.captured && loaded.link === "ready" ? (
         <button
           type="button"
           className="h-11 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
@@ -166,87 +173,113 @@ export default function FinalRelatedDiagramPanel({
       ) : null}
       {loaded.captured ? (
         <>
-          <RelatedDiagramSubmissionViewer
-            diagramSnapshot={loaded.diagramSnapshot}
-            knowledgeSnapshot={loaded.knowledgeSnapshot}
-            caption="最新保存版です。提出時点の図ではありません（閲覧のみ。カード・線の編集と保存はできません）"
-            emptyMessage="固定した最新保存版を表示できません。"
-            emphasizedCardIds={new Set(emphasis.cardIds)}
-            emphasizedConnectionIds={new Set(emphasis.connectionIds)}
-          />
-          <div className="grid gap-3 sm:grid-cols-2">
-            {RELATED_DIAGRAM_DIAGNOSTIC_KEYS.map((key) => (
-              <label key={key} className="text-sm text-slate-700">
-                {RELATED_DIAGRAM_RUBRIC_LABELS[key]}
-                <select
-                  className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-2"
-                  value={scores[key] ?? ""}
-                  onChange={(event) =>
-                    setScores((prev) => ({
-                      ...prev,
-                      [key]: event.target.value ? Number(event.target.value) : null,
-                    }))
-                  }
-                >
-                  <option value="">未入力</option>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <option key={n} value={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
-            ))}
-            <label className="text-sm text-slate-700">
-              {RELATED_DIAGRAM_OVERALL_LEVEL_LABEL}
-              <select
-                className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-2"
-                value={scores.overall_level ?? ""}
-                onChange={(event) =>
-                  setScores((prev) => ({
-                    ...prev,
-                    overall_level: event.target.value ? Number(event.target.value) : null,
-                  }))
-                }
-              >
-                <option value="">未入力</option>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="h-11 rounded-lg border border-slate-300 px-4 text-sm" disabled={busy} onClick={() => void save(false)}>
-              下書き保存
-            </button>
-            <button type="button" className="h-11 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white" disabled={busy} onClick={() => void save(true)}>
-              関連図評価を確定
-            </button>
-          </div>
-          {findings.length > 0 ? (
-            <ul className="space-y-1 text-sm text-slate-700">
-              {findings.map((row) => (
-                <li key={row.key}>{row.key}：{row.status}</li>
-              ))}
-            </ul>
-          ) : null}
-          <button type="button" className="h-11 rounded-lg border border-slate-300 px-4 text-sm" disabled={busy} onClick={() => void downloadAi()}>
-            固定した図のAI評価資料を書き出す
-          </button>
-          <label className="block text-sm text-slate-700">
-            定性AI評価JSON
-            <textarea
-              className="mt-1 min-h-28 w-full rounded-lg border border-slate-300 p-2 font-mono text-xs"
-              value={aiText}
-              onChange={(event) => setAiText(event.target.value)}
+          {showSubmission ? (
+            <RelatedDiagramSubmissionViewer
+              diagramSnapshot={loaded.diagramSnapshot}
+              knowledgeSnapshot={loaded.knowledgeSnapshot}
+              caption="最新保存版です。提出時点の図ではありません（閲覧のみ。カード・線の編集と保存はできません）"
+              emptyMessage="固定した最新保存版を表示できません。"
+              emphasizedCardIds={new Set(emphasis.cardIds)}
+              emphasizedConnectionIds={new Set(emphasis.connectionIds)}
             />
-          </label>
-          <button type="button" className="h-11 rounded-lg border border-slate-300 px-4 text-sm" disabled={busy || !aiText.trim()} onClick={() => void importAi()}>
-            AI評価を保管する
-          </button>
-          <p className="text-xs text-slate-500">
-            書き出した資料の結果だけを貼り付けてください。AIの所見は教員の点数へ変換しません。
-          </p>
+          ) : null}
+          {showReview ? (
+            <section
+              data-teacher-evaluation-pane="related-diagram"
+              className="space-y-3 rounded-xl border border-slate-300 bg-white p-3"
+            >
+              <div>
+                <p className="text-xs font-semibold tracking-wide text-slate-800">教員の正式評価（関連図）</p>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  AIの所見は点数へ変換しません。下書き保存と確定は教員が行います。
+                </p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {RELATED_DIAGRAM_DIAGNOSTIC_KEYS.map((key) => (
+                  <label key={key} className="text-sm text-slate-700">
+                    {RELATED_DIAGRAM_RUBRIC_LABELS[key]}
+                    <select
+                      className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-2"
+                      value={scores[key] ?? ""}
+                      onChange={(event) =>
+                        setScores((prev) => ({
+                          ...prev,
+                          [key]: event.target.value ? Number(event.target.value) : null,
+                        }))
+                      }
+                    >
+                      <option value="">未入力</option>
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <option key={n} value={n}>{n}</option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+                <label className="text-sm text-slate-700">
+                  {RELATED_DIAGRAM_OVERALL_LEVEL_LABEL}
+                  <select
+                    className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-2"
+                    value={scores.overall_level ?? ""}
+                    onChange={(event) =>
+                      setScores((prev) => ({
+                        ...prev,
+                        overall_level: event.target.value ? Number(event.target.value) : null,
+                      }))
+                    }
+                  >
+                    <option value="">未入力</option>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <option key={n} value={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="h-11 rounded-lg border border-slate-300 px-4 text-sm" disabled={busy} onClick={() => void save(false)}>
+                  下書き保存
+                </button>
+                <button type="button" className="h-11 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white" disabled={busy} onClick={() => void save(true)}>
+                  関連図評価を確定
+                </button>
+              </div>
+              {pane === "full" && findings.length > 0 ? (
+                <ul className="space-y-1 text-sm text-slate-700">
+                  {findings.map((row) => (
+                    <li key={row.key}>{row.key}：{row.status}</li>
+                  ))}
+                </ul>
+              ) : null}
+              <details className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                <summary className="cursor-pointer select-none text-sm font-medium text-slate-700">
+                  旧AI評価の書き出しと取込
+                </summary>
+                <div className="mt-3 space-y-2">
+                  <button type="button" className="h-11 rounded-lg border border-slate-300 px-4 text-sm" disabled={busy} onClick={() => void downloadAi()}>
+                    固定した図のAI評価資料を書き出す
+                  </button>
+                  <label className="block text-sm text-slate-700">
+                    定性AI評価JSON
+                    <textarea
+                      className="mt-1 min-h-28 w-full rounded-lg border border-slate-300 p-2 font-mono text-xs"
+                      value={aiText}
+                      onChange={(event) => setAiText(event.target.value)}
+                    />
+                  </label>
+                  <button type="button" className="h-11 rounded-lg border border-slate-300 px-4 text-sm" disabled={busy || !aiText.trim()} onClick={() => void importAi()}>
+                    AI評価を保管する
+                  </button>
+                  <p className="text-xs text-slate-500">
+                    書き出した資料の結果だけを貼り付けてください。AIの所見は教員の点数へ変換しません。
+                  </p>
+                </div>
+              </details>
+            </section>
+          ) : null}
         </>
+      ) : showReview ? (
+        <p className="text-sm text-slate-600">
+          関連図が固定されていないため、教員評価は入力できません。
+        </p>
       ) : null}
     </div>
   );

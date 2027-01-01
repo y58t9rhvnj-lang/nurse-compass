@@ -77,6 +77,12 @@ type Props = {
   onDirtyChange?: (dirty: boolean) => void;
   /** インクリメントで一覧へ戻る dirty 確認を開く */
   listNavRequestId?: number;
+  /** overlay: 従来の開閉パネル。embedded: 最終提出の常時分割 */
+  layout?: "overlay" | "embedded";
+  /** 旧AI評価を初期状態で折りたたむ */
+  collapseLegacyAi?: boolean;
+  /** 概要以外では教員の正式評価入力を隠す（状態は保持） */
+  teacherFormVisible?: boolean;
 };
 
 type SaveState =
@@ -278,7 +284,11 @@ export default function TeacherAssessmentReviewPanel({
   onNavigateList,
   onDirtyChange,
   listNavRequestId = 0,
+  layout = "overlay",
+  collapseLegacyAi = false,
+  teacherFormVisible = true,
 }: Props) {
+  const embedded = layout === "embedded";
   const [review, setReview] = useState<AssessmentReviewRow | null>(null);
   const [rubricScores, setRubricScores] =
     useState<AssessmentRubricScores>(emptyRubricScores());
@@ -313,8 +323,9 @@ export default function TeacherAssessmentReviewPanel({
   const fetchGenRef = useRef(0);
 
   const isSplitReview = useSplitReviewLayout();
+  const panelOpen = embedded || open;
   // 分割表示時は body/祖先スクロールをロックしない（未計測時もロックしない）
-  useBodyScrollLock(open && isSplitReview === false, rootRef);
+  useBodyScrollLock(panelOpen && !embedded && isSplitReview === false, rootRef);
 
   const readOnly = review?.status === "completed";
   const currentlyReturned = Boolean(
@@ -464,17 +475,20 @@ export default function TeacherAssessmentReviewPanel({
     studentId,
   ]);
 
-  // candidate / student 変更時のみサーバから再取得（object 参照ではなく id）
+  // candidate / student 変更時は前の学生の評価を残さず、サーバから再取得する
   useEffect(() => {
+    applyReview(null);
+    setSaveState({ kind: "idle" });
+    setLoadError(null);
     loadReviewFromServer();
-  }, [loadReviewFromServer]);
+  }, [applyReview, loadReviewFromServer]);
 
   const reload = loadReviewFromServer;
 
   useEffect(() => {
-    if (!open) return;
+    if (!panelOpen) return;
     panelScrollRef.current?.scrollTo({ top: 0 });
-  }, [open, studentId]);
+  }, [panelOpen, studentId]);
 
   const requestClose = useCallback(() => {
     if (pendingNav != null || revokeDialogOpen || saveState.kind === "saving") {
@@ -494,23 +508,23 @@ export default function TeacherAssessmentReviewPanel({
   ]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!panelOpen || embedded) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") requestClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, requestClose]);
+  }, [embedded, panelOpen, requestClose]);
 
   useEffect(() => {
-    if (!open || !dirty) return;
+    if (!panelOpen || !dirty) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [open, dirty]);
+  }, [dirty, panelOpen]);
 
   const setScore = (key: AssessmentRubricKey, value: number | null) => {
     if (readOnly) return;
@@ -914,44 +928,64 @@ export default function TeacherAssessmentReviewPanel({
     </div>
   );
 
+  const legacyAiPanel = candidate ? (
+    <TeacherAiEvaluationCandidatePanel
+      milestoneId={milestoneId}
+      studentId={studentId}
+      submissionId={candidate.submissionId}
+      reviewId={review?.id ?? null}
+      reviewUpdatedAt={baseUpdatedAt}
+      teacherScores={rubricScores}
+      readOnly={readOnly || currentlyReturned}
+      onAdopted={() => {
+        startTransition(async () => {
+          const res = await getTeacherAssessmentReviewAction({
+            milestoneId,
+            studentId,
+            submissionId: candidate.submissionId,
+          });
+          if (!res.ok) {
+            setSaveState({ kind: "error", message: res.message });
+            return;
+          }
+          applyReview(res.review, {
+            completedByDisplayName: res.completedByDisplayName,
+          });
+          setSaveState({
+            kind: "saved",
+            at: new Date().toISOString(),
+          });
+        });
+      }}
+    />
+  ) : null;
+
   const formBody: ReactNode = !candidate ? (
     <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-4 text-sm text-slate-600">
       現在、評価対象となる提出はありません。
     </p>
+  ) : !teacherFormVisible ? (
+    <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-600">
+      教員の正式評価、コメント、確定、返却は概要タブで行います。
+    </p>
   ) : (
     <>
-      <TeacherAiEvaluationCandidatePanel
-        milestoneId={milestoneId}
-        studentId={studentId}
-        submissionId={candidate.submissionId}
-        reviewId={review?.id ?? null}
-        reviewUpdatedAt={baseUpdatedAt}
-        teacherScores={rubricScores}
-        readOnly={readOnly || currentlyReturned}
-        onAdopted={() => {
-          startTransition(async () => {
-            const res = await getTeacherAssessmentReviewAction({
-              milestoneId,
-              studentId,
-              submissionId: candidate.submissionId,
-            });
-            if (!res.ok) {
-              setSaveState({ kind: "error", message: res.message });
-              return;
-            }
-            applyReview(res.review, {
-              completedByDisplayName: res.completedByDisplayName,
-            });
-            setSaveState({
-              kind: "saved",
-              at: new Date().toISOString(),
-            });
-          });
-        }}
-      />
+      {collapseLegacyAi ? (
+        <details className="mb-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+          <summary className="cursor-pointer select-none text-sm font-medium text-slate-700">
+            旧AI評価
+          </summary>
+          <div className="mt-2">{legacyAiPanel}</div>
+        </details>
+      ) : (
+        legacyAiPanel
+      )}
 
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-slate-700">評価項目</p>
+      <div
+        data-teacher-evaluation-pane="assessment"
+        className="mb-3 flex items-center justify-between gap-2"
+      >
+        <p className="text-xs font-medium text-slate-700">教員の正式評価</p>
         <button
           type="button"
           className="min-h-11 text-xs text-sky-700 underline"
@@ -1227,37 +1261,39 @@ export default function TeacherAssessmentReviewPanel({
           : "draft";
 
   return (
-    <div ref={rootRef}>
-      <div className="flex flex-wrap items-center gap-2">
-        {open ? (
-          <button
-            type="button"
-            className="flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800"
-            onClick={requestClose}
-          >
-            評価を閉じる
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="flex min-h-11 items-center rounded-lg bg-slate-900 px-4 text-sm font-medium text-white"
-            onClick={() => onOpenChange(true)}
-          >
-            評価を開く
-          </button>
-        )}
-        {!candidate ? (
-          <span className="rounded-full bg-slate-50 px-2.5 py-0.5 text-xs text-slate-500">
-            評価対象なし
-          </span>
-        ) : (
-          statusBadge(reviewDisplayStatus)
-        )}
-        {loadError ? (
-          <span className="text-xs text-rose-700">{loadError}</span>
-        ) : null}
-      </div>
-      {!open && !candidate ? (
+    <div ref={rootRef} className={embedded ? "flex min-h-0 flex-col" : undefined}>
+      {!embedded ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {open ? (
+            <button
+              type="button"
+              className="flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800"
+              onClick={requestClose}
+            >
+              評価を閉じる
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="flex min-h-11 items-center rounded-lg bg-slate-900 px-4 text-sm font-medium text-white"
+              onClick={() => onOpenChange(true)}
+            >
+              評価を開く
+            </button>
+          )}
+          {!candidate ? (
+            <span className="rounded-full bg-slate-50 px-2.5 py-0.5 text-xs text-slate-500">
+              評価対象なし
+            </span>
+          ) : (
+            statusBadge(reviewDisplayStatus)
+          )}
+          {loadError ? (
+            <span className="text-xs text-rose-700">{loadError}</span>
+          ) : null}
+        </div>
+      ) : null}
+      {!embedded && !open && !candidate ? (
         <p className="mt-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
           現在、評価対象となる提出はありません。
         </p>
@@ -1265,16 +1301,18 @@ export default function TeacherAssessmentReviewPanel({
 
       <div
         className={
-          !open
-            ? "pointer-events-none fixed inset-0 z-50 hidden"
-            : isSplitReview === false
-              ? "fixed inset-0 z-50 flex flex-col"
-              : "pointer-events-none fixed inset-0 z-50 flex flex-row"
+          embedded
+            ? "flex min-h-0 flex-col"
+            : !open
+              ? "pointer-events-none fixed inset-0 z-50 hidden"
+              : isSplitReview === false
+                ? "fixed inset-0 z-50 flex flex-col"
+                : "pointer-events-none fixed inset-0 z-50 flex flex-row"
         }
-        aria-hidden={!open}
+        aria-hidden={!panelOpen}
       >
         {/* modal 時のみ backdrop（split / 未計測時は左提出物操作のためスモークなし） */}
-        {isSplitReview === false ? (
+        {!embedded && isSplitReview === false ? (
           <button
             type="button"
             aria-label="評価パネルを閉じる"
@@ -1284,22 +1322,25 @@ export default function TeacherAssessmentReviewPanel({
         ) : null}
 
         <aside
-          role={isSplitReview === false ? "dialog" : "complementary"}
-          aria-modal={isSplitReview === false ? true : undefined}
+          role={!embedded && isSplitReview === false ? "dialog" : "complementary"}
+          aria-modal={!embedded && isSplitReview === false ? true : undefined}
           aria-label="評価入力"
           className={
-            isSplitReview === false
-              ? "pointer-events-auto relative z-10 ml-auto mt-auto flex h-[min(92dvh,100%)] w-full flex-col rounded-t-2xl border-slate-200 bg-white shadow-xl"
-              : "pointer-events-auto relative z-10 ml-auto flex h-dvh w-[clamp(26.25rem,42vw,35rem)] min-w-[26.25rem] max-w-[35rem] flex-col border-l border-slate-200 bg-white shadow-xl"
+            embedded
+              ? "relative flex min-h-0 flex-col bg-white"
+              : isSplitReview === false
+                ? "pointer-events-auto relative z-10 ml-auto mt-auto flex h-[min(92dvh,100%)] w-full flex-col rounded-t-2xl border-slate-200 bg-white shadow-xl"
+                : "pointer-events-auto relative z-10 ml-auto flex h-dvh w-[clamp(26.25rem,42vw,35rem)] min-w-[26.25rem] max-w-[35rem] flex-col border-l border-slate-200 bg-white shadow-xl"
           }
           onClick={(e) => e.stopPropagation()}
           onTouchMove={
-            isSplitReview === false ? (e) => e.stopPropagation() : undefined
+            !embedded && isSplitReview === false ? (e) => e.stopPropagation() : undefined
           }
         >
           <div className="sticky top-0 z-10 shrink-0 space-y-2 border-b border-slate-100 bg-white px-3 py-2.5 sm:px-4">
             {/* 1行目: 閉じる + 前後ナビ + 学生 */}
             <div className="flex flex-nowrap items-center gap-1.5">
+              {!embedded ? (
               <button
                 type="button"
                 className="flex h-11 shrink-0 items-center justify-center rounded-lg border border-slate-300 px-2.5 text-sm font-medium text-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
@@ -1308,6 +1349,7 @@ export default function TeacherAssessmentReviewPanel({
               >
                 閉じる
               </button>
+              ) : null}
               <button
                 type="button"
                 aria-label="学生提出一覧へ戻る"
@@ -1412,13 +1454,17 @@ export default function TeacherAssessmentReviewPanel({
 
           <div
             ref={panelScrollRef}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 [-webkit-overflow-scrolling:touch]"
-            style={{ touchAction: "pan-y" }}
+            className={
+              embedded
+                ? "px-4 py-3"
+                : "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 [-webkit-overflow-scrolling:touch]"
+            }
+            style={embedded ? undefined : { touchAction: "pan-y" }}
           >
             {formBody}
           </div>
 
-          {footerActions}
+          {teacherFormVisible ? footerActions : null}
           {dirtyDialog}
           {revokeDialog}
         </aside>

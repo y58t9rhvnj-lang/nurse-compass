@@ -80,8 +80,16 @@ export default async function TeacherReviewStudentPage({
     );
   }
 
+  const isFinal = detail.milestone.milestoneType === "final";
+
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
+    <main
+      className={
+        isFinal
+          ? "flex h-dvh min-h-0 flex-col overflow-hidden bg-slate-50"
+          : "mx-auto w-full max-w-7xl px-4 py-8 sm:px-6"
+      }
+    >
       <Suspense
         fallback={
           <p className="text-sm text-slate-500">読み込み中…</p>
