@@ -1,9 +1,6 @@
--- Rolls back 0042 objects only.
--- Does not delete assessment_reviews, combined AI staging, submissions,
--- unsubmitted materials, or existing capture-based related-diagram reviews.
--- If category reviews, adoptions, or unsubmitted related-diagram reviews exist,
--- stop and keep the new tables.
--- Do not run on production unless a separate rollback instruction is given.
+-- 0042 の切り戻し。提出、固定関連図、取得資料、AI候補、既存の教員評価は削除しません。
+-- 教員が区分評価、採用、未提出者の関連図評価を1件でも保存していたら停止します。
+-- BEGIN と COMMIT で囲んでいます。今回の準備では実行しません。
 
 begin;
 
@@ -13,6 +10,11 @@ declare
   adoption_count int;
   unsubmitted_rd_count int;
 begin
+  if to_regclass('public.assessment_final_category_reviews') is null
+     or to_regclass('public.assessment_final_combined_ai_adoptions') is null then
+    raise exception '0042_not_applied';
+  end if;
+
   select count(*) into category_count from public.assessment_final_category_reviews;
   select count(*) into adoption_count from public.assessment_final_combined_ai_adoptions;
   select count(*) into unsubmitted_rd_count

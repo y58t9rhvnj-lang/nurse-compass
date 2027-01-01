@@ -179,8 +179,40 @@ async function main() {
   assert.equal(legacy.private_note, "既存下書き");
   assert.equal(legacy.score, "5");
 
+  const form2RowsBefore = await one(`select count(*)::int as n from public.assessment_final_category_reviews where category = 'form2' and assessment_submission_id = '${SUB_A}'`);
+  await one(`
+    select public.adopt_final_combined_ai_candidate(
+      '${STAGING_A}', 'category', 'form2', array[]::text[], 'fill_empty', false
+    ) as result
+  `);
+  const form2RowsAfter = await one(`select count(*)::int as n from public.assessment_final_category_reviews where category = 'form2' and assessment_submission_id = '${SUB_A}'`);
+  assert.equal(form2RowsBefore.n, 1);
+  assert.equal(form2RowsAfter.n, 1);
+  const otherStudentRows = await one(`select count(*)::int as n from public.assessment_final_category_reviews where student_user_id = '${STUDENT_B}'`);
+  assert.equal(otherStudentRows.n, 0);
+
+  const modified = await one(`
+    select public.save_final_category_review(
+      '${MILESTONE}', '${STUDENT_A}', 'form2', '${SUB_A}', null,
+      '{"information_gathering":5,"relating_information":3,"interpretation_analysis":3,"clarity_of_evidence":3,"awareness_of_gaps":3,"patient_understanding":3,"overall_integration":3}'::jsonb,
+      '{"information_gathering":"教員修正"}'::jsonb,
+      '教員コメント', '', '', '', '内部メモ', 'draft'
+    ) as result
+  `);
+  assert.equal((modified.result as { ok: boolean }).ok, true);
+
   const canceled = await one(`select public.cancel_final_combined_ai_adoption('${adoptionId}') as result`);
   assert.equal((canceled.result as { ok: boolean }).ok, true);
+  const afterCancel = await one(`
+    select rubric_scores->>'information_gathering' as score,
+           item_rationales->>'information_gathering' as rationale,
+           overall_comment
+    from public.assessment_final_category_reviews
+    where category = 'form2' and assessment_submission_id = '${SUB_A}'
+  `);
+  assert.equal(afterCancel.score, "5");
+  assert.equal(afterCancel.rationale, "教員修正");
+  assert.equal(afterCancel.overall_comment, "教員コメント");
 
   const saved = await one(`
     select public.save_final_category_review(
@@ -190,10 +222,18 @@ async function main() {
     ) as result
   `);
   assert.equal((saved.result as { ok: boolean }).ok, true);
-  const redisplay = await one(`select rubric_scores->>'information_gathering' as score, overall_comment from public.assessment_final_category_reviews where category = 'summative'`);
+  const redisplay = await one(`select id, rubric_scores->>'information_gathering' as score, overall_comment from public.assessment_final_category_reviews where category = 'summative'`);
   assert.equal(redisplay.score, "4");
   assert.equal(redisplay.overall_comment, "総括");
+  const draftId = redisplay.id as string;
 
+  await db.exec(`select set_config('request.jwt.claim.sub', '${STUDENT_A}', false)`);
+  const draftHidden = await one(`select public.get_my_returned_final_category_review('${draftId}', 'summative') as result`);
+  assert.equal((draftHidden.result as { ok: boolean }).ok, false);
+  const draftList = await one(`select public.list_my_returned_final_category_reviews() as result`);
+  assert.equal(((draftList.result as { items: unknown[] }).items ?? []).length, 0);
+
+  await db.exec(`select set_config('request.jwt.claim.sub', '${TEACHER}', false)`);
   const completed = await one(`
     select public.save_final_category_review(
       '${MILESTONE}', '${STUDENT_A}', 'summative', '${SUB_A}', null,
@@ -202,6 +242,14 @@ async function main() {
     ) as result
   `);
   const reviewId = (completed.result as { reviewId: string }).reviewId;
+
+  await db.exec(`select set_config('request.jwt.claim.sub', '${STUDENT_A}', false)`);
+  const completedHidden = await one(`select public.get_my_returned_final_category_review('${reviewId}', 'summative') as result`);
+  assert.equal((completedHidden.result as { ok: boolean }).ok, false);
+  const completedList = await one(`select public.list_my_returned_final_category_reviews() as result`);
+  assert.equal(((completedList.result as { items: unknown[] }).items ?? []).length, 0);
+
+  await db.exec(`select set_config('request.jwt.claim.sub', '${TEACHER}', false)`);
   const returned = await one(`select public.return_final_category_review('${reviewId}') as result`);
   assert.equal((returned.result as { ok: boolean }).ok, true);
 
@@ -235,6 +283,40 @@ async function main() {
   assert.equal((unevaluable.result as { ok: boolean }).ok, true);
   const form3 = await one(`select rubric_scores from public.assessment_final_category_reviews where category = 'form3' and unsubmitted_material_id = '${MATERIAL_U}'`);
   assert.equal(JSON.stringify(form3.rubric_scores ?? {}), "{}");
+
+  const form3Adopt = await one(`
+    select public.adopt_final_combined_ai_candidate(
+      '${STAGING_A}', 'category', 'form3', array[]::text[], 'fill_empty', false
+    ) as result
+  `);
+  const form3AdoptionId = (form3Adopt.result as { adoptionId: string }).adoptionId;
+  const form3Saved = await one(`
+    select public.save_final_category_review(
+      '${MILESTONE}', '${STUDENT_A}', 'form3', '${SUB_A}', null,
+      '{"information_gathering":4,"relating_information":3,"interpretation_analysis":3,"clarity_of_evidence":3,"awareness_of_gaps":3,"patient_understanding":3,"overall_integration":3}'::jsonb,
+      '{"information_gathering":"教員が直した","relating_information":"提出された記述から既存の観点で候補にしました。","interpretation_analysis":"提出された記述から既存の観点で候補にしました。","clarity_of_evidence":"提出された記述から既存の観点で候補にしました。","awareness_of_gaps":"提出された記述から既存の観点で候補にしました。","patient_understanding":"提出された記述から既存の観点で候補にしました。","overall_integration":"提出された記述から既存の観点で候補にしました。"}'::jsonb,
+      '', '', '', '', '', 'draft'
+    ) as result
+  `);
+  assert.equal((form3Saved.result as { ok: boolean }).ok, true);
+  const form3Canceled = await one(`select public.cancel_final_combined_ai_adoption('${form3AdoptionId}') as result`);
+  assert.equal((form3Canceled.result as { ok: boolean }).ok, true);
+  const form3AfterCancel = await one(`
+    select rubric_scores->>'information_gathering' as kept,
+           rubric_scores->>'relating_information' as reverted
+    from public.assessment_final_category_reviews
+    where category = 'form3' and assessment_submission_id = '${SUB_A}'
+  `);
+  assert.equal(form3AfterCancel.kept, "4");
+  assert.equal(form3AfterCancel.reverted, null);
+
+  await db.exec(`select set_config('request.jwt.claim.sub', '${STUDENT_B}', false)`);
+  const studentBAdopt = await one(`
+    select public.adopt_final_combined_ai_candidate(
+      '${STAGING_A}', 'category', 'form2', array[]::text[], 'fill_empty', false
+    ) as result
+  `);
+  assert.equal((studentBAdopt.result as { ok: boolean }).ok, false);
 
   await db.close();
   console.log("final category review local postgresql checks passed");

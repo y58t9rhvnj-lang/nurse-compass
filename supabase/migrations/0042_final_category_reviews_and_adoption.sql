@@ -641,8 +641,26 @@ declare
   v_org uuid;
   v_row public.assessment_final_combined_ai_adoptions%rowtype;
   v_staging public.assessment_final_combined_ai_staging%rowtype;
-  v_key text;
-  v_before jsonb;
+  v_category text;
+  v_item text;
+  v_review public.assessment_final_category_reviews%rowtype;
+  v_scores jsonb;
+  v_rationales jsonb;
+  v_snapshot jsonb;
+  v_before_scores jsonb;
+  v_before_rationales jsonb;
+  v_after_scores jsonb;
+  v_after_rationales jsonb;
+  v_current_score integer;
+  v_adopted_score integer;
+  v_before_score integer;
+  v_current_rationale text;
+  v_adopted_rationale text;
+  v_before_rationale text;
+  v_rd public.assessment_final_related_diagram_reviews%rowtype;
+  v_rd_scores jsonb;
+  v_current_level integer;
+  v_before_level jsonb;
 begin
   select uid, org into v_uid, v_org from public.require_final_teacher();
   if v_uid is null then
@@ -656,64 +674,121 @@ begin
   end if;
   select * into v_staging from public.assessment_final_combined_ai_staging where id = v_row.staging_id;
 
-  foreach v_key in array array['form2', 'form3', 'summative']
+  foreach v_category in array array['form2', 'form3', 'summative']
   loop
-    v_before := v_row.before_snapshot->v_key;
-    if v_before is null then
+    if v_row.before_snapshot->v_category is null then
       continue;
     end if;
     if v_staging.assessment_submission_id is not null then
-      update public.assessment_final_category_reviews
-      set rubric_scores = coalesce(v_before->'rubricScores', '{}'::jsonb),
-          item_rationales = coalesce(v_before->'itemRationales', '{}'::jsonb),
-          updated_at = now(),
-          updated_by = v_uid
+      select * into v_review
+      from public.assessment_final_category_reviews
       where assessment_submission_id = v_staging.assessment_submission_id
-        and category = v_key
-        and status = 'draft'
-        and (returned_at is null or return_revoked_at is not null);
+        and category = v_category;
     else
-      update public.assessment_final_category_reviews
-      set rubric_scores = coalesce(v_before->'rubricScores', '{}'::jsonb),
-          item_rationales = coalesce(v_before->'itemRationales', '{}'::jsonb),
-          updated_at = now(),
-          updated_by = v_uid
+      select * into v_review
+      from public.assessment_final_category_reviews
       where unsubmitted_material_id = v_staging.unsubmitted_material_id
-        and category = v_key
-        and status = 'draft'
-        and (returned_at is null or return_revoked_at is not null);
+        and category = v_category;
     end if;
+    if v_review.id is null
+       or v_review.status is distinct from 'draft'
+       or (v_review.returned_at is not null and v_review.return_revoked_at is null) then
+      continue;
+    end if;
+
+    v_scores := coalesce(v_review.rubric_scores, '{}'::jsonb);
+    v_rationales := coalesce(v_review.item_rationales, '{}'::jsonb);
+    v_snapshot := coalesce(v_review.adopted_snapshot, jsonb_build_object('rubricScores', '{}'::jsonb, 'itemRationales', '{}'::jsonb));
+    v_before_scores := coalesce(v_row.before_snapshot->v_category->'rubricScores', '{}'::jsonb);
+    v_before_rationales := coalesce(v_row.before_snapshot->v_category->'itemRationales', '{}'::jsonb);
+    v_after_scores := coalesce(v_row.after_snapshot->v_category->'rubricScores', '{}'::jsonb);
+    v_after_rationales := coalesce(v_row.after_snapshot->v_category->'itemRationales', '{}'::jsonb);
+
+    foreach v_item in array array[
+      'information_gathering',
+      'relating_information',
+      'interpretation_analysis',
+      'clarity_of_evidence',
+      'awareness_of_gaps',
+      'patient_understanding',
+      'overall_integration'
+    ]
+    loop
+      v_current_score := public.final_category_score_or_null(v_scores->v_item);
+      v_adopted_score := public.final_category_score_or_null(
+        coalesce(v_snapshot->'rubricScores'->v_item, v_after_scores->v_item)
+      );
+      v_before_score := public.final_category_score_or_null(v_before_scores->v_item);
+      v_current_rationale := btrim(coalesce(v_rationales->>v_item, ''));
+      v_adopted_rationale := btrim(coalesce(
+        v_snapshot->'itemRationales'->>v_item,
+        v_after_rationales->>v_item,
+        ''
+      ));
+      v_before_rationale := btrim(coalesce(v_before_rationales->>v_item, ''));
+
+      if v_current_score is distinct from v_adopted_score
+         or v_current_rationale is distinct from v_adopted_rationale then
+        continue;
+      end if;
+
+      if v_before_score is null then
+        v_scores := v_scores - v_item;
+      else
+        v_scores := jsonb_set(v_scores, array[v_item], to_jsonb(v_before_score), true);
+      end if;
+      if v_before_rationale = '' then
+        v_rationales := v_rationales - v_item;
+      else
+        v_rationales := jsonb_set(v_rationales, array[v_item], to_jsonb(v_before_rationale), true);
+      end if;
+      v_snapshot := jsonb_set(
+        jsonb_set(v_snapshot, array['rubricScores'], coalesce(v_snapshot->'rubricScores', '{}'::jsonb) - v_item, true),
+        array['itemRationales'],
+        coalesce(v_snapshot->'itemRationales', '{}'::jsonb) - v_item,
+        true
+      );
+    end loop;
+
+    update public.assessment_final_category_reviews
+    set rubric_scores = v_scores,
+        item_rationales = v_rationales,
+        adopted_snapshot = v_snapshot,
+        updated_at = now(),
+        updated_by = v_uid
+    where id = v_review.id;
   end loop;
 
   if v_row.before_snapshot ? 'related_diagram' then
     if v_staging.assessment_submission_id is not null then
-      update public.assessment_final_related_diagram_reviews r
-      set rubric_scores = jsonb_set(
-            coalesce(r.rubric_scores, '{}'::jsonb),
-            array['overall_level'],
-            coalesce(v_row.before_snapshot->'related_diagram'->'overall_level', 'null'::jsonb),
-            true
-          ),
-          adopted_level = null,
-          updated_at = now(),
-          updated_by = v_uid
-      from public.assessment_final_related_diagram_captures c
-      where r.capture_id = c.id
-        and c.assessment_submission_id = v_staging.assessment_submission_id
-        and r.status = 'draft';
+      select r.* into v_rd
+      from public.assessment_final_related_diagram_reviews r
+      join public.assessment_final_related_diagram_captures c on c.id = r.capture_id
+      where c.assessment_submission_id = v_staging.assessment_submission_id;
     else
-      update public.assessment_final_related_diagram_reviews
-      set rubric_scores = jsonb_set(
-            coalesce(rubric_scores, '{}'::jsonb),
-            array['overall_level'],
-            coalesce(v_row.before_snapshot->'related_diagram'->'overall_level', 'null'::jsonb),
-            true
-          ),
-          adopted_level = null,
-          updated_at = now(),
-          updated_by = v_uid
-      where unsubmitted_material_id = v_staging.unsubmitted_material_id
-        and status = 'draft';
+      select * into v_rd
+      from public.assessment_final_related_diagram_reviews
+      where unsubmitted_material_id = v_staging.unsubmitted_material_id;
+    end if;
+    if v_rd.id is not null and v_rd.status = 'draft' then
+      v_rd_scores := coalesce(v_rd.rubric_scores, '{}'::jsonb);
+      v_current_level := public.final_category_score_or_null(v_rd_scores->'overall_level');
+      v_before_level := v_row.before_snapshot->'related_diagram'->'overall_level';
+      if v_rd.adopted_level is null
+         or v_current_level is not distinct from v_rd.adopted_level then
+        v_rd_scores := jsonb_set(
+          v_rd_scores,
+          array['overall_level'],
+          coalesce(v_before_level, 'null'::jsonb),
+          true
+        );
+        update public.assessment_final_related_diagram_reviews
+        set rubric_scores = v_rd_scores,
+            adopted_level = null,
+            updated_at = now(),
+            updated_by = v_uid
+        where id = v_rd.id;
+      end if;
     end if;
   end if;
 
